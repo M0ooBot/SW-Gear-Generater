@@ -17,9 +17,18 @@ and edit evidence.
 | `spur_arcs` | 2564 / 2562 / 2557 | 27/27 | 7 / 0 / 0 |
 | `spur_shifted` | 2116 / 2114 / 2109 | 27/27 | 7 / 0 / 0 |
 | `printed_dflat` | 2155 / 2153 / 2148 | 27/27 | 7 / 0 / 0 |
+| `helical` | 2976 / 2974 / 2969 | 27/27 | 7 / 0 / 0 |
+| `herringbone_grooved` | 3778 / 3776 / 3771 | 27/27 | 7 / 0 / 0 |
+| `ring_internal` | 2088 / 2086 / 2081 | 27/27 | 7 / 0 / 0 |
+| `bevel` | 3702 / 3700 / 3695 | 27/27 | 7 / 0 / 0 |
 
 The strict counts hold independently for the two C# builds. Each passes with the same phases, arguments,
 results and occurrence counts for the seven host-framing signatures as the historical involute fixture.
+In the 2024 helical run, the sweep twist argument and its subsequent dimension read were both exactly
+`0.2371339660391303` radians on all three builds. The reverse sweep in the grooved herringbone fixture
+has two typed-null component arguments, one each on `AccessSelections` and `ModifyDefinition`. Production
+and isolated receipts show the same null component, each call's successful return, and no other difference
+in the aligned pair. Both bevel receipts show the five null `SelectByID2` callouts for three external sketch segments and two external sketch points.
 
 ## Historical involute spur comparison
 
@@ -96,7 +105,7 @@ each name the same session within their run. The report is kept privately beside
 - The other five rules have the same form as on 2026. Their evidence was taken again from the 2024 records and from
   SW-Agent's source at 690c698.
 
-## Limits
+## Limits of the historical comparison
 
 - **Other fixtures.** The current ledger lists the fixtures still awaiting a 2024 replay in its
   `notVerified` field. The historical comparison used the original involute-only scope.
@@ -112,4 +121,4 @@ each name the same session within their run. The report is kept privately beside
   formal comparison does not compare it. SolidWorks answered code 0 with IsWarning false on the Python side as well.
   Python's `_error_code` reports a warning whenever the code is 0 (`swcom.py:1354`), while the C# reader keeps
   SolidWorks' flag. The C# log does not record that out value.
-- **Guard 4.** Only `spur_involute` is shown on 2024, and nothing here proves a member for the other kinds.
+- **Guard 4.** The historical run supplies method evidence for `spur_involute`. The additional replays above cover Guard 1 build call equivalence.

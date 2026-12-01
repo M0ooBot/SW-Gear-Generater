@@ -119,15 +119,27 @@ def test_historical_ledger_hash_is_unchanged():
             "86f8c047b707627c02b88af27fc70826d9ab32eed7405dfe3458e55afd58c4ac")
 
 
-def test_select4_typed_null_is_exact_and_scoped(d32):
+@pytest.mark.parametrize(("fixture", "member", "index", "out_of_scope"), [
+    ("spur_arcs", "Select4", 1, "layout_line_axis"),
+    ("herringbone_grooved", "AccessSelections", 1, "helical"),
+    ("herringbone_grooved", "ModifyDefinition", 2, "helical"),
+    ("bevel", "SelectByID2", 7, "crown"),
+])
+def test_observed_typed_null_is_exact_and_scoped(d32, fixture, member, index, out_of_scope):
     value = {"variant": "VT_DISPATCH", "byref": False, "value": None}
-    strict = g1._Strict(d32["normalisations"], "spur_arcs")
-    assert strict.allows_variant(value, "invoke", "Select4", "1")
-    assert not strict.allows_variant(dict(value, value="unexpected"), "invoke", "Select4", "1")
-    assert not strict.allows_variant(dict(value, byref=True), "invoke", "Select4", "1")
-    assert not strict.allows_variant(value, "get", "Select4", "1")
-    assert not strict.allows_variant(value, "invoke", "Select4", "0")
-    assert not g1._Strict(d32["normalisations"], "layout_line_axis").allows_variant(value, "invoke", "Select4", "1")
+    part = str(index)
+    strict = g1._Strict(d32["normalisations"], fixture)
+    assert strict.allows_variant(value, "invoke", member, part)
+    assert not strict.allows_variant(dict(value, value="unexpected"), "invoke", member, part)
+    assert not strict.allows_variant(dict(value, byref=True), "invoke", member, part)
+    assert not strict.allows_variant(dict(value, variant="VT_UNKNOWN"), "invoke", member, part)
+    assert not strict.allows_variant(value, "get", member, part)
+    assert not strict.allows_variant(value, "invoke", member, "0")
+    assert not g1._Strict(d32["normalisations"], out_of_scope).allows_variant(value, "invoke", member, part)
+    args = [True] * index
+    call = {"op": "invoke", "member": member, "args": [*args, value], "result": True}
+    assert strict.pair(call, dict(call, args=[*args, None])) == []
+    assert strict.pair(call, dict(call, args=[*args, {"object": "com"}]))
 
 
 PRIVATE = re.compile(r"Part\d+|\b[cj]_[0-9A-Z]{20,}|document:[0-9a-f]{8}|state:[0-9a-f]{8}|artifact:|\bs-[0-9a-f]{12}"

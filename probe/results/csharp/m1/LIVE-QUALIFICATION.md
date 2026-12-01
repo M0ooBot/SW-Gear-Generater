@@ -1,6 +1,6 @@
 # M1 live qualification, 2026-12-01
 
-The live C# runs on SolidWorks 2026 SP0 (34.0.0) cover all nine M1 fixtures through the production build, an isolated tooth-count edit and an independent read of each part. The table records the observed tooth edit, the formal comparison with the committed Python reference, and the cleanup outcome for each of the two separately created parts. The SolidWorks 2024 SP5 (32.5.0) involute spur is the 2024 confirming run in this report. The full two-release M1 matrix remains open. [2026 Python references](sw2026/reference/README.md) · [2024 Python references](sw2024/reference/README.md)
+The live C# runs on SolidWorks 2026 SP0 (34.0.0) and SolidWorks 2024 SP5 (32.5.0) use a production build, a separately built part with an isolated tooth-count edit, and an independent read of each part. The table records the observed edit, the formal comparison with the committed Python reference for the same release, and the cleanup outcome for each part. The full two-release M1 matrix remains open. [2026 Python references](sw2026/reference/README.md) · [2024 Python references](sw2024/reference/README.md)
 
 | SolidWorks | Fixture | Teeth, as built → edited | C# volume (mm³), as built → edited | Fully defined sketches, as built → edited | Formal comparison | Strict build calls, Python / C# / aligned | Cleanup, production / edited |
 |---|---|---:|---:|---:|---|---|---|
@@ -14,8 +14,15 @@ The live C# runs on SolidWorks 2026 SP0 (34.0.0) cover all nine M1 fixtures thro
 | 2026 | Bevel (`bevel`) | 20 → 35 | 4006.232712 → 11980.732076 | 4 → 4 | Equivalent, 27/27 | 3702 / 3700 / 3695 | Timed out / timed out |
 | 2026 | Crown (`crown`) | 40 → 55 | 13274.792294 → 23157.080499 | 4 → 4 | Equivalent, 27/27 | 4085 / 4083 / 4078 | Timed out / timed out |
 | 2024 | Involute spur (`spur_involute`) | 25 → 40 | 9716.685393 → 26629.144112 | 3 → 3 | Equivalent, 27/27 | 2111 / 2109 / 2104 | Closed / closed |
+| 2024 | Arc spur (`spur_arcs`) | 25 → 40 | 9741.254204 → 26687.359259 | 3 → 3 | Equivalent, 27/27 | 2564 / 2562 / 2557 | Closed / closed |
+| 2024 | Shifted spur (`spur_shifted`) | 14 → 29 | 3060.611676 → 14355.726407 | 3 → 3 | Equivalent, 27/27 | 2116 / 2114 / 2109 | Closed / closed |
+| 2024 | Printed D-flat spur (`printed_dflat`) | 25 → 40 | 9884.935024 → 26873.331243 | 3 → 3 | Equivalent, 27/27 | 2155 / 2153 / 2148 | Closed / closed |
+| 2024 | Helical (`helical`) | 25 → 40 | 11153.059598 → 30340.872280 | 4 → 4 | Equivalent, 27/27 | 2976 / 2974 / 2969 | Closed / closed |
+| 2024 | Grooved herringbone (`herringbone_grooved`) | 25 → 40 | 23116.113624 → 63706.087642 | 5 → 5 | Equivalent, 27/27 | 3778 / 3776 / 3771 | Closed / closed |
+| 2024 | Internal ring (`ring_internal`) | 60 → 75 | 18158.570041 → 22368.499056 | 2 → 2 | Equivalent, 27/27 | 2088 / 2086 / 2081 | Closed / closed |
+| 2024 | Bevel (`bevel`) | 20 → 35 | 4006.232712 → 11980.732076 | 4 → 4 | Equivalent, 27/27 | 3702 / 3700 / 3695 | Timed out / timed out |
 
-All nine 2026 fixtures passed the formal comparison. Seven completed the M1 live checks through verified closure of both test parts.
+All nine 2026 fixtures passed the formal comparison. Seven completed the M1 live checks through verified closure of both test parts. Eight 2024 fixtures passed the formal comparison. Seven verified closure of both parts.
 
 Each strict result shown records seven differences explained by the ledger, zero unexplained differences and zero signed-zero differences. For equivalent rows the counts apply independently to the production and isolated build logs. Guard 1 compares the build phase. The independent reads and the tooth edit supply separate measurements. [32.5.0 ledger](call-differences-32.json) · [34.0.0 ledger](call-differences-34.json)
 
@@ -43,7 +50,7 @@ The bridge times are client wall-clock measurements. M1 sets no timing threshold
 
 ## Staged provenance
 
-The 2024 confirmation and the 2026 helical, arc spur, shifted spur and printed D-flat runs used the earlier development packages. The 2026 involute spur retest, grooved herringbone, internal ring, bevel and crown runs used the packages identified below by worker source revision `d3f67c2`. The Jobs and Worker DLLs were byte-identical across the production and isolated-edit packages in each group. The file measurements identify the staged bytes. Development receipts do not attest to the bytes loaded by the worker.
+The 2024 involute spur and the 2026 helical, arc spur, shifted spur and printed D-flat runs used the earlier development packages. The other runs used the packages identified below by worker source revision `d3f67c2`. The Jobs and Worker DLLs were byte-identical across the production and isolated-edit packages in each group. The file measurements identify the staged bytes. Development receipts do not attest to the bytes loaded by the worker.
 
 | Staged file | Earlier SHA-256 | SHA-256 with worker source at `d3f67c2` |
 |---|---|---|
@@ -68,11 +75,11 @@ The runs staged from worker revision `d3f67c2` used SW-Agent cleanup host `068ed
 
 On the earlier cleanup host at `77dc58d`, the edited 2026 involute spur was retained when cleanup could not prove that the solid occupied its original native region. Two fresh captures of that same solid each had 323 faces, 962 edges and 640 vertices. SolidWorks returned no coincidence transform in either direction. Both directed cuts returned empty and each intersection returned one solid with matching topology. A fresh run with the revised owned-part cleanup host at `068ed72` verified closure of both parts. The table records this later run. The 2024 confirmation on the reviewed earlier host also verified closure of both parts. [Earlier cleanup host](https://github.com/M0ooBot/SW-Agent/commit/77dc58d) · [Revised cleanup host](https://github.com/M0ooBot/SW-Agent/commit/068ed72) · [SW-Agent cleanup issue #21](https://github.com/M0ooBot/SW-Agent/issues/21)
 
-The cleanup receipts for both bevel and both crown parts record a partial outcome at the acting stage after SW-Agent's 120-second deadline. Closure remains unverified. The geometry and call comparisons use the separately collected build and read receipts.
+On SolidWorks 2026, the cleanup receipts for both bevel and both crown parts record a partial outcome at the acting stage after SW-Agent's 120-second deadline. Closure remains unverified. On SolidWorks 2024, both bevel cleanup requests reached the same deadline during backup. Neither receipt verified closure. The geometry and call comparisons use the separately collected build and read receipts.
 
 ## Offline replay
 
-Run these commands from the repository root with a new output location and the private receipts and staged measurements for one row. For 2024 use `edition=2024`, `fixture=spur_involute`, `major=32`. For 2026 use `edition=2026`, `major=34` and the fixture ID in the table.
+Run these commands from the repository root with a new output location and the private receipts and staged measurements for one row. Use the fixture ID in the table. For 2024 use `edition=2024` and `major=32`. For 2026 use `edition=2026` and `major=34`.
 
 ```sh
 python probe/csharp/m1_references.py extract --edition "$edition" --out "$out/reference"
