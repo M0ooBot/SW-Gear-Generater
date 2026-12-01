@@ -137,10 +137,13 @@ def test_committed_differences_file_is_valid_and_scoped(differences):
     assert sorted((v["member"], v["part"], v["variant"], v["byref"]) for v in norm["variants"]) == [
         ("AccessSelections", "1", "VT_DISPATCH", False), ("Get6", "2", "VT_BSTR", True), ("Get6", "3", "VT_BSTR", True), ("Get6", "4", "VT_BOOL", True),
         ("Get6", "5", "VT_BOOL", True), ("ModifyDefinition", "2", "VT_DISPATCH", False),
-        ("Select4", "1", "VT_DISPATCH", False)]
+        ("Select4", "1", "VT_DISPATCH", False), ("SelectByID2", "7", "VT_DISPATCH", False)]
     assert [(v["member"], v["fixture"], v["op"], v["value"]) for v in norm["variants"] if "fixture" in v] == [
         ("AccessSelections", "herringbone_grooved", "invoke", None),
         ("ModifyDefinition", "herringbone_grooved", "invoke", None),
+    ]
+    assert [(v["member"], v["fixtures"], v["op"], v["value"]) for v in norm["variants"] if "fixtures" in v] == [
+        ("SelectByID2", ["bevel", "crown"], "invoke", None),
     ]
     # Fixed in the library's source, never run: the historic records still show it (test_worker_radians.py holds Rad).
     assert faults[0]["status"] == "fixed-in-source"
@@ -247,14 +250,18 @@ def test_a_declared_variant_is_its_value_and_an_undeclared_one_is_a_difference(t
         "a typed variant not declared at this member and part"]
 
 
-@pytest.mark.parametrize("member, position", [("AccessSelections", 1), ("ModifyDefinition", 2)])
+@pytest.mark.parametrize("fixture, member, position", [
+    ("herringbone_grooved", "AccessSelections", 1), ("herringbone_grooved", "ModifyDefinition", 2),
+    ("bevel", "SelectByID2", 7), ("crown", "SelectByID2", 7),
+])
 @pytest.mark.parametrize("changed", [None, "position", "byref", "true-byref", "type", "missing-value",
                                       "extra-field", "value", "fixture", "op", "csharp-value", "result"])
-def test_only_the_observed_sweep_null_is_normalised(tmp_path, differences, member, position, changed):
+def test_only_the_observed_null_is_normalised(tmp_path, differences, fixture, member, position, changed):
     py, cs = python_log(), csharp_log()
     call_position = 0 if changed == "position" else position
     variant = {"variant": "VT_DISPATCH", "byref": False, "value": None}
-    cs_args = [None] * (position + 1)
+    cs_args = (["Line1@Blank Sketch", "EXTSKETCHSEGMENT", 0.0, 0.0, 0.0, True, 16, None, 0]
+               if member == "SelectByID2" else [None] * (position + 1))
     if changed == "byref":
         variant["byref"] = 0
     elif changed == "true-byref":
@@ -275,7 +282,7 @@ def test_only_the_observed_sweep_null_is_normalised(tmp_path, differences, membe
     py.insert(8, _call(member, py_args, True, op))
     cs.insert(6, _call(member, cs_args, changed != "result", op))
     folder, ref = records(tmp_path, py=py, cs=cs)
-    fixture = "spur_involute" if changed == "fixture" else "herringbone_grooved"
+    fixture = "spur_involute" if changed == "fixture" else fixture
     case = g1.compare_case(fixture, folder, ref, differences)
     if changed is None:
         assert case["verdict"] == "explained"

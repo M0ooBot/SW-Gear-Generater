@@ -228,6 +228,10 @@ def _normalisation_problems(norm: Any) -> List[str]:
             continue
         if "fixture" in v and not (isinstance(v["fixture"], str) and FIXTURE_NAME.fullmatch(v["fixture"])):
             out.append(f"{at}.fixture is not a fixture name")
+        if "fixtures" in v and ("fixture" in v or not (
+                isinstance(v["fixtures"], list) and v["fixtures"]
+                and all(isinstance(n, str) and FIXTURE_NAME.fullmatch(n) for n in v["fixtures"]))):
+            out.append(f"{at}.fixtures must list fixture names and cannot be used with fixture")
         if "op" in v and v["op"] != "invoke":
             out.append(f"{at}.op must be invoke")
         key = (v["member"], v["part"], v["variant"], v["byref"])
@@ -424,7 +428,7 @@ class _Strict:
 
     def __init__(self, normalisations: Dict[str, Any], fixture: str) -> None:
         self.variants = {(v["member"], v["part"], v["variant"], v["byref"]): v
-                         for v in normalisations["variants"] if v.get("fixture", fixture) == fixture}
+                         for v in normalisations["variants"] if fixture in v.get("fixtures", [v.get("fixture", fixture)])}
         self.objects = (normalisations["objects"]["python"], normalisations["objects"]["csharp"])
         self.used: Dict[str, int] = {}
         self.object_pairs = 0
