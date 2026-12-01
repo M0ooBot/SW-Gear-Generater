@@ -511,6 +511,7 @@ public sealed partial class GearAssembly : IGearAssembly
     private Feature? CaptureTemporaryMate(string handle, List<Feature> before, bool reportedCreated)
     {
         var current = MateGroup(requireReadableGroup: true);
+        // This worker stays in one COM apartment. A matching RCW identifies the same feature across reads.
         var known = new HashSet<Feature>(before, ReferenceEqualityComparer.Instance);
         if (!known.IsSubsetOf(current))
             return null;
