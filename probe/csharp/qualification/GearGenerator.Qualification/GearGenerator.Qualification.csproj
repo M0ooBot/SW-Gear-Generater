@@ -1,0 +1,85 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    DEV-ONLY (M1 qualification): the isolated-edit probe's entry, loaded into SW-Agent's worker as its own development
+    extension (id gear-generator-isoedit, manifest generated into TEMP by ..\stage-isolated-edit.ps1). Never part of
+    the production package or manifest.
+
+    It compiles against the SAME release GearGenerator.Worker.dll and GearGenerator.Jobs.dll the production development
+    package holds (GearWorkerDir = that package's worker folder), so the PartBuildEntry it calls is byte for byte the
+    production one; the stage script copies those very files beside this DLL and checks their hashes.
+
+    Inputs (property or environment variable; none is committed):
+      GearWorkerDir        a folder holding the production GearGenerator.Worker.dll and GearGenerator.Jobs.dll
+                           (e.g. %TEMP%\gear-m1-dev-package\worker, staged by csharp\GearGenerator.Worker\stage-dev-package.ps1)
+      SwAgentReferenceDir  SwAgent.Extensions.dll and SwAgent.Kit.dll (as the worker's csproj)
+      SwInteropDir         SolidWorks 2024's api\redist (major 32), as the worker's csproj
+    Nothing is copied to the output but this assembly (Private false everywhere).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <RootNamespace>GearGenerator.Qualification</RootNamespace>
+    <AssemblyName>GearGenerator.Qualification</AssemblyName>
+    <Version>0.4.0</Version>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <SwInteropDir Condition="'$(SwInteropDir)' == ''">C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS (2)\api\redist\</SwInteropDir>
+    <_QualInteropDir>$([MSBuild]::EnsureTrailingSlash('$(SwInteropDir)'))</_QualInteropDir>
+    <_QualSwAgentDir Condition="'$(SwAgentReferenceDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(SwAgentReferenceDir)'))</_QualSwAgentDir>
+    <_QualWorkerDir Condition="'$(GearWorkerDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(GearWorkerDir)'))</_QualWorkerDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="SolidWorks.Interop.sldworks" />
+    <Using Include="SolidWorks.Interop.swconst" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="GearGenerator.Worker">
+      <HintPath>$(_QualWorkerDir)GearGenerator.Worker.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="GearGenerator.Jobs">
+      <HintPath>$(_QualWorkerDir)GearGenerator.Jobs.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SwAgent.Extensions">
+      <HintPath>$(_QualSwAgentDir)SwAgent.Extensions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SwAgent.Kit">
+      <HintPath>$(_QualSwAgentDir)SwAgent.Kit.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.sldworks">
+      <HintPath>$(_QualInteropDir)SolidWorks.Interop.sldworks.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.swconst">
+      <HintPath>$(_QualInteropDir)SolidWorks.Interop.swconst.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="QualificationCheckInputs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GearWorkerDir)' == '' or !Exists('$(_QualWorkerDir)GearGenerator.Worker.dll') or !Exists('$(_QualWorkerDir)GearGenerator.Jobs.dll')"
+           Text="Set GearWorkerDir to the production development package's worker folder (GearGenerator.Worker.dll and GearGenerator.Jobs.dll, staged by stage-dev-package.ps1)." />
+    <Error Condition="'$(SwAgentReferenceDir)' == '' or !Exists('$(_QualSwAgentDir)SwAgent.Extensions.dll') or !Exists('$(_QualSwAgentDir)SwAgent.Kit.dll')"
+           Text="Set SwAgentReferenceDir to a folder holding SwAgent.Extensions.dll and SwAgent.Kit.dll." />
+    <Error Condition="!Exists('$(_QualInteropDir)SolidWorks.Interop.sldworks.dll') or !Exists('$(_QualInteropDir)SolidWorks.Interop.swconst.dll')"
+           Text="SolidWorks interop DLLs not found in '$(_QualInteropDir)'. Set SwInteropDir to a SolidWorks 2024 api\redist folder." />
+  </Target>
+</Project>

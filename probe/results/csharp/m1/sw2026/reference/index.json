@@ -1,0 +1,1220 @@
+{
+  "schema": "gear-generator/m1-reference-set",
+  "schemaVersion": 1,
+  "about": "The Python desktop path's reference builds of the nine M1 gear fixtures on SolidWorks 2026, each measured after the build and after its tooth-count edit, published whole as comparison inputs for the C# library's builds of the same jobs (PLAN-MCP §2.7 guards 1 and 4).",
+  "solidworks": {
+    "revision": "34.0.0",
+    "edition": "SOLIDWORKS 2026"
+  },
+  "evidence": {
+    "schema": "gear-generator/m1-part-evidence",
+    "schemaVersion": 1,
+    "side": "python-reference",
+    "writer": "probe/csharp/parts_qualification.py reference"
+  },
+  "fixturesFolder": "tests/fixtures/jobs/m1",
+  "encoding": {
+    "compression": "gzip",
+    "level": 9,
+    "mtime": 0,
+    "fileName": "",
+    "text": "UTF-8 JSON, indent 2, non-ASCII kept, newline at the end (parts_qualification.write_new)"
+  },
+  "verify": "python probe/csharp/m1_references.py verify",
+  "references": [
+    {
+      "fixture": "spur_involute",
+      "about": "A spur gear, recipe A (the involute): M0's gear, m 1.5 z 25, bore 10.",
+      "spec": {
+        "kind": "spur",
+        "recipe": "A",
+        "module": "1.5",
+        "teeth": "25",
+        "pressure_angle": "20",
+        "face_width": "10",
+        "bore": "10",
+        "profile_shift": "0",
+        "hand": "right",
+        "teeth_side": "external",
+        "shaft_angle": "90"
+      },
+      "plan": {
+        "kind": "spur",
+        "recipe": "A",
+        "opCount": 82,
+        "sha256": "2cbcfda72d405735e631e47cbf823b06fa803374b4a346980e6d4a1b65160997"
+      },
+      "fixtureHashes": {
+        "jobSha256": "572ecf82278ec37b2949c069e78b5b9c093113ea50a8618a2c89acfc699699dd",
+        "traceSha256": "38cb0c1feb5238e6ea38d6583857707f3a73b11f712bc884189fbc01b2dfd166"
+      },
+      "document": {
+        "title": "Part8",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 85,
+        "keptFeatures": 8,
+        "linkedDimensions": 6
+      },
+      "baseline": {
+        "equations": 30,
+        "features": 34,
+        "topLevelFeatures": 25,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Tooth Space Sketch",
+            3
+          ],
+          [
+            "Bore Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 9717.124998915508,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "25",
+        "to": "40",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 40.0,
+        "equationsChanged": 17,
+        "after": {
+          "equations": 30,
+          "features": 34,
+          "topLevelFeatures": 25,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Tooth Space Sketch",
+              3
+            ],
+            [
+              "Bore Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 26643.138525674694,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 2111,
+        "readback": 543,
+        "edit": 7,
+        "editread": 543
+      },
+      "timings": {
+        "buildSeconds": 44.092781699990155,
+        "readbackSeconds": 4.5688340999913635,
+        "editSeconds": 6.309737999996287
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:17:13+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "c906b9733b6f4526b127e66cbc85df7a3ac2cc16"
+      },
+      "file": {
+        "name": "spur_involute.json.gz",
+        "bytes": 43690,
+        "sha256": "06ba3b456ef71c9560f97946575ed8ef9d9359987facfba18a3121834969e08d",
+        "json": {
+          "bytes": 1074884,
+          "sha256": "1e4de728e9e56ce133e12e5382b612638daf7b85ca3f7f33db50d1ce79ace692"
+        }
+      },
+      "source": {
+        "sha256": "1e4de728e9e56ce133e12e5382b612638daf7b85ca3f7f33db50d1ce79ace692",
+        "scrubChanged": false
+      }
+    },
+    {
+      "fixture": "spur_arcs",
+      "about": "A spur gear, recipe B (circular arcs for the flanks).",
+      "spec": {
+        "kind": "spur",
+        "recipe": "B",
+        "module": "1.5",
+        "teeth": "25",
+        "pressure_angle": "20",
+        "face_width": "10",
+        "bore": "10",
+        "profile_shift": "0",
+        "hand": "right",
+        "teeth_side": "external",
+        "shaft_angle": "90"
+      },
+      "plan": {
+        "kind": "spur",
+        "recipe": "B",
+        "opCount": 103,
+        "sha256": "c8a34c2e1c640fc65b5684c634fd7f00af18c257ec0c496f019df7ba91b8fd6d"
+      },
+      "fixtureHashes": {
+        "jobSha256": "c1cbde77d69f3edd77321aab42112ee89c9633c4b0815a12cc7a25f21df84798",
+        "traceSha256": "f4fa87f3e488c051e92a07e9372180578d588fcae1363cb6d3aa7d40457b950c"
+      },
+      "document": {
+        "title": "Part9",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 106,
+        "keptFeatures": 8,
+        "linkedDimensions": 11
+      },
+      "baseline": {
+        "equations": 35,
+        "features": 34,
+        "topLevelFeatures": 25,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Tooth Space Sketch",
+            3
+          ],
+          [
+            "Bore Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 9741.823425042816,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "25",
+        "to": "40",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 40.0,
+        "equationsChanged": 22,
+        "after": {
+          "equations": 35,
+          "features": 34,
+          "topLevelFeatures": 25,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Tooth Space Sketch",
+              3
+            ],
+            [
+              "Bore Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 26687.34602870862,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 2564,
+        "readback": 553,
+        "edit": 7,
+        "editread": 553
+      },
+      "timings": {
+        "buildSeconds": 32.47848249999515,
+        "readbackSeconds": 3.986243799998192,
+        "editSeconds": 5.708931999994093
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:17:57+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "c906b9733b6f4526b127e66cbc85df7a3ac2cc16"
+      },
+      "file": {
+        "name": "spur_arcs.json.gz",
+        "bytes": 48057,
+        "sha256": "a37aa4ecae5f3ba130fb4465b7795a08ef39cd46c0d91864338b0ddacccba2b0",
+        "json": {
+          "bytes": 1238624,
+          "sha256": "2c075bd21548fa0c651bf2deedf1af14da421f9a02484eae9ceec4292b9c4965"
+        }
+      },
+      "source": {
+        "sha256": "2c075bd21548fa0c651bf2deedf1af14da421f9a02484eae9ceec4292b9c4965",
+        "scrubChanged": false
+      }
+    },
+    {
+      "fixture": "spur_shifted",
+      "about": "A spur pinion with a positive profile shift: m 1.5 z 14, x = +0.2, bore 6.",
+      "spec": {
+        "kind": "spur",
+        "module": "1.5",
+        "teeth": "14",
+        "pressure_angle": "20",
+        "face_width": "10",
+        "bore": "6",
+        "profile_shift": "0.2",
+        "hand": "right",
+        "teeth_side": "external",
+        "shaft_angle": "90"
+      },
+      "plan": {
+        "kind": "spur",
+        "recipe": "A",
+        "opCount": 83,
+        "sha256": "06f292ba22b2becd51501310ff7caf5f26bd1a2addfe198b44efb3b64e9152ca"
+      },
+      "fixtureHashes": {
+        "jobSha256": "a717f675646c15eeb1dd24b21fa908dd6f9c1c1e8870350e797fcf20589c91e0",
+        "traceSha256": "706043922e4674af801d2521e4eec9b13953940ecc9ad7b92a8f3f8d6d015fe1"
+      },
+      "document": {
+        "title": "Part1",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 86,
+        "keptFeatures": 8,
+        "linkedDimensions": 6
+      },
+      "baseline": {
+        "equations": 31,
+        "features": 34,
+        "topLevelFeatures": 25,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Tooth Space Sketch",
+            3
+          ],
+          [
+            "Bore Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 3061.7945879237122,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "14",
+        "to": "29",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 29.0,
+        "equationsChanged": 17,
+        "after": {
+          "equations": 31,
+          "features": 34,
+          "topLevelFeatures": 25,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Tooth Space Sketch",
+              3
+            ],
+            [
+              "Bore Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 14365.602938201726,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 2116,
+        "readback": 545,
+        "edit": 7,
+        "editread": 545
+      },
+      "timings": {
+        "buildSeconds": 41.15574680001009,
+        "readbackSeconds": 3.533193900002516,
+        "editSeconds": 5.131075500001316
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:09:09+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "ddb2e67be553c3198ceac22849dba7c7a845f71a"
+      },
+      "file": {
+        "name": "spur_shifted.json.gz",
+        "bytes": 43138,
+        "sha256": "105ab3c6904a5c729c82de179071be9b0cfa818cb3259804351a0fa5d5f18147",
+        "json": {
+          "bytes": 1078910,
+          "sha256": "03df84907e99b488a5aa1a3ee780b1c3c810b2ffa5127e7b1f3dc87240a69e26"
+        }
+      },
+      "source": {
+        "sha256": "03df84907e99b488a5aa1a3ee780b1c3c810b2ffa5127e7b1f3dc87240a69e26",
+        "scrubChanged": false
+      }
+    },
+    {
+      "fixture": "helical",
+      "about": "A helical gear: m 1.5 z 25, helix 20° right hand, swept with a twist.",
+      "spec": {
+        "kind": "helical",
+        "module": "1.5",
+        "teeth": "25",
+        "pressure_angle": "20",
+        "face_width": "10",
+        "bore": "10",
+        "profile_shift": "0",
+        "helix_angle": "20",
+        "hand": "right",
+        "teeth_side": "external",
+        "shaft_angle": "90"
+      },
+      "plan": {
+        "kind": "helical",
+        "recipe": "A",
+        "opCount": 104,
+        "sha256": "092870018b2119375b34b25b4699f65d5aabcb58e1f997da2a09cb3e0e824b7e"
+      },
+      "fixtureHashes": {
+        "jobSha256": "add9fceb9d7a4443e75a2d71c51af559c744b789be871c87ab4c602cd3818320",
+        "traceSha256": "3fb5c7216c69720704865be959d6b27a0de76cce3f44a5aa68bce4cb44d01c23"
+      },
+      "document": {
+        "title": "Part2",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 108,
+        "keptFeatures": 10,
+        "linkedDimensions": 10
+      },
+      "baseline": {
+        "equations": 41,
+        "features": 37,
+        "topLevelFeatures": 27,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Tooth Space Sketch",
+            3
+          ],
+          [
+            "Path Sketch",
+            3
+          ],
+          [
+            "Bore Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 11153.102041908507,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "25",
+        "to": "40",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 40.0,
+        "equationsChanged": 20,
+        "after": {
+          "equations": 41,
+          "features": 37,
+          "topLevelFeatures": 27,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Tooth Space Sketch",
+              3
+            ],
+            [
+              "Path Sketch",
+              3
+            ],
+            [
+              "Bore Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 30340.914265135758,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 2976,
+        "readback": 680,
+        "edit": 7,
+        "editread": 680
+      },
+      "timings": {
+        "buildSeconds": 34.96428139999625,
+        "readbackSeconds": 3.457081200001994,
+        "editSeconds": 5.620628400007263
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:09:55+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "ddb2e67be553c3198ceac22849dba7c7a845f71a"
+      },
+      "file": {
+        "name": "helical.json.gz",
+        "bytes": 56794,
+        "sha256": "05fc8ec33e26ff1305f423287d66fb1f5b928d4caef78559e57879d55518b033",
+        "json": {
+          "bytes": 1445886,
+          "sha256": "a8b3236d7b91dc699768463ea31868fcec9322df05bb92fd8ef82677eafd63bd"
+        }
+      },
+      "source": {
+        "sha256": "a8b3236d7b91dc699768463ea31868fcec9322df05bb92fd8ef82677eafd63bd",
+        "scrubChanged": false
+      }
+    },
+    {
+      "fixture": "herringbone_grooved",
+      "about": "A herringbone gear with a 3 mm centre groove: helix 25°, left hand, face 20 mm, mirrored.",
+      "spec": {
+        "kind": "herringbone",
+        "module": "1.5",
+        "teeth": "25",
+        "pressure_angle": "20",
+        "face_width": "20",
+        "bore": "10",
+        "profile_shift": "0",
+        "helix_angle": "25",
+        "hand": "left",
+        "groove": "3",
+        "teeth_side": "external",
+        "shaft_angle": "90"
+      },
+      "plan": {
+        "kind": "herringbone",
+        "recipe": "A",
+        "opCount": 117,
+        "sha256": "964a8c95ce6e761bec9544b73ab01ee64c2dd7ae83636ca63d714eecb2ba1c7b"
+      },
+      "fixtureHashes": {
+        "jobSha256": "851f2e0c9b0fe25420e85ef124c9c72ba384fd0046968459e5b0c2a24ce7eb78",
+        "traceSha256": "cab3aba4db4963023e6f699319722c025ffe7c8079fa6cb37ffe8f10621f09bc"
+      },
+      "document": {
+        "title": "Part3",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 122,
+        "keptFeatures": 13,
+        "linkedDimensions": 12
+      },
+      "baseline": {
+        "equations": 47,
+        "features": 41,
+        "topLevelFeatures": 30,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Hub Sketch",
+            3
+          ],
+          [
+            "Tooth Space Sketch",
+            3
+          ],
+          [
+            "Path Sketch",
+            3
+          ],
+          [
+            "Bore Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 23116.19882870012,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "25",
+        "to": "40",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 40.0,
+        "equationsChanged": 22,
+        "after": {
+          "equations": 47,
+          "features": 41,
+          "topLevelFeatures": 30,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Hub Sketch",
+              3
+            ],
+            [
+              "Tooth Space Sketch",
+              3
+            ],
+            [
+              "Path Sketch",
+              3
+            ],
+            [
+              "Bore Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 63706.172858119666,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 3778,
+        "readback": 825,
+        "edit": 7,
+        "editread": 825
+      },
+      "timings": {
+        "buildSeconds": 51.02211079999688,
+        "readbackSeconds": 7.388306100008776,
+        "editSeconds": 8.911062999992282
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:11:05+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "ddb2e67be553c3198ceac22849dba7c7a845f71a"
+      },
+      "file": {
+        "name": "herringbone_grooved.json.gz",
+        "bytes": 69346,
+        "sha256": "8cce6949d39ec908250eb76dd347b4dcaa156d1e8c2722a455e145838dae12ba",
+        "json": {
+          "bytes": 1797213,
+          "sha256": "46c6df5513027784d2b2ef50e9fd16103d187542b494d893587f44f76fe29adb"
+        }
+      },
+      "source": {
+        "sha256": "46c6df5513027784d2b2ef50e9fd16103d187542b494d893587f44f76fe29adb",
+        "scrubChanged": false
+      }
+    },
+    {
+      "fixture": "ring_internal",
+      "about": "An internal spur ring: m 1.5 z 60, the rim root + 6 modules, no bore.",
+      "spec": {
+        "kind": "spur",
+        "module": "1.5",
+        "teeth": "60",
+        "pressure_angle": "20",
+        "face_width": "10",
+        "profile_shift": "0",
+        "hand": "right",
+        "teeth_side": "internal",
+        "shaft_angle": "90"
+      },
+      "plan": {
+        "kind": "internal spur",
+        "recipe": "A",
+        "opCount": 92,
+        "sha256": "7a58e8c8d14ce9b5f4836615996229124c864ad02b2b59e5a056af7d24138f65"
+      },
+      "fixtureHashes": {
+        "jobSha256": "1938165d222166b685d944481bae74fd05d09c0ee214867f69f321c399d1cedc",
+        "traceSha256": "3e78aa520ac036b1e4b164ca86d0206bed0e21ee13e187aad703b86c5402538f"
+      },
+      "document": {
+        "title": "Part4",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 94,
+        "keptFeatures": 6,
+        "linkedDimensions": 7
+      },
+      "baseline": {
+        "equations": 32,
+        "features": 31,
+        "topLevelFeatures": 23,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Tooth Space Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 18161.98770819639,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "60",
+        "to": "75",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 75.0,
+        "equationsChanged": 21,
+        "after": {
+          "equations": 32,
+          "features": 31,
+          "topLevelFeatures": 23,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Tooth Space Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 22373.424274015306,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 2088,
+        "readback": 438,
+        "edit": 7,
+        "editread": 438
+      },
+      "timings": {
+        "buildSeconds": 30.424768199998653,
+        "readbackSeconds": 2.8889733999967575,
+        "editSeconds": 8.849282200011658
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:11:51+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "ddb2e67be553c3198ceac22849dba7c7a845f71a"
+      },
+      "file": {
+        "name": "ring_internal.json.gz",
+        "bytes": 40490,
+        "sha256": "93f8073f6163835961cd312d407413d0b8652d6be9b7a3124bcdb6789f66ac50",
+        "json": {
+          "bytes": 1009083,
+          "sha256": "78dcaa158b3e7d4369a100c0f7095d2adbd91bd919a596ed355f04c1913d1923"
+        }
+      },
+      "source": {
+        "sha256": "78dcaa158b3e7d4369a100c0f7095d2adbd91bd919a596ed355f04c1913d1923",
+        "scrubChanged": false
+      }
+    },
+    {
+      "fixture": "bevel",
+      "about": "A straight bevel gear, cone form: z 20 against z 40 at 90°, face 8, bore 8; revolved and lofted.",
+      "spec": {
+        "kind": "bevel",
+        "module": "1.5",
+        "teeth": "20",
+        "pressure_angle": "20",
+        "face_width": "8",
+        "bore": "8",
+        "profile_shift": "0",
+        "hand": "right",
+        "teeth_side": "external",
+        "shaft_angle": "90",
+        "mate_teeth": "40"
+      },
+      "plan": {
+        "kind": "bevel",
+        "recipe": "A",
+        "opCount": 211,
+        "sha256": "d7830957ebc241d73d71e733d0cebc33c448af025e3268e827358181c53540e9"
+      },
+      "fixtureHashes": {
+        "jobSha256": "d1afc576cd80a27bfa75cecb42d414836231f06f14f0b3686172c96c0dab10f0",
+        "traceSha256": "b4e4b1a723b5e4fab333838ed526ea6938e21833a6d33178d2a10c5d71914c0f"
+      },
+      "document": {
+        "title": "Part5",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 215,
+        "keptFeatures": 10,
+        "linkedDimensions": 27
+      },
+      "baseline": {
+        "equations": 69,
+        "features": 36,
+        "topLevelFeatures": 27,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Cone Sketch",
+            3
+          ],
+          [
+            "Heel Section Sketch",
+            3
+          ],
+          [
+            "Toe Section Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 4006.232711838126,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "20",
+        "to": "35",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 35.0,
+        "equationsChanged": 58,
+        "after": {
+          "equations": 69,
+          "features": 36,
+          "topLevelFeatures": 27,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Cone Sketch",
+              3
+            ],
+            [
+              "Heel Section Sketch",
+              3
+            ],
+            [
+              "Toe Section Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 11980.732075776035,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 3702,
+        "readback": 725,
+        "edit": 7,
+        "editread": 725
+      },
+      "timings": {
+        "buildSeconds": 144.10860870000033,
+        "readbackSeconds": 2.9480681999993976,
+        "editSeconds": 7.415219399990747
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:14:27+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "cd512dc6315994ab437cd72c156a77e9e86f19af"
+      },
+      "file": {
+        "name": "bevel.json.gz",
+        "bytes": 71654,
+        "sha256": "9ea9285291a1e17e5f7676ef3f1cd4057cbb5ac418c1616ecbecf1c87b6afcb5",
+        "json": {
+          "bytes": 1750186,
+          "sha256": "6b0e55321dc8ded3a682cfd0da83530f3dd2ca3f6ac32a001bdf749692134191"
+        }
+      },
+      "source": {
+        "sha256": "6b0e55321dc8ded3a682cfd0da83530f3dd2ca3f6ac32a001bdf749692134191",
+        "scrubChanged": false
+      }
+    },
+    {
+      "fixture": "crown",
+      "about": "A straight bevel gear, crown form (pitch cone 90°): z 40 against z 20 at 120°, face 8, bore 8.",
+      "spec": {
+        "kind": "bevel",
+        "module": "1.5",
+        "teeth": "40",
+        "pressure_angle": "20",
+        "face_width": "8",
+        "bore": "8",
+        "profile_shift": "0",
+        "hand": "right",
+        "teeth_side": "external",
+        "shaft_angle": "120",
+        "mate_teeth": "20"
+      },
+      "plan": {
+        "kind": "bevel",
+        "recipe": "A",
+        "opCount": 208,
+        "sha256": "316055e802ac81bd53a1102555e6f63093265f77e8fcf29162cf1ea86d68d64a"
+      },
+      "fixtureHashes": {
+        "jobSha256": "826c59cc30702b1240be586533dda300119b1be0094497b3bea872e1f5f9536a",
+        "traceSha256": "df8128a4bb340a3e7b8486788a19ea92d939a807f161671e9a6252e76b6f3223"
+      },
+      "document": {
+        "title": "Part6",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 212,
+        "keptFeatures": 10,
+        "linkedDimensions": 31
+      },
+      "baseline": {
+        "equations": 56,
+        "features": 36,
+        "topLevelFeatures": 27,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Cone Sketch",
+            3
+          ],
+          [
+            "Heel Section Sketch",
+            3
+          ],
+          [
+            "Toe Section Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 13274.792294067282,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "40",
+        "to": "55",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 55.0,
+        "equationsChanged": 31,
+        "after": {
+          "equations": 56,
+          "features": 36,
+          "topLevelFeatures": 27,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Cone Sketch",
+              3
+            ],
+            [
+              "Heel Section Sketch",
+              3
+            ],
+            [
+              "Toe Section Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 23157.080499267297,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 4085,
+        "readback": 699,
+        "edit": 7,
+        "editread": 699
+      },
+      "timings": {
+        "buildSeconds": 48.94579879999219,
+        "readbackSeconds": 0.39762449999398086,
+        "editSeconds": 3.2250762000039686
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:15:22+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "c906b9733b6f4526b127e66cbc85df7a3ac2cc16"
+      },
+      "file": {
+        "name": "crown.json.gz",
+        "bytes": 68729,
+        "sha256": "232741beebd740c3cb9fb0577311d2f358cfa860aa24f51f3a3590a7d2d9b866",
+        "json": {
+          "bytes": 1844795,
+          "sha256": "5ad9af362dfa840f30e20661eee9d071a847586176f4c8385ad1e5bf2cdcb399"
+        }
+      },
+      "source": {
+        "sha256": "5ad9af362dfa840f30e20661eee9d071a847586176f4c8385ad1e5bf2cdcb399",
+        "scrubChanged": false
+      }
+    },
+    {
+      "fixture": "printed_dflat",
+      "about": "A printed spur gear: bore 10 with the printed allowance and a D flat 8.5 mm across, nozzle 0.4.",
+      "spec": {
+        "kind": "spur",
+        "module": "1.5",
+        "teeth": "25",
+        "pressure_angle": "20",
+        "face_width": "10",
+        "bore": "10",
+        "profile_shift": "0",
+        "hand": "right",
+        "teeth_side": "external",
+        "shaft_angle": "90",
+        "process": "printed",
+        "nozzle": "0.4",
+        "drive": "flat",
+        "flat": "8.5"
+      },
+      "plan": {
+        "kind": "spur",
+        "recipe": "A",
+        "opCount": 90,
+        "sha256": "644281230fbd4c7ef4f6f9792950422dfab1ed7b90878b23fbcc3568c13cd2e4"
+      },
+      "fixtureHashes": {
+        "jobSha256": "b4a9da326f6e12b433267d3cee325684ec87304988722a3cbea5fcf1ef2a8aab",
+        "traceSha256": "8dd1340f2f2a4f722fd17299134cbdfded5fc3f774f062f2d6baaac3fa6507a5"
+      },
+      "document": {
+        "title": "Part7",
+        "saved": false,
+        "closedAfter": true
+      },
+      "build": {
+        "ok": true,
+        "rebuilt": true,
+        "trig": "degrees",
+        "doneCount": 93,
+        "keptFeatures": 8,
+        "linkedDimensions": 7
+      },
+      "baseline": {
+        "equations": 33,
+        "features": 34,
+        "topLevelFeatures": 25,
+        "sketches": [
+          [
+            "Blank Sketch",
+            3
+          ],
+          [
+            "Tooth Space Sketch",
+            3
+          ],
+          [
+            "Bore Sketch",
+            3
+          ]
+        ],
+        "bodies": 1,
+        "volumeMm3": 9885.43793071153,
+        "featureErrors": 0,
+        "saveFlag": true
+      },
+      "edit": {
+        "global": "No. of Teeth",
+        "from": "25",
+        "to": "40",
+        "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+        "made": true,
+        "rebuilt": true,
+        "valueRead": 40.0,
+        "equationsChanged": 17,
+        "after": {
+          "equations": 33,
+          "features": 34,
+          "topLevelFeatures": 25,
+          "sketches": [
+            [
+              "Blank Sketch",
+              3
+            ],
+            [
+              "Tooth Space Sketch",
+              3
+            ],
+            [
+              "Bore Sketch",
+              3
+            ]
+          ],
+          "bodies": 1,
+          "volumeMm3": 26887.389602489282,
+          "featureErrors": 0,
+          "saveFlag": true
+        }
+      },
+      "callLog": {
+        "build": 2155,
+        "readback": 549,
+        "edit": 7,
+        "editread": 549
+      },
+      "timings": {
+        "buildSeconds": 41.17788269999437,
+        "readbackSeconds": 4.492878200006089,
+        "editSeconds": 5.68990450000274
+      },
+      "preference": {
+        "before": true,
+        "after": true
+      },
+      "recorded": {
+        "createdAt": "2026-12-01T20:16:16+00:00",
+        "gearGenerator": "0.3.2",
+        "headAtWrite": "c906b9733b6f4526b127e66cbc85df7a3ac2cc16"
+      },
+      "file": {
+        "name": "printed_dflat.json.gz",
+        "bytes": 44822,
+        "sha256": "b39e23c87bc20ee5ca16ff1a4f1f17be54a522f92036d491a572224fcae97024",
+        "json": {
+          "bytes": 1097003,
+          "sha256": "12028dece53e2fffced0c7eecab4d30c9f3cd9b7ac9299cecf68d1eec7c0e85e"
+        }
+      },
+      "source": {
+        "sha256": "12028dece53e2fffced0c7eecab4d30c9f3cd9b7ac9299cecf68d1eec7c0e85e",
+        "scrubChanged": false
+      }
+    }
+  ]
+}

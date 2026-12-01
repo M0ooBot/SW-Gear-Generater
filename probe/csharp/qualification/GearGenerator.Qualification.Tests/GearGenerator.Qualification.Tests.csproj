@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    DEV-ONLY (M1 qualification): the isolated-edit probe's pure rules (IsolatedEditRules.cs, compiled here from the
+    probe's own source) held to the M1 fixtures. No COM, no SolidWorks, no SW-Agent: runs anywhere with the .NET 10
+    SDK. Build it and run the exe. The fixtures are found by walking up to tests/fixtures/jobs/m1 (or GEAR_M1_FIXTURES).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>GearGenerator.Qualification.Tests</RootNamespace>
+    <AssemblyName>GearGenerator.Qualification.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\GearGenerator.Qualification\IsolatedEditRules.cs" Link="IsolatedEditRules.cs" />
+    <ProjectReference Include="..\..\..\..\csharp\GearGenerator.Jobs\GearGenerator.Jobs.csproj" />
+  </ItemGroup>
+
+</Project>
