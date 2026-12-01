@@ -1,0 +1,1632 @@
+{
+ "schema": "gear-generator/m1-verified-case",
+ "schemaVersion": 1,
+ "about": "An independent offline audit of the first formal M1 case on SOLIDWORKS 2026: spur_involute built by the C# library through SW-Agent and by the Python desktop path, each edited No. of Teeth 25 -> 40 and read again, compared. Made by probe/csharp/m1_verified_cases.py from the private records.",
+ "fixture": {
+  "name": "spur_involute",
+  "jobSha256": "572ecf82278ec37b2949c069e78b5b9c093113ea50a8618a2c89acfc699699dd",
+  "traceSha256": "38cb0c1feb5238e6ea38d6583857707f3a73b11f712bc884189fbc01b2dfd166",
+  "planSha256": "2cbcfda72d405735e631e47cbf823b06fa803374b4a346980e6d4a1b65160997",
+  "opCount": 82,
+  "spec": {
+   "kind": "spur",
+   "recipe": "A",
+   "module": "1.5",
+   "teeth": "25",
+   "pressure_angle": "20",
+   "face_width": "10",
+   "bore": "10",
+   "profile_shift": "0",
+   "hand": "right",
+   "teeth_side": "external",
+   "shaft_angle": "90"
+  }
+ },
+ "solidworks": {
+  "revision": "34.0.0",
+  "release": "2026 SP0",
+  "releaseSource": "SW-Agent's cleanup diagnostic (the build and read records name the revision only)"
+ },
+ "verdict": {
+  "asBuiltAndAfterEdit": "equivalent",
+  "guard1Strict": {
+   "isolated": "explained",
+   "production": "explained"
+  },
+  "allChecksPassed": true,
+  "teardown": "not shown: SW-Agent refused the one cleanup asked for, at its backup stage, before the act was dispatched; no cleanup was asked for the isolated part; neither part is shown closed"
+ },
+ "inputs": {
+  "sha256": {
+   "differences": "3fcfb3413df91312d8f0120f8e0007beb3d87c5423ae9e587f0e8588bf32ab21",
+   "isolated.baselineObservations": "131c46e0d0c8c4e15ef3f6ec50de1e50ef002e0d4897de5e121495d397ca7994",
+   "isolated.comparison": "881be70ecea70502308561c3b416d8669fd030081b6045c1abe9ad20d81a1bad",
+   "isolated.csharpEvidence": "807ffecb552731f9568656018442ca1941fcb2daf42a1df942df70f181e41f76",
+   "isolated.isoeditEvidence": "0f1b37bd87da50f82faf5da2c7e877e04cf8ecb80ea6d58edfc35d6a2867d4a1",
+   "isolated.isolated": "60de5d719837d7243252f00a1974411ef00b941df66a60065d4772d5f45d94da",
+   "isolated.job": "e5cd93ea7ed6f33ddfd2a5c694ecafde6e914d8b78453aeee919ba61ec9daf84",
+   "isolated.observe1": "f62568d8629c0c7f59f8d3a3ff8f2f7731c9f6fd4fa0a596c3a30d617cf4e5b4",
+   "isolated.observe2": "bd4177d65de6651a65a1eafe4f5fc885bf854e55cb650d9e9001cb08443f2899",
+   "isolated.read": "37e169679189fa2e5a8109d88c1e05cd07524f4f67c81fc03ed9c3b82a5c87bc",
+   "isolated.staged": "35d2fd2037b4314dd473504634cd819c0c5dc0c08ef025b882033c5ef080123c",
+   "isolated.timing": "be730ba56ff4c628115bfd36b2d0f93338d40c0eef0ae92938be3f47ac3da483",
+   "production.build": "2ac9adb94a22623b6fe0a928b0c5c9a9d58b830baa4434e8fbc2a0016be9d2bf",
+   "production.job": "b981d5b2e762a87876fe7cbe3670096af42ddb9ec4c8cb13bc1a3a678834cdf0",
+   "production.observe1": "df2c89f1bbe7f1e84782e8ed6af7d196990d8836af181349278ee534396528f3",
+   "production.observe2": "c9ae325ca209871f9cdeb62112e123875711f6b4be112267a87696cb2a62b6f7",
+   "production.read": "220fa15125fd525a33d4e9dc5183e3bc0c0c7fbdf034f5d0a232b041ff81974a",
+   "production.stagedBefore": "0da0449a61ecb905f1f224a2e922eef0908a44af2ae524bbc349cd415adde00a",
+   "production.timing": "3322d3697a471317efe9aade2c44cc1ed925896cd098a8b9e052b3b42c177acc",
+   "pythonReference": "1e4de728e9e56ce133e12e5382b612638daf7b85ca3f7f33db50d1ce79ace692"
+  },
+  "pythonReferenceCommitted": "probe/results/csharp/m1/sw2026/reference/spur_involute.json.gz",
+  "differencesCommitted": "probe/results/csharp/m1/call-differences-34.json",
+  "ignoredFiles": {
+   "production": 2,
+   "isolated": 0
+  }
+ },
+ "runs": {
+  "python": {
+   "part": "<python part>",
+   "writer": "probe/csharp/parts_qualification.py",
+   "headAtWrite": "c906b9733b6f4526b127e66cbc85df7a3ac2cc16",
+   "timings": {
+    "buildSeconds": 44.092781699990155,
+    "readbackSeconds": 4.5688340999913635,
+    "editSeconds": 6.309737999996287
+   },
+   "preference": {
+    "inputDimValOnCreate": {
+     "before": true,
+     "after": true
+    }
+   }
+  },
+  "production": {
+   "part": "<production part>",
+   "extension": {
+    "id": "gear-generator",
+    "version": "0.4.0",
+    "digest": null,
+    "entry": "part.build",
+    "development": true
+   },
+   "route": "isolated-part-creation",
+   "stage": "verified",
+   "verification": {
+    "bystandersPreserved": true,
+    "noNativeSave": true
+   },
+   "left": "open, unsaved",
+   "bridgeSeconds": 37.50869089999469
+  },
+  "isolated": {
+   "part": "<isolated part>",
+   "extension": {
+    "id": "gear-generator-isoedit",
+    "version": "0.4.0",
+    "digest": null,
+    "entry": "qualification.isolated-edit",
+    "development": true
+   },
+   "route": "isolated-part-creation",
+   "stage": "verified",
+   "verification": {
+    "bystandersPreserved": true,
+    "noNativeSave": true
+   },
+   "left": "open, unsaved",
+   "library": {
+    "name": "gear-generator",
+    "version": "0.4.0",
+    "form": "library",
+    "assembly": "GearGenerator.Worker",
+    "jobs": "GearGenerator.Jobs",
+    "jobsVersion": "0.4.0"
+   },
+   "timings": {
+    "isolatedSeconds": 45.40399379999144,
+    "readSeconds": 7.259946999998647,
+    "workerSeconds": 21.639
+   },
+   "preference": {
+    "inputDimValOnCreate": {
+     "before": true,
+     "inside": false,
+     "after": true
+    }
+   },
+   "editProvenanceVerified": true
+  },
+  "evidenceWriter": {
+   "recordedHead": "c906b9733b6f4526b127e66cbc85df7a3ac2cc16",
+   "recordedSources": {
+    "probe/csharp/parts_qualification.py": "282898959cea0e63afa742af5e07bf4918713f94cbfe529b56407692f2005dfa",
+    "probe/csharp/compare.py": "f0aa21b68cc7b49cce0222f89a709075b29093111f4fb95d124d2a88f455fcd2",
+    "probe/csharp/reference.py": "38e83cef0d0ca7b1c107acb8500eac88555efbf608712b56210e12c77a29f0a7",
+    "probe/csharp/qualification/isolated_edit.py": "097fb16654c2090a4c4d98225cc90817f07438025ac6c49358766a725a892dd6",
+    "probe/csharp/qualification/stage-isolated-edit.ps1": "f5b4bfb66622658288068248fb0301f6f6235f77568fdd64647f2aa531e5103d",
+    "csharp/GearGenerator.Worker/extension.json": "347385dce5b93d6106c03c1e0575770b5f54daea955aa8e14deb4af8d4af0515",
+    "probe/csharp/qualification/GearGenerator.Qualification/GearGenerator.Qualification.csproj": "0222a25797616ee167048be6778f876db979ec46c804262e454acbd4bc965cac",
+    "probe/csharp/qualification/GearGenerator.Qualification/IsolatedEditEntry.cs": "79d824dda4ad29ae2b999b1aea8ac815fc3fdef8d4b7553d6da3cfa85aa70faa",
+    "probe/csharp/qualification/GearGenerator.Qualification/IsolatedEditRules.cs": "35bcf37ef7ebb16d1c934c7b513dea7ecbed856707ef2ce5abfab661aa868b22",
+    "probe/csharp/qualification/GearGenerator.Qualification/IsolatedReadSolidWorks.cs": "ea06a245bdb545903b97d97b505304ea0b4598beb0e09559bf0bd9a4a1916cf6"
+   }
+  }
+ },
+ "checks": [
+  {
+   "id": "reference-is-committed",
+   "ok": true,
+   "detail": "the Python reference is byte for byte the committed sw2026 reference (index and gzip)"
+  },
+  {
+   "id": "differences-valid",
+   "ok": true,
+   "detail": "differences file valid, for SolidWorks 34.0.0"
+  },
+  {
+   "id": "fixture-identities",
+   "ok": true,
+   "detail": "job 572ecf82278e, trace 38cb0c1feb52, plan 2cbcfda72d40 (82 ops) on every evidence file"
+  },
+  {
+   "id": "jobs-are-the-fixture",
+   "ok": true,
+   "detail": "both submitted jobs are the committed fixture's job but for their own, different request keys"
+  },
+  {
+   "id": "staged-recorded-equal",
+   "ok": true,
+   "detail": "the before-run package hashes match across both runs and the C# evidence"
+  },
+  {
+   "id": "staged-unchanged-during-run",
+   "ok": true,
+   "detail": "the isolated writer marked every package unchanged during the run; the record retains only the before-run hashes"
+  },
+  {
+   "id": "staged-shared-dlls",
+   "ok": true,
+   "detail": "the development package holds the production package's GearGenerator.Worker.dll and GearGenerator.Jobs.dll byte for byte"
+  },
+  {
+   "id": "staged-on-disk",
+   "ok": true,
+   "detail": "the staged folders hash now as recorded"
+  },
+  {
+   "id": "staged-are-what-sw-agent-loads",
+   "ok": true,
+   "detail": "SW-Agent's development extensions are exactly these two hashed folders"
+  },
+  {
+   "id": "observations-production",
+   "ok": true,
+   "detail": "the production read was observed before and after, in job-id order, on the part the change made, at the stamp it left, with one state token, configuration and save flag"
+  },
+  {
+   "id": "observations-isolated",
+   "ok": true,
+   "detail": "the isolated read was observed before and after, in job-id order, on the part the change made, at the stamp it left, with one state token, configuration and save flag"
+  },
+  {
+   "id": "baseline-observations-copy",
+   "ok": true,
+   "detail": "the corroboration record contains the production read's two observations, unchanged"
+  },
+  {
+   "id": "evidence-regenerated",
+   "ok": true,
+   "detail": "the C# evidence made again from the raw receipts is the recorded one but for createdAt, fixture, timings, tool; its timings are the run's timing file and the worker's own"
+  },
+  {
+   "id": "evidence-build-log-is-receipt",
+   "ok": true,
+   "detail": "the evidence's build log is the isolated receipt's, entry for entry, refiled under build"
+  },
+  {
+   "id": "comparison-reproduced",
+   "ok": true,
+   "detail": "historical judge reproduced the recorded comparison byte for byte (881be70ecea7)"
+  },
+  {
+   "id": "comparison-verdict",
+   "ok": true,
+   "detail": "recorded historical verdict equivalent, 27 checks, every one ok"
+  },
+  {
+   "id": "isoedit-evidence",
+   "ok": true,
+   "detail": "the isolated-edit evidence: verdict verified, 12 checks, every one ok"
+  },
+  {
+   "id": "guard1-strict-isolated",
+   "ok": true,
+   "detail": "the isolated change's build log against the reference's build phase: 2104 aligned, 7 explained by rule, 0 unexplained, 0 strict differences"
+  },
+  {
+   "id": "guard1-strict-production",
+   "ok": true,
+   "detail": "the production change's build log against the reference's build phase: 2104 aligned, 7 explained by rule, 0 unexplained, 0 strict differences"
+  },
+  {
+   "id": "guard1-csharp-runs-agree",
+   "ok": true,
+   "detail": "the isolated and production changes' build logs are the same entry for entry, the title and milliseconds set aside"
+  },
+  {
+   "id": "per-operation-accounted",
+   "ok": true,
+   "detail": "70 (op, member) kinds in the two build phases; every difference in count is a rule's entry"
+  },
+  {
+   "id": "signed-zeros",
+   "ok": true,
+   "detail": "no negative zero (-0.0 or -0) in any of the 20 files"
+  },
+  {
+   "id": "cleanup-recorded",
+   "ok": true,
+   "detail": "the one cleanup on record (the production part) was refused at its backup stage before the act was dispatched; none was asked for the isolated part"
+  }
+ ],
+ "staged": {
+  "packages": {
+   "gear-generator": {
+    "manifest": {
+     "id": "gear-generator",
+     "version": "0.4.0",
+     "entries": ["part.build", "part.read"]
+    },
+    "files": {
+     "extension.json": "347385dce5b93d6106c03c1e0575770b5f54daea955aa8e14deb4af8d4af0515",
+     "worker/GearGenerator.Jobs.dll": "6941e75106e6a533ec0796c2459e44ceec86b044dd33d19c90e27f061b14fb78",
+     "worker/GearGenerator.Worker.dll": "c46ad13d22973fdc76b10b6236ec6a5698acc0f689effd9ab6145c0fac1abf44"
+    }
+   },
+   "gear-generator-isoedit": {
+    "manifest": {
+     "id": "gear-generator-isoedit",
+     "version": "0.4.0",
+     "entries": ["qualification.isolated-edit"]
+    },
+    "files": {
+     "extension.json": "fde413ce40fc1d8f09be87ed77f6927712be45dcfdf4d0a900f58bda9036f07d",
+     "worker/GearGenerator.Jobs.dll": "6941e75106e6a533ec0796c2459e44ceec86b044dd33d19c90e27f061b14fb78",
+     "worker/GearGenerator.Qualification.dll": "9d2ed2e332c0d4692213d126b1f9efe506de7049d4964bd2ec769f7933d9addc",
+     "worker/GearGenerator.Worker.dll": "c46ad13d22973fdc76b10b6236ec6a5698acc0f689effd9ab6145c0fac1abf44"
+    }
+   }
+  },
+  "limit": "The legacy staged records retain no after-run hashes. Development receipts do not identify the bytes loaded by the worker.",
+  "onDiskAtAudit": true,
+  "swAgentLoadsFromHashedFolders": true
+ },
+ "observations": {
+  "production": {
+   "dirty": [true, true],
+   "configuration": ["Default", "Default"],
+   "sameDocument": true,
+   "sameStateToken": true,
+   "orderedBeforeReadAfter": true,
+   "observedAsLeft": true,
+   "observationsWereReadOnlyQueries": true
+  },
+  "isolated": {
+   "dirty": [true, true],
+   "configuration": ["Default", "Default"],
+   "sameDocument": true,
+   "sameStateToken": true,
+   "orderedBeforeReadAfter": true,
+   "observedAsLeft": true,
+   "observationsWereReadOnlyQueries": true,
+   "noObservationBeforeEdit": "the isolated part was made and edited inside one change, so no read or observation of it before the edit exists; its baseline is the build's own read in that change, corroborated by the production part"
+  }
+ },
+ "measured": {
+  "baseline": {
+   "python": {
+    "equations": 30,
+    "features": 34,
+    "topLevelFeatures": 25,
+    "sketches": [
+     ["Blank Sketch", 3],
+     ["Tooth Space Sketch", 3],
+     ["Bore Sketch", 3]
+    ],
+    "bodies": 1,
+    "volumeMm3": 9717.124998915508,
+    "featureErrors": 0,
+    "saveFlag": true,
+    "rebuildStatus": null
+   },
+   "csharp": {
+    "equations": 30,
+    "features": 34,
+    "topLevelFeatures": 25,
+    "sketches": [
+     ["Blank Sketch", 3],
+     ["Tooth Space Sketch", 3],
+     ["Bore Sketch", 3]
+    ],
+    "bodies": 1,
+    "volumeMm3": 9717.124998915508,
+    "featureErrors": 0,
+    "saveFlag": true,
+    "rebuildStatus": 0
+   },
+   "equations": {
+    "count": [30, 30],
+    "textsEqualInOrder": true,
+    "valuesBitIdentical": 30,
+    "valuesCompared": 30,
+    "largestUlps": 0
+   },
+   "featuresEqualInOrder": true,
+   "featureStatesNameTypeCodeEqualInOrder": true,
+   "featureStateWarningFlags": {
+    "python": {
+     "true": 25
+    },
+    "csharp": {
+     "false": 25
+    }
+   },
+   "volume": {
+    "python": 9717.124998915508,
+    "csharp": 9717.124998915508,
+    "relative": 0.0,
+    "ulps": 0,
+    "bitIdentical": true
+   }
+  },
+  "afterEdit": {
+   "python": {
+    "equations": 30,
+    "features": 34,
+    "topLevelFeatures": 25,
+    "sketches": [
+     ["Blank Sketch", 3],
+     ["Tooth Space Sketch", 3],
+     ["Bore Sketch", 3]
+    ],
+    "bodies": 1,
+    "volumeMm3": 26643.138525674694,
+    "featureErrors": 0,
+    "saveFlag": true,
+    "rebuildStatus": null
+   },
+   "csharp": {
+    "equations": 30,
+    "features": 34,
+    "topLevelFeatures": 25,
+    "sketches": [
+     ["Blank Sketch", 3],
+     ["Tooth Space Sketch", 3],
+     ["Bore Sketch", 3]
+    ],
+    "bodies": 1,
+    "volumeMm3": 26643.13852567469,
+    "featureErrors": 0,
+    "saveFlag": true,
+    "rebuildStatus": 0
+   },
+   "equations": {
+    "count": [30, 30],
+    "textsEqualInOrder": true,
+    "valuesBitIdentical": 30,
+    "valuesCompared": 30,
+    "largestUlps": 0
+   },
+   "featuresEqualInOrder": true,
+   "featureStatesNameTypeCodeEqualInOrder": true,
+   "featureStateWarningFlags": {
+    "python": {
+     "true": 25
+    },
+    "csharp": {
+     "false": 25
+    }
+   },
+   "volume": {
+    "python": 26643.138525674694,
+    "csharp": 26643.13852567469,
+    "relative": 1.3654467935847612e-16,
+    "ulps": 1,
+    "bitIdentical": false
+   }
+  },
+  "productionBuildRead": {
+   "equations": 30,
+   "features": 34,
+   "topLevelFeatures": 25,
+   "sketches": [
+    ["Blank Sketch", 3],
+    ["Tooth Space Sketch", 3],
+    ["Bore Sketch", 3]
+   ],
+   "bodies": 1,
+   "volumeMm3": 9717.124998915508,
+   "featureErrors": 0,
+   "saveFlag": true,
+   "rebuildStatus": 0
+  },
+  "productionIndependentRead": {
+   "equations": 30,
+   "features": 34,
+   "topLevelFeatures": 25,
+   "sketches": [
+    ["Blank Sketch", 3],
+    ["Tooth Space Sketch", 3],
+    ["Bore Sketch", 3]
+   ],
+   "bodies": 1,
+   "volumeMm3": 9717.124998915508,
+   "featureErrors": 0,
+   "saveFlag": true,
+   "rebuildStatus": 0
+  },
+  "edit": {
+   "global": "No. of Teeth",
+   "from": "25",
+   "to": "40",
+   "valueRead": {
+    "python": 40.0,
+    "csharp": 40.0
+   },
+   "method": {
+    "python": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+    "csharp": "in-gate: EquationMgr Equation(i) indexed put, read back, ForceRebuild3(false)"
+   }
+  },
+  "featureStateWarning": {
+   "pythonLogOuts": {
+    "readback": {
+     "false": 25
+    },
+    "editread": {
+     "false": 25
+    }
+   },
+   "why": "the two ports report the flag differently: swcom._error_code reports True whenever the code is 0, the C# reader keeps SolidWorks' by-reference flag. The Python log's outs are what SolidWorks returned. parts_qualification compares top-level features on (name, type, code) only, so the flag is outside its verdict"
+  },
+  "display": {
+   "baseline-volume": "9717.124999 and 9717.124999 mm3 (0.000e+00 relative)",
+   "edit-volume": "26643.138526 and 26643.138526 mm3 (1.365e-16 relative)"
+  },
+  "displayNote": "the comparison's own sentences round each volume to six decimals and the relative difference to four significant figures; the exact values are the numbers above"
+ },
+ "globalsAgainstMaths": {
+  "trig": "degrees",
+  "measure": "|read - expected| / max(1, |read|, |expected|), as parts_qualification compares",
+  "python": {
+   "globalsExpected": 24,
+   "globalsCompared": 24,
+   "largestRelative": 4.440892098500626e-16
+  },
+  "csharp": {
+   "globalsExpected": 24,
+   "globalsCompared": 24,
+   "largestRelative": 4.440892098500626e-16
+  },
+  "tolerance": 1e-06
+ },
+ "comparison": {
+  "sha256": "881be70ecea70502308561c3b416d8669fd030081b6045c1abe9ad20d81a1bad",
+  "verdict": "equivalent",
+  "tolerances": {
+   "value": 1e-06,
+   "volume": 1e-06,
+   "argument": 1e-12
+  },
+  "checks": [
+   {
+    "id": "same-fixture",
+    "ok": true
+   },
+   {
+    "id": "same-spec-and-plan",
+    "ok": true
+   },
+   {
+    "id": "same-solidworks",
+    "ok": true
+   },
+   {
+    "id": "builds-clean",
+    "ok": true
+   },
+   {
+    "id": "same-trig",
+    "ok": true
+   },
+   {
+    "id": "same-kept-names",
+    "ok": true
+   },
+   {
+    "id": "baseline-equations",
+    "ok": true
+   },
+   {
+    "id": "baseline-features",
+    "ok": true
+   },
+   {
+    "id": "baseline-featureStates",
+    "ok": true
+   },
+   {
+    "id": "baseline-feature-errors",
+    "ok": true
+   },
+   {
+    "id": "baseline-sketches",
+    "ok": true
+   },
+   {
+    "id": "baseline-bodies",
+    "ok": true
+   },
+   {
+    "id": "baseline-volume",
+    "ok": true
+   },
+   {
+    "id": "baseline-globals-python",
+    "ok": true
+   },
+   {
+    "id": "baseline-globals-csharp",
+    "ok": true
+   },
+   {
+    "id": "csharp-read-consistency",
+    "ok": true
+   },
+   {
+    "id": "edit-same-target",
+    "ok": true
+   },
+   {
+    "id": "edit-made-and-rebuilt",
+    "ok": true
+   },
+   {
+    "id": "edit-equations",
+    "ok": true
+   },
+   {
+    "id": "edit-features",
+    "ok": true
+   },
+   {
+    "id": "edit-featureStates",
+    "ok": true
+   },
+   {
+    "id": "edit-feature-errors",
+    "ok": true
+   },
+   {
+    "id": "edit-sketches",
+    "ok": true
+   },
+   {
+    "id": "edit-bodies",
+    "ok": true
+   },
+   {
+    "id": "edit-volume",
+    "ok": true
+   },
+   {
+    "id": "edit-changed-geometry",
+    "ok": true
+   },
+   {
+    "id": "call-log",
+    "ok": true
+   }
+  ],
+  "callLog": {
+   "phase": "build",
+   "python": 2111,
+   "csharp": 2109,
+   "aligned": 2104
+  },
+  "normalised": {
+   "variantsUnwrapped": 42,
+   "objectsTakenAsEqual": 884,
+   "pathsComparedByExtension": 0,
+   "numbersWithinTolerance": 0,
+   "resultsCompared": 2078,
+   "invokesWithoutResult": 0
+  }
+ },
+ "evidenceRegeneration": {
+  "differsOnlyIn": {
+   "createdAt": "the writer's clock",
+   "fixture": "fixture.regeneration only: which Python made the fixture's job again, and how near it came",
+   "timings": "the live driver adds the isolated change's and the read's client times; the offline command cannot",
+   "tool": "the writer's own provenance: the checkout's HEAD and source hashes when it ran"
+  },
+  "recordedRegeneration": {
+   "made": true,
+   "python": "3.13.14",
+   "exact": false,
+   "numbersDiffering": 2,
+   "largestRelative": 2.0676114682255472e-16,
+   "tolerance": 1e-12
+  }
+ },
+ "callLog": {
+  "adapter": "reference relabelled gear-generator/m0-evidence; receipt outcome.result as full.json beside the submitted job.json; changeId and paths not carried",
+  "cases": {
+   "isolated": {
+    "verdict": "explained",
+    "counts": {
+     "python": 2111,
+     "csharp": 2109,
+     "aligned": 2104,
+     "explained": 7,
+     "unexplained": 0,
+     "otherPhasesNotDiffed": {
+      "python": {
+       "readback": 543,
+       "edit": 7,
+       "editread": 543
+      },
+      "csharpReadLog": 610
+     }
+    },
+    "argumentTolerance": 0.0,
+    "normalised": {
+     "variantsUnwrapped": 42,
+     "objectsTakenAsEqual": 884,
+     "pathsComparedByExtension": 0,
+     "numbersWithinTolerance": 0,
+     "resultsCompared": 2078,
+     "invokesWithoutResult": 0
+    },
+    "strict": {
+     "differencesFound": 0,
+     "pairsWithDifferences": 0,
+     "onlyStrictFound": 0,
+     "variantsAsDeclared": {
+      "Get6 2 VT_BSTR byref": 4,
+      "Get6 3 VT_BSTR byref": 4,
+      "Get6 4 VT_BOOL byref": 4,
+      "Get6 5 VT_BOOL byref": 4,
+      "Select4 1 VT_DISPATCH": 26
+     },
+     "objectPairs": 884,
+     "integralDoublesWrittenAsIntegers": 117,
+     "errors": {
+      "python": 0,
+      "csharp": 0
+     }
+    },
+    "phases": {
+     "anchors": {
+      "python": {
+       "getTitle": 5,
+       "trigAdd2": 11,
+       "trigDelete": 15,
+       "rebuild": 1811,
+       "rebuildMember": "ForceRebuild3"
+      },
+      "csharp": {
+       "getTitle": 2,
+       "trigAdd2": 8,
+       "trigDelete": 12,
+       "rebuild": 1810,
+       "rebuildMember": "ForceRebuild3"
+      }
+     },
+     "entries": {
+      "open": {
+       "python": 4,
+       "csharp": 1,
+       "aligned": 0
+      },
+      "document": {
+       "python": 6,
+       "csharp": 6,
+       "aligned": 6
+      },
+      "trig": {
+       "python": 5,
+       "csharp": 5,
+       "aligned": 5
+      },
+      "ops": {
+       "python": 1794,
+       "csharp": 1796,
+       "aligned": 1792
+      },
+      "rebuild": {
+       "python": 2,
+       "csharp": 2,
+       "aligned": 2
+      },
+      "verify": {
+       "python": 300,
+       "csharp": 299,
+       "aligned": 299
+      }
+     },
+     "crossPhasePairs": []
+    },
+    "rules": [
+     {
+      "id": "gate-template",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "open"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "gate-new-part",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "open",
+       "csharp": "open"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "dimension-dialog-read",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "open"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "dimension-dialog-off",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "open",
+       "csharp": "ops"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "dimension-dialog-restore",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "verify",
+       "csharp": "ops"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "batch-on",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "ops",
+       "csharp": "ops"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "batch-off",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "ops",
+       "csharp": "ops"
+      },
+      "resultsHeld": true
+     }
+    ],
+    "explained": [
+     {
+      "rule": "gate-template",
+      "python": {
+       "seq": 3,
+       "op": "invoke",
+       "member": "GetDocumentTemplate",
+       "phase": "open"
+      }
+     },
+     {
+      "rule": "gate-new-part",
+      "python": {
+       "seq": 4,
+       "op": "invoke",
+       "member": "NewDocument",
+       "phase": "open"
+      },
+      "csharp": {
+       "seq": 1,
+       "op": "kit",
+       "member": "ctx.Document",
+       "phase": "open"
+      }
+     },
+     {
+      "rule": "dimension-dialog-read",
+      "python": {
+       "seq": 1,
+       "op": "invoke",
+       "member": "GetUserPreferenceToggle",
+       "phase": "open"
+      }
+     },
+     {
+      "rule": "dimension-dialog-off",
+      "python": {
+       "seq": 2,
+       "op": "invoke",
+       "member": "SetUserPreferenceToggle",
+       "phase": "open"
+      },
+      "csharp": {
+       "seq": 14,
+       "op": "kit",
+       "member": "Kit.Prefs.With",
+       "phase": "ops"
+      }
+     },
+     {
+      "rule": "dimension-dialog-restore",
+      "python": {
+       "seq": 2111,
+       "op": "invoke",
+       "member": "SetUserPreferenceToggle",
+       "phase": "verify"
+      },
+      "csharp": {
+       "seq": 1807,
+       "op": "kit",
+       "member": "Kit.Prefs.With end",
+       "phase": "ops"
+      }
+     },
+     {
+      "rule": "batch-on",
+      "python": {
+       "seq": 16,
+       "op": "put",
+       "member": "CommandInProgress",
+       "phase": "ops"
+      },
+      "csharp": {
+       "seq": 13,
+       "op": "kit",
+       "member": "Kit.Batch",
+       "phase": "ops"
+      }
+     },
+     {
+      "rule": "batch-off",
+      "python": {
+       "seq": 1809,
+       "op": "put",
+       "member": "CommandInProgress",
+       "phase": "ops"
+      },
+      "csharp": {
+       "seq": 1808,
+       "op": "kit",
+       "member": "Kit.Batch end",
+       "phase": "ops"
+      }
+     }
+    ],
+    "outOfScope": [],
+    "unexplained": [],
+    "namedFaults": {},
+    "faultStatus": {},
+    "notes": [],
+    "atM0ArgumentTolerance": {
+     "tolerance": 1e-12,
+     "unexplained": 0,
+     "numbersWithinTolerance": 0,
+     "hiddenByTolerance": []
+    },
+    "problems": [],
+    "identities": {
+     "python": {
+      "titleAt": {
+       "invoke GetTitle result": 1
+      },
+      "placeholders": {
+       "invoke GetDocumentTemplate result = redacted path (.prtdot)": 1,
+       "invoke Name result = <not specified>": 16,
+       "invoke NewDocument args[0] = redacted path (.prtdot)": 1
+      }
+     },
+     "csharp": {
+      "titleAt": {
+       "invoke GetTitle result": 1
+      },
+      "placeholders": {
+       "invoke Name result = <not specified>": 16
+      }
+     }
+    }
+   },
+   "production": {
+    "verdict": "explained",
+    "counts": {
+     "python": 2111,
+     "csharp": 2109,
+     "aligned": 2104,
+     "explained": 7,
+     "unexplained": 0,
+     "otherPhasesNotDiffed": {
+      "python": {
+       "readback": 543,
+       "edit": 7,
+       "editread": 543
+      },
+      "csharpReadLog": 610
+     }
+    },
+    "argumentTolerance": 0.0,
+    "normalised": {
+     "variantsUnwrapped": 42,
+     "objectsTakenAsEqual": 884,
+     "pathsComparedByExtension": 0,
+     "numbersWithinTolerance": 0,
+     "resultsCompared": 2078,
+     "invokesWithoutResult": 0
+    },
+    "strict": {
+     "differencesFound": 0,
+     "pairsWithDifferences": 0,
+     "onlyStrictFound": 0,
+     "variantsAsDeclared": {
+      "Get6 2 VT_BSTR byref": 4,
+      "Get6 3 VT_BSTR byref": 4,
+      "Get6 4 VT_BOOL byref": 4,
+      "Get6 5 VT_BOOL byref": 4,
+      "Select4 1 VT_DISPATCH": 26
+     },
+     "objectPairs": 884,
+     "integralDoublesWrittenAsIntegers": 117,
+     "errors": {
+      "python": 0,
+      "csharp": 0
+     }
+    },
+    "phases": {
+     "anchors": {
+      "python": {
+       "getTitle": 5,
+       "trigAdd2": 11,
+       "trigDelete": 15,
+       "rebuild": 1811,
+       "rebuildMember": "ForceRebuild3"
+      },
+      "csharp": {
+       "getTitle": 2,
+       "trigAdd2": 8,
+       "trigDelete": 12,
+       "rebuild": 1810,
+       "rebuildMember": "ForceRebuild3"
+      }
+     },
+     "entries": {
+      "open": {
+       "python": 4,
+       "csharp": 1,
+       "aligned": 0
+      },
+      "document": {
+       "python": 6,
+       "csharp": 6,
+       "aligned": 6
+      },
+      "trig": {
+       "python": 5,
+       "csharp": 5,
+       "aligned": 5
+      },
+      "ops": {
+       "python": 1794,
+       "csharp": 1796,
+       "aligned": 1792
+      },
+      "rebuild": {
+       "python": 2,
+       "csharp": 2,
+       "aligned": 2
+      },
+      "verify": {
+       "python": 300,
+       "csharp": 299,
+       "aligned": 299
+      }
+     },
+     "crossPhasePairs": []
+    },
+    "rules": [
+     {
+      "id": "gate-template",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "open"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "gate-new-part",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "open",
+       "csharp": "open"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "dimension-dialog-read",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "open"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "dimension-dialog-off",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "open",
+       "csharp": "ops"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "dimension-dialog-restore",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "verify",
+       "csharp": "ops"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "batch-on",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "ops",
+       "csharp": "ops"
+      },
+      "resultsHeld": true
+     },
+     {
+      "id": "batch-off",
+      "count": 1,
+      "found": 1,
+      "ok": true,
+      "phases": {
+       "python": "ops",
+       "csharp": "ops"
+      },
+      "resultsHeld": true
+     }
+    ],
+    "explained": [
+     {
+      "rule": "gate-template",
+      "python": {
+       "seq": 3,
+       "op": "invoke",
+       "member": "GetDocumentTemplate",
+       "phase": "open"
+      }
+     },
+     {
+      "rule": "gate-new-part",
+      "python": {
+       "seq": 4,
+       "op": "invoke",
+       "member": "NewDocument",
+       "phase": "open"
+      },
+      "csharp": {
+       "seq": 1,
+       "op": "kit",
+       "member": "ctx.Document",
+       "phase": "open"
+      }
+     },
+     {
+      "rule": "dimension-dialog-read",
+      "python": {
+       "seq": 1,
+       "op": "invoke",
+       "member": "GetUserPreferenceToggle",
+       "phase": "open"
+      }
+     },
+     {
+      "rule": "dimension-dialog-off",
+      "python": {
+       "seq": 2,
+       "op": "invoke",
+       "member": "SetUserPreferenceToggle",
+       "phase": "open"
+      },
+      "csharp": {
+       "seq": 14,
+       "op": "kit",
+       "member": "Kit.Prefs.With",
+       "phase": "ops"
+      }
+     },
+     {
+      "rule": "dimension-dialog-restore",
+      "python": {
+       "seq": 2111,
+       "op": "invoke",
+       "member": "SetUserPreferenceToggle",
+       "phase": "verify"
+      },
+      "csharp": {
+       "seq": 1807,
+       "op": "kit",
+       "member": "Kit.Prefs.With end",
+       "phase": "ops"
+      }
+     },
+     {
+      "rule": "batch-on",
+      "python": {
+       "seq": 16,
+       "op": "put",
+       "member": "CommandInProgress",
+       "phase": "ops"
+      },
+      "csharp": {
+       "seq": 13,
+       "op": "kit",
+       "member": "Kit.Batch",
+       "phase": "ops"
+      }
+     },
+     {
+      "rule": "batch-off",
+      "python": {
+       "seq": 1809,
+       "op": "put",
+       "member": "CommandInProgress",
+       "phase": "ops"
+      },
+      "csharp": {
+       "seq": 1808,
+       "op": "kit",
+       "member": "Kit.Batch end",
+       "phase": "ops"
+      }
+     }
+    ],
+    "outOfScope": [],
+    "unexplained": [],
+    "namedFaults": {},
+    "faultStatus": {},
+    "notes": [],
+    "atM0ArgumentTolerance": {
+     "tolerance": 1e-12,
+     "unexplained": 0,
+     "numbersWithinTolerance": 0,
+     "hiddenByTolerance": []
+    },
+    "problems": [],
+    "identities": {
+     "python": {
+      "titleAt": {
+       "invoke GetTitle result": 1
+      },
+      "placeholders": {
+       "invoke GetDocumentTemplate result = redacted path (.prtdot)": 1,
+       "invoke Name result = <not specified>": 16,
+       "invoke NewDocument args[0] = redacted path (.prtdot)": 1
+      }
+     },
+     "csharp": {
+      "titleAt": {
+       "invoke GetTitle result": 1
+      },
+      "placeholders": {
+       "invoke Name result = <not specified>": 16
+      }
+     }
+    }
+   }
+  },
+  "csharpLogsEqual": true
+ },
+ "perOperation": {
+  "planOps": {
+   "AddGlobal": 24,
+   "Arc": 3,
+   "Axis": 1,
+   "Circle": 2,
+   "CircularPattern": 1,
+   "CloseSketch": 3,
+   "CustomProperty": 4,
+   "Cut": 2,
+   "Dimension": 4,
+   "EquationCurve": 2,
+   "Extrude": 1,
+   "Line": 3,
+   "LinkDimension": 6,
+   "ManualStep": 1,
+   "NewPart": 1,
+   "OpenSketch": 3,
+   "Rebuild": 1,
+   "Relation": 20
+  },
+  "planOpCount": 82,
+  "build": {
+   "python": {
+    "invoke ActiveSketch": 3,
+    "invoke Add2": 31,
+    "invoke Add3": 4,
+    "invoke AddDimension2": 4,
+    "invoke ArrayData": 4,
+    "invoke ClearSelection2": 48,
+    "invoke CreateArc": 3,
+    "invoke CreateCircleByRadius": 2,
+    "invoke CreateEquationSpline2": 2,
+    "invoke CreateLine": 3,
+    "invoke CustomPropertyManager": 4,
+    "invoke Delete": 1,
+    "invoke Equation": 61,
+    "invoke Extension": 5,
+    "invoke FeatureCircularPattern5": 1,
+    "invoke FeatureCut4": 2,
+    "invoke FeatureExtrusion3": 1,
+    "invoke FeatureManager": 4,
+    "invoke FirstFeature": 31,
+    "invoke ForceRebuild3": 1,
+    "invoke Get6": 4,
+    "invoke GetCenterPoint2": 6,
+    "invoke GetConstrainedStatus": 3,
+    "invoke GetCount": 1,
+    "invoke GetDimension2": 8,
+    "invoke GetDocumentTemplate": 1,
+    "invoke GetEndPoint2": 6,
+    "invoke GetEquationMgr": 33,
+    "invoke GetFirstDisplayDimension": 2,
+    "invoke GetFirstSubFeature": 160,
+    "invoke GetName": 3,
+    "invoke GetNextDisplayDimension": 4,
+    "invoke GetNextFeature": 575,
+    "invoke GetNextSubFeature": 55,
+    "invoke GetPathName": 1,
+    "invoke GetPoints2": 2,
+    "invoke GetSelectedObjectCount2": 72,
+    "invoke GetSketchPoints2": 14,
+    "invoke GetSpecificFeature2": 13,
+    "invoke GetStartPoint2": 6,
+    "invoke GetTitle": 1,
+    "invoke GetType": 2,
+    "invoke GetTypeName2": 269,
+    "invoke GetUserPreferenceInteger": 1,
+    "invoke GetUserPreferenceToggle": 1,
+    "invoke InsertAxis2": 1,
+    "invoke InsertSketch": 6,
+    "invoke Inverse": 4,
+    "invoke ModelToSketchTransform": 4,
+    "invoke Name": 404,
+    "invoke NewDocument": 1,
+    "invoke Select2": 10,
+    "invoke Select4": 26,
+    "invoke SelectionManager": 72,
+    "invoke SetUserPreferenceToggle": 2,
+    "invoke SketchAddConstraints": 12,
+    "invoke SketchManager": 16,
+    "invoke SystemValue": 4,
+    "invoke Value": 31,
+    "invoke X": 16,
+    "invoke Y": 16,
+    "put AddToDB": 6,
+    "put CommandInProgress": 2,
+    "put DisplayWhenAdded": 6,
+    "put Name": 14
+   },
+   "csharp": {
+    "invoke ActiveSketch": 3,
+    "invoke Add2": 31,
+    "invoke Add3": 4,
+    "invoke AddDimension2": 4,
+    "invoke ArrayData": 4,
+    "invoke ClearSelection2": 48,
+    "invoke CreateArc": 3,
+    "invoke CreateCircleByRadius": 2,
+    "invoke CreateEquationSpline2": 2,
+    "invoke CreateLine": 3,
+    "invoke CustomPropertyManager": 4,
+    "invoke Delete": 1,
+    "invoke Equation": 61,
+    "invoke Extension": 5,
+    "invoke FeatureCircularPattern5": 1,
+    "invoke FeatureCut4": 2,
+    "invoke FeatureExtrusion3": 1,
+    "invoke FeatureManager": 4,
+    "invoke FirstFeature": 31,
+    "invoke ForceRebuild3": 1,
+    "invoke Get6": 4,
+    "invoke GetCenterPoint2": 6,
+    "invoke GetConstrainedStatus": 3,
+    "invoke GetCount": 1,
+    "invoke GetDimension2": 8,
+    "invoke GetEndPoint2": 6,
+    "invoke GetEquationMgr": 33,
+    "invoke GetFirstDisplayDimension": 2,
+    "invoke GetFirstSubFeature": 160,
+    "invoke GetName": 3,
+    "invoke GetNextDisplayDimension": 4,
+    "invoke GetNextFeature": 575,
+    "invoke GetNextSubFeature": 55,
+    "invoke GetPathName": 1,
+    "invoke GetPoints2": 2,
+    "invoke GetSelectedObjectCount2": 72,
+    "invoke GetSketchPoints2": 14,
+    "invoke GetSpecificFeature2": 13,
+    "invoke GetStartPoint2": 6,
+    "invoke GetTitle": 1,
+    "invoke GetType": 2,
+    "invoke GetTypeName2": 269,
+    "invoke GetUserPreferenceInteger": 1,
+    "invoke InsertAxis2": 1,
+    "invoke InsertSketch": 6,
+    "invoke Inverse": 4,
+    "invoke ModelToSketchTransform": 4,
+    "invoke Name": 404,
+    "invoke Select2": 10,
+    "invoke Select4": 26,
+    "invoke SelectionManager": 72,
+    "invoke SketchAddConstraints": 12,
+    "invoke SketchManager": 16,
+    "invoke SystemValue": 4,
+    "invoke Value": 31,
+    "invoke X": 16,
+    "invoke Y": 16,
+    "kit Kit.Batch": 1,
+    "kit Kit.Batch end": 1,
+    "kit Kit.Prefs.With": 1,
+    "kit Kit.Prefs.With end": 1,
+    "kit ctx.Document": 1,
+    "put AddToDB": 6,
+    "put DisplayWhenAdded": 6,
+    "put Name": 14
+   },
+   "differing": {
+    "invoke GetDocumentTemplate": [1, 0],
+    "invoke GetUserPreferenceToggle": [1, 0],
+    "invoke NewDocument": [1, 0],
+    "invoke SetUserPreferenceToggle": [2, 0],
+    "kit Kit.Batch": [0, 1],
+    "kit Kit.Batch end": [0, 1],
+    "kit Kit.Prefs.With": [0, 1],
+    "kit Kit.Prefs.With end": [0, 1],
+    "kit ctx.Document": [0, 1],
+    "put CommandInProgress": [2, 0]
+   },
+   "ruleEntries": {
+    "python": {
+     "invoke GetDocumentTemplate": 1,
+     "invoke GetUserPreferenceToggle": 1,
+     "invoke NewDocument": 1,
+     "invoke SetUserPreferenceToggle": 2,
+     "put CommandInProgress": 2
+    },
+    "csharp": {
+     "kit Kit.Batch": 1,
+     "kit Kit.Batch end": 1,
+     "kit Kit.Prefs.With": 1,
+     "kit Kit.Prefs.With end": 1,
+     "kit ctx.Document": 1
+    }
+   },
+   "accountedForByRules": true
+  },
+  "notDiffed": {
+   "pythonReadback": {
+    "invoke ActiveDoc": 1,
+    "invoke CreateMassProperty": 1,
+    "invoke Equation": 30,
+    "invoke Extension": 1,
+    "invoke FirstFeature": 5,
+    "invoke GetBodies2": 1,
+    "invoke GetConstrainedStatus": 3,
+    "invoke GetCount": 1,
+    "invoke GetEquationMgr": 1,
+    "invoke GetErrorCode2": 25,
+    "invoke GetFirstSubFeature": 95,
+    "invoke GetNextFeature": 111,
+    "invoke GetNextSubFeature": 30,
+    "invoke GetSaveFlag": 1,
+    "invoke GetSpecificFeature2": 3,
+    "invoke GetTypeName2": 59,
+    "invoke Name": 144,
+    "invoke Value": 30,
+    "invoke Volume": 1
+   },
+   "csharpBuildRead": {
+    "invoke CreateMassProperty": 1,
+    "invoke Equation": 60,
+    "invoke Extension": 2,
+    "invoke FirstFeature": 5,
+    "invoke GetBodies2": 1,
+    "invoke GetConstrainedStatus": 3,
+    "invoke GetCount": 2,
+    "invoke GetEquationMgr": 2,
+    "invoke GetErrorCode2": 25,
+    "invoke GetFirstSubFeature": 95,
+    "invoke GetNextFeature": 111,
+    "invoke GetNextSubFeature": 30,
+    "invoke GetSaveFlag": 1,
+    "invoke GetSpecificFeature2": 3,
+    "invoke GetTypeName2": 59,
+    "invoke GetUserPreferenceToggle": 3,
+    "invoke Name": 144,
+    "invoke NeedsRebuild2": 1,
+    "invoke RevisionNumber": 1,
+    "invoke Value": 60,
+    "invoke Volume": 1
+   },
+   "pythonEdit": {
+    "invoke Equation": 2,
+    "invoke ForceRebuild3": 1,
+    "invoke GetCount": 1,
+    "invoke GetEquationMgr": 1,
+    "invoke GetType": 1,
+    "put Equation": 1
+   },
+   "csharpEdit": "not logged: the in-gate edit's calls are in no call log",
+   "pythonEditRead": {
+    "invoke ActiveDoc": 1,
+    "invoke CreateMassProperty": 1,
+    "invoke Equation": 30,
+    "invoke Extension": 1,
+    "invoke FirstFeature": 5,
+    "invoke GetBodies2": 1,
+    "invoke GetConstrainedStatus": 3,
+    "invoke GetCount": 1,
+    "invoke GetEquationMgr": 1,
+    "invoke GetErrorCode2": 25,
+    "invoke GetFirstSubFeature": 95,
+    "invoke GetNextFeature": 111,
+    "invoke GetNextSubFeature": 30,
+    "invoke GetSaveFlag": 1,
+    "invoke GetSpecificFeature2": 3,
+    "invoke GetTypeName2": 59,
+    "invoke Name": 144,
+    "invoke Value": 30,
+    "invoke Volume": 1
+   },
+   "csharpEditRead": {
+    "invoke CreateMassProperty": 1,
+    "invoke Equation": 60,
+    "invoke Extension": 2,
+    "invoke FirstFeature": 5,
+    "invoke GetBodies2": 1,
+    "invoke GetConstrainedStatus": 3,
+    "invoke GetCount": 2,
+    "invoke GetEquationMgr": 2,
+    "invoke GetErrorCode2": 25,
+    "invoke GetFirstDocument": 1,
+    "invoke GetFirstSubFeature": 95,
+    "invoke GetNext": 2,
+    "invoke GetNextFeature": 111,
+    "invoke GetNextSubFeature": 30,
+    "invoke GetPathName": 2,
+    "invoke GetSaveFlag": 1,
+    "invoke GetSpecificFeature2": 3,
+    "invoke GetTitle": 3,
+    "invoke GetType": 1,
+    "invoke GetTypeName2": 59,
+    "invoke Name": 144,
+    "invoke NeedsRebuild2": 1,
+    "invoke RevisionNumber": 1,
+    "invoke Value": 60,
+    "invoke Volume": 1,
+    "kit params.targets": 1
+   }
+  },
+  "phaseSizes": {
+   "python": {
+    "build": 2111,
+    "readback": 543,
+    "edit": 7,
+    "editread": 543
+   },
+   "csharp": {
+    "build": 2109,
+    "readback": 610,
+    "editread": 617
+   }
+  }
+ },
+ "signedZeros": {
+  "countsByFile": {
+   "differences": 0,
+   "isolated.baselineObservations": 0,
+   "isolated.comparison": 0,
+   "isolated.csharpEvidence": 0,
+   "isolated.isoeditEvidence": 0,
+   "isolated.isolated": 0,
+   "isolated.job": 0,
+   "isolated.observe1": 0,
+   "isolated.observe2": 0,
+   "isolated.read": 0,
+   "isolated.staged": 0,
+   "isolated.timing": 0,
+   "production.build": 0,
+   "production.job": 0,
+   "production.observe1": 0,
+   "production.observe2": 0,
+   "production.read": 0,
+   "production.stagedBefore": 0,
+   "production.timing": 0,
+   "pythonReference": 0
+  },
+  "where": {},
+  "method": "each file read with integer tokens -0 kept apart from 0; floats keep their sign"
+ },
+ "cleanup": {
+  "changeRecords": 3,
+  "byTool": {
+   "sw_cleanup_change": 1,
+   "sw_run_snippet": 2
+  },
+  "attempts": {
+   "production": [
+    {
+     "route": "owned-untitled-part-close",
+     "recoveryGuarantee": "manual-recovery-from-checked-copy",
+     "stages": ["queued", "preflight", "confirming", "backup", "done"],
+     "stoppedAtStage": "backup",
+     "outcome": "failed",
+     "actDispatched": false,
+     "requestedWriteCompleted": false,
+     "error": {
+      "code": "preflight_failed",
+      "message": "The reopened native checkpoint does not match the observed live feature, sketch and body evidence."
+     },
+     "approvalCouldProceed": false,
+     "release": "2026 SP0",
+     "revision": "34.0.0",
+     "requestedBySameClientAsBuild": false
+    }
+   ],
+   "isolated": []
+  },
+  "otherChanges": 0
+ }
+}
