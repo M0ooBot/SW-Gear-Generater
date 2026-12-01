@@ -895,3 +895,134 @@ def test_cleanup_is_asked_only_with_the_flag(run_probe):
     code, received = run_probe(scenario, "--go", "--variant", "scoped", "--request-cleanup")
     assert code == 0
     assert received.calls("sw_cleanup_change") == [{"changeId": CA, "artifactRefs": [ART_A]}]
+
+
+# --------------------------------------------------------------------------------------------------- a double's -0.0
+#
+# .NET's System.Text.Json writes a double's -0.0 as the bare token ``-0`` (and 25.0 as ``25``); SW-Agent's walker writes
+# a SetResult double the same way, so a gear result's signed zero arrives as ``-0``. Plain ``json.loads`` reads that as
+# the int 0, and the sign is gone. No integer is negative zero, so ``-0`` is read as -0.0 and every other integer token
+# stays an int. The C# side, through SW-Agent's own SetResult, is csharp/GearGenerator.Worker.Tests/SignedZeroTests.cs.
+
+# What SW-Agent's walker wrote for the worker's ArrayData-like row and its zeros (SignedZeroTests), and the integers a
+# frame carries beside them.
+WIRE_VALUE = '{"rows":[1,0,-0,-0.0015],"z":-0,"n":0,"neg":-0.0,"e":-0e0,"count":25,"minus":-1,"flag":true}'
+
+
+def _negative_zero(value):
+    return type(value) is float and value == 0 and math.copysign(1.0, value) < 0
+
+
+def _whole(value, n):
+    return type(value) is int and value == n
+
+
+def _check_wire_value(value):
+    assert _whole(value["rows"][0], 1) and _whole(value["rows"][1], 0)
+    assert _negative_zero(value["rows"][2]) and value["rows"][3] == -0.0015
+    assert _negative_zero(value["z"]) and _negative_zero(value["neg"]) and _negative_zero(value["e"])
+    assert _whole(value["n"], 0) and _whole(value["count"], 25) and _whole(value["minus"], -1)
+    assert value["flag"] is True
+
+
+def test_strict_loads_reads_the_bare_negative_zero_as_a_signed_double_and_every_other_integer_as_an_int():
+    big = "123456789012345678901234567"
+    tokens = tr._strict_loads(f"[-0,-0.0,0,0.0,25,-1,-0e0,-0E+2,1e2,{big},-{big}]")
+    assert [type(t) for t in tokens] == [float, float, int, float, int, int, float, float, float, int, int]
+    assert _negative_zero(tokens[0]) and _negative_zero(tokens[1])
+    assert _negative_zero(tokens[6]) and _negative_zero(tokens[7])
+    assert _whole(tokens[2], 0) and _whole(tokens[4], 25) and _whole(tokens[5], -1)
+    assert tokens[3] == 0.0 and math.copysign(1.0, tokens[3]) > 0
+    assert tokens[8] == 100.0 and tokens[9] == int(big) and tokens[10] == -int(big)
+    # What plain json gives: the sign lost, the reason for the hook.
+    assert type(json.loads("-0")) is int and json.loads("-0") == 0
+    # The strictness is unchanged beside it.
+    for text in ('{"a": NaN}', '{"a": -Infinity}', '{"a": 1, "a": 2}', '-00', '[-]'):
+        with pytest.raises(ValueError):
+            tr._strict_loads(text)
+    _check_wire_value(tr._strict_loads(WIRE_VALUE))
+
+
+class _FramePipe:
+    """A pipe holding bytes SW-Agent wrote: what service.read_frame reads."""
+
+    def __init__(self, data):
+        self.data = bytearray(data)
+
+    def read(self, size, deadline):
+        chunk = bytes(self.data[:size])
+        del self.data[:size]
+        assert len(chunk) == size, "the frame ran short"
+        return chunk
+
+
+def test_a_service_frame_keeps_a_negative_zero_and_its_protocol_integers():
+    from gear_generator.jobs import service as sv
+    body = ('{"type":"service.reply","id":7,"result":{"ok":true,"id":"' + J1 + '","state":"done","outcome":'
+            '{"ok":true,"result":' + WIRE_VALUE + ',"jobs":0,"elapsedMs":1250}}}').encode("utf-8")
+    message = sv.read_frame(_FramePipe(len(body).to_bytes(4, "little") + body), deadline=0.0)
+    assert _whole(message["id"], 7)
+    outcome = message["result"]["outcome"]
+    assert _whole(outcome["jobs"], 0) and _whole(outcome["elapsedMs"], 1250)
+    _check_wire_value(outcome["result"])
+    result = sv.ServiceResult("poll", message["result"])
+    assert result.done and result.job_id == J1 and _negative_zero(result.outcome["result"]["z"])
+
+
+def test_a_hello_reply_s_version_is_an_int_and_a_negative_zero_version_is_not_one():
+    from gear_generator.jobs import service as sv
+
+    def greet(reply):
+        class Pipe(_FramePipe):
+            def write(self, data):
+                pass
+
+            def close(self):
+                self.closed = True
+        return sv.ServiceConnection.greet(Pipe(reply), sv.ServiceTransport(owner_token="0f" * 32)._hello(),
+                                          ("runExtensionJob",))
+
+    connection = greet(b'{"ok":true,"service":{"version":2,"operations":["runExtensionJob"]}}\n')
+    assert _whole(connection.agreement.version, 2)
+    # An unknown wire value stays refused: -0 is no service version (a double, not an int).
+    with pytest.raises(sv.ServiceProtocolError, match="without a service agreement"):
+        greet(b'{"ok":true,"service":{"version":-0,"operations":["runExtensionJob"]}}\n')
+
+
+def test_a_service_outcome_read_whole_from_its_file_keeps_a_negative_zero(tmp_path):
+    from gear_generator.jobs import service as sv
+    # As SW-Agent writes a results file: UTF-8 with a BOM, the walker's -0 as it is.
+    whole = '{"ok":true,"changeId":"' + C01 + '","result":' + WIRE_VALUE + ',"seq":0}'
+    (tmp_path / "j.json").write_bytes(b"\xef\xbb\xbf" + whole.encode("utf-8"))
+    opened = []
+    transport = sv.ServiceTransport(owner_token="0f" * 32,
+                                    path_mapper=lambda p: opened.append(p) or str(tmp_path / "j.json"))
+    cut = sv.ServiceResult("poll", {"ok": True, "id": J1, "state": "done",
+                                    "outcome": {"ok": True, "truncated": True,
+                                                "fullResultPath": "C:\\SwAgentData\\results\\j.json"}})
+    result = transport._complete(cut)
+    assert opened == ["C:\\SwAgentData\\results\\j.json"] and result.complete
+    assert _whole(result.outcome_full["seq"], 0)
+    _check_wire_value(result.outcome_full["result"])
+
+
+def test_the_shim_s_answer_and_its_whole_file_keep_a_negative_zero(shim, tmp_path):
+    payload = tr.tool_payload({"content": [{"type": "text", "text": '{"ok":true,"result":' + WIRE_VALUE + '}'}]},
+                              "sw_run_snippet")
+    _check_wire_value(payload["result"])
+    (tmp_path / "whole.json").write_text('\ufeff{"ok":true,"summary":"done","changeId":"' + C01 + '","result":'
+                                         + WIRE_VALUE + '}', encoding="utf-8")
+    cut = {"ok": True, "summary": "cut", "changeId": C01, "truncated": True,
+           "fullResultPath": str(tmp_path / "whole.json")}
+    transport, _ = shim({"answers": {"sw_run_snippet:edits-open-document": [cut]}})
+    result = transport.run(None, route())
+    assert result.complete and result.succeeded
+    _check_wire_value(result.value("result"))
+
+
+def test_a_job_text_with_a_negative_zero_is_sent_as_written():
+    text = '{"schema":1,"job":"part.build","requestKey":"gj-zero","x":-0,"n":0}'
+    assert tr.job_text(text) == text and tr.job_request_key(text) == "gj-zero"
+    from gear_generator.jobs import service as sv
+    data = sv.job_data(text)
+    assert _negative_zero(data["x"]) and _whole(data["n"], 0) and _whole(data["schema"], 1)

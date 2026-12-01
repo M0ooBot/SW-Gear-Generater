@@ -365,19 +365,37 @@ internal static class GearEntry
     /// <summary>
     /// JSON as plain data (a dictionary, a list, text, a whole number, a number, true/false, null), which is what
     /// SW-Agent's ScriptContext.SetResult accepts: it refuses a JSON DOM value. A number written without a fraction or
-    /// exponent that fits a long stays whole; every other number is a double.
+    /// exponent that fits a long stays whole; every other number is a double (<see cref="PlainNumber"/>).
     /// </summary>
     internal static object? Plain(JsonElement e) => e.ValueKind switch
     {
         JsonValueKind.Object => e.EnumerateObject().ToDictionary(p => p.Name, p => Plain(p.Value), StringComparer.Ordinal),
         JsonValueKind.Array => e.EnumerateArray().Select(Plain).ToList(),
         JsonValueKind.String => e.GetString(),
-        // Boxed apart: a conditional of long and double is a double, which would make every whole number a double.
-        JsonValueKind.Number => e.GetRawText().AsSpan().IndexOfAny(".eE") < 0 && e.TryGetInt64(out var whole) ? (object)whole : e.GetDouble(),
+        JsonValueKind.Number => PlainNumber(e),
         JsonValueKind.True => true,
         JsonValueKind.False => false,
         _ => null,
     };
+
+    /// <summary>
+    /// A JSON number as <see cref="Plain"/> hands it on, boxed: the bare <c>-0</c> as the double -0.0, else a number
+    /// written without a fraction or exponent that fits a long as that long, else a double. No integer is negative
+    /// zero, so <c>-0</c> is only ever a double: System.Text.Json writes a double's -0.0 as <c>-0</c> (as it writes
+    /// 25.0 as <c>25</c>), and taken for a whole number it would become the long 0 and lose its sign before SW-Agent
+    /// recorded anything. SW-Agent's walker writes the double back as <c>-0</c> and prices it as any double
+    /// (<see cref="WalkerCharacters"/>). What a double written without its fraction cannot say (25.0 against 25, 0.0
+    /// against 0) is not recovered here.
+    /// </summary>
+    internal static object PlainNumber(JsonElement e)
+    {
+        var raw = e.GetRawText();
+        // JSON's integer grammar (-?(0|[1-9][0-9]*)) has one negative zero, written exactly so.
+        if (raw == "-0")
+            return -0.0;
+        // Boxed apart: a conditional of long and double is a double, which would make every whole number a double.
+        return raw.AsSpan().IndexOfAny(".eE") < 0 && e.TryGetInt64(out var whole) ? (object)whole : e.GetDouble();
+    }
 
     /// <summary>
     /// What a clean job hands to ctx.SetResult, as plain data (SW-Agent's SetResult refuses a JSON DOM value): the
@@ -622,38 +640,45 @@ internal static class GearEntry
         if (form == LastResortForm.StoppedOnly && failures.Count > 0)
             shown = [Math.Max(stopped, 0)];
         var log = compact["callLog"] as JsonObject;
-        var step = log?["stoppedStep"]?.DeepClone() as JsonObject;
-        EmptyStep(step);
-        var last = new JsonObject
-        {
-            ["schema"] = compact["schema"]?.DeepClone(),
-            ["job"] = compact["job"]?.DeepClone(),
-            ["requestKey"] = compact["requestKey"]?.DeepClone(),
-            ["ok"] = false,
-            ["library"] = compact["library"]?.DeepClone(),
-            ["document"] = compact["document"]?.DeepClone(),
-        };
-        if (compact["refused"] is { } refused)
-            last["refused"] = refused.DeepClone();
+        // Each field is carried as the result had it, and a field it did not have is left out, never written as null:
+        // a part.read has no stoppedAt or left, and Python refuses null where it reads text.
+        var last = new JsonObject();
+        Carry(compact, last, "schema");
+        Carry(compact, last, "job");
+        Carry(compact, last, "requestKey");
+        last["ok"] = false;
+        Carry(compact, last, "library");
+        Carry(compact, last, "document");
+        Carry(compact, last, "refused");
         last["failuresCount"] = failures.Count;
         last["failures"] = new JsonArray([.. shown.Select(i => failures[i]?.DeepClone())]);
-        last["stoppedAt"] = compact["stoppedAt"]?.DeepClone();
-        if (form == LastResortForm.Whole && compact["checks"] is { } checks)
-            last["checks"] = checks.DeepClone();
-        last["left"] = compact["left"]?.DeepClone();
-        if (compact["requestKeyNotCarried"] is { } keyNote)
-            last["requestKeyNotCarried"] = keyNote.DeepClone();
-        last["callLog"] = new JsonObject
+        Carry(compact, last, "stoppedAt");
+        if (form == LastResortForm.Whole)
+            Carry(compact, last, "checks");
+        Carry(compact, last, "left");
+        Carry(compact, last, "requestKeyNotCarried");
+        var lastLog = new JsonObject { ["format"] = 1, ["entries"] = LogCount(log) };
+        if (log is not null)
         {
-            ["format"] = 1,
-            ["entries"] = LogCount(log),
-            ["complete"] = log?["complete"]?.DeepClone(),
-            ["failedCalls"] = log?["failedCalls"]?.DeepClone(),
-            ["stoppedStep"] = step,
-            ["cut"] = "Cut to SW-Agent's inline limit: only the failed calls kept.",
-        };
+            Carry(log, lastLog, "complete");
+            Carry(log, lastLog, "failedCalls");
+            if (Carry(log, lastLog, "stoppedStep"))
+                EmptyStep(lastLog["stoppedStep"] as JsonObject);
+        }
+        lastLog["cut"] = "Cut to SW-Agent's inline limit: only the failed calls kept.";
+        last["callLog"] = lastLog;
         last["readLog"] = new JsonObject { ["format"] = 1, ["entries"] = LogCount(compact["readLog"]) };
         return last;
+    }
+
+    /// <summary><paramref name="from"/>'s <paramref name="key"/> copied into <paramref name="to"/> as it is (an
+    /// explicit null included) when <paramref name="from"/> has it; nothing when it has not. Whether it had it.</summary>
+    private static bool Carry(JsonObject from, JsonObject to, string key)
+    {
+        if (!from.TryGetPropertyValue(key, out var value))
+            return false;
+        to[key] = value?.DeepClone();
+        return true;
     }
 
     /// <summary>A copy of <paramref name="node"/> with every text value shortened to <paramref name="most"/> characters

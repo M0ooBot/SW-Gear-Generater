@@ -78,8 +78,11 @@ internal static class SameJson
         {
             var ka = va.GetValueKind();
             var kb = vb.GetValueKind();
+            // A zero's sign counts: double.Equals takes -0.0 for 0.0, and a lost sign is what Plain once did.
             if (ka == JsonValueKind.Number && kb == JsonValueKind.Number)
-                return Number(va).Equals(Number(vb)) ? null : $"{at}: {va} against {vb}";
+                return Number(va).Equals(Number(vb)) && double.IsNegative(Number(va)) == double.IsNegative(Number(vb))
+                    ? null
+                    : $"{at}: {va.ToJsonString()} against {vb.ToJsonString()}";
             return ka == kb && va.ToJsonString() == vb.ToJsonString() ? null : $"{at}: {va.ToJsonString()} against {vb.ToJsonString()}";
         }
         return $"{at}: {a.GetValueKind()} against {b.GetValueKind()}";

@@ -389,8 +389,21 @@ def _no_constant(name: str) -> Any:
     raise ValueError(f"{name} is not a number strict JSON allows")
 
 
+def _signed_int(token: str) -> Any:
+    """A JSON integer token as Python reads it, except the bare ``-0``, which is read as ``-0.0``.
+
+    No integer is negative zero, so ``-0`` on the wire can only be a double: .NET's System.Text.Json writes a double
+    -0.0 as ``-0`` (as it writes 25.0 as ``25``), and SW-Agent's walker writes a ``SetResult`` double the same way. Read
+    as an int it would become 0 and lose its sign. Every other integer token, ``0`` included, stays an ``int``; ``-0.0``
+    and ``-0e0`` never come here (``float`` reads them, sign and all). What a double written without its fraction
+    cannot say (25.0 against 25, 0.0 against 0) is not recovered."""
+    return -0.0 if token == "-0" else int(token)
+
+
 def _strict_loads(text: str) -> Any:
-    return json.loads(text, object_pairs_hook=_strict_pairs, parse_constant=_no_constant)
+    """``text`` as JSON, strictly: a duplicate key or NaN/Infinity is a ``ValueError``; a bare ``-0`` is ``-0.0``
+    (:func:`_signed_int`). The service's frames, its hello reply and a ``fullResultPath`` file are read with it."""
+    return json.loads(text, object_pairs_hook=_strict_pairs, parse_constant=_no_constant, parse_int=_signed_int)
 
 
 def job_text(job: Any) -> str:
@@ -575,7 +588,7 @@ def tool_payload(response: Mapping[str, Any], tool: str) -> dict:
             or content[0].get("type") != "text" or not isinstance(content[0].get("text"), str):
         raise ShimProtocolError(f"{tool} answered with no text content.")
     try:
-        payload = json.loads(content[0]["text"])
+        payload = json.loads(content[0]["text"], parse_int=_signed_int)
     except ValueError:
         raise ShimProtocolError(f"{tool} answered with text that is not JSON.") from None
     if not isinstance(payload, dict) or not isinstance(payload.get("ok"), bool):
@@ -962,7 +975,7 @@ class ShimTransport:
                                   change_id=result.change_id, payload=result.payload)
         try:
             with open(self._paths(path), "rb") as handle:
-                whole = json.loads(handle.read().decode("utf-8-sig"))
+                whole = json.loads(handle.read().decode("utf-8-sig"), parse_int=_signed_int)
         except (OSError, UnicodeDecodeError, ValueError) as error:
             raise TruncatedResult(f"SW-Agent cut the {result.tool} result and its whole copy could not be read "
                                   f"({type(error).__name__}).", job_id=job_id, change_id=result.change_id,
