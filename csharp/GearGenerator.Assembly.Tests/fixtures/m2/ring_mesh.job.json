@@ -1,0 +1,137 @@
+{
+ "schema": 1,
+ "job": "assembly.edit",
+ "requestKey": "gj-m2-ring-mesh",
+ "plan": {
+  "kind": "assembly",
+  "recipe": "",
+  "ops": [
+   {
+    "op": "Mate",
+    "id": "mesh1",
+    "kind": "gear",
+    "a": "gear1:Gear Axis",
+    "b": "gear2:Gear Axis",
+    "value": 0.0,
+    "name": "Ring meshes Pin",
+    "ratio": [
+     60.0,
+     20.0
+    ],
+    "flip": false
+   },
+   {
+    "op": "Rebuild"
+   }
+  ]
+ },
+ "components": {
+  "layout": {
+   "name": "Box_Layout-1",
+   "path": "C:\\Work\\Box_Layout.SLDPRT"
+  },
+  "gear1": {
+   "name": "Ring-1",
+   "path": "C:\\Work\\Ring.SLDPRT"
+  },
+  "gear2": {
+   "name": "Pin-1",
+   "path": "C:\\Work\\Pin.SLDPRT"
+  }
+ },
+ "senses": {
+  "Ring meshes Pin": {
+   "sameSense": true,
+   "axisA": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "axisB": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "originA": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "originB": [
+    30.0,
+    0.0,
+    0.0
+   ],
+   "meet": null
+  }
+ },
+ "frames": {
+  "gear1": {
+   "rotation": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "gear2": {
+   "rotation": [
+    0.9876883405951378,
+    -0.15643446504023087,
+    0.0,
+    0.15643446504023087,
+    0.9876883405951378,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    30.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "locators": [],
+ "turnTest": {
+  "drive": "Ring",
+  "driveHandle": "gear1",
+  "drivePlane": "gear1:plane2",
+  "against": "layout:plane3",
+  "globalName": "Turn Test Drive",
+  "mateName": "Turn Test Drive Ring",
+  "startDeg": 90.0,
+  "stepDeg": 30.0,
+  "driveTurnDeg": 30.0,
+  "driveSenseMeasured": true,
+  "gears": [
+   "Ring",
+   "Pin"
+  ],
+  "handles": [
+   "gear1",
+   "gear2"
+  ],
+  "ratio": {
+   "Ring": 1.0,
+   "Pin": 3.0
+  },
+  "expectedDeg": {
+   "Ring": 30.0,
+   "Pin": 90.0
+  },
+  "toleranceRad": 1e-05,
+  "backToleranceMm": 1e-06
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "placed": {
+  "gear1": {
+   "gear": "G1",
+   "name": "G1-1",
+   "path": "C:\\Out\\/Bevel_m3_N20_M40.SLDPRT",
+   "role": "anchor",
+   "anchor": "",
+   "frame": {
+    "rotation": [
+     0.0,
+     0.0,
+     1.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    "at": [
+     0.0,
+     0.0,
+     60.0
+    ]
+   }
+  },
+  "gear2": {
+   "gear": "G2",
+   "name": "G2-1",
+   "path": "C:\\Out\\/Bevel_m3_N40_M20.SLDPRT",
+   "role": "anchor",
+   "anchor": "",
+   "frame": {
+    "rotation": [
+     0.996917333733128,
+     -0.07845909572784494,
+     0.0,
+     0.07845909572784494,
+     0.996917333733128,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "at": [
+     0.0,
+     0.0,
+     60.0
+    ]
+   }
+  },
+  "gear3": {
+   "gear": "G3",
+   "name": "G3-1",
+   "path": "C:\\Out\\/Gear_m2_N17.SLDPRT",
+   "role": "lock",
+   "anchor": "gear2",
+   "frame": {
+    "rotation": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "gear4": {
+   "gear": "G4",
+   "name": "G4-1",
+   "path": "C:\\Out\\/Gear_m2_N51.SLDPRT",
+   "role": "anchor",
+   "anchor": "",
+   "frame": {
+    "rotation": [
+     1.0,
+     -8.881784197001252e-16,
+     0.0,
+     8.881784197001252e-16,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "at": [
+     -68.0,
+     0.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "meshes": [
+  {
+   "job": "bevel_reducer_mesh1.job.json",
+   "kind": "bevel",
+   "mesh": "G1 meshes G2"
+  },
+  {
+   "job": "bevel_reducer_mesh2.job.json",
+   "kind": "parallel",
+   "mesh": "G3 meshes G4"
+  }
+ ]
+}

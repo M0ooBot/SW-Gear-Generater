@@ -21,22 +21,28 @@ Interfaces pinned in the W5 interface commit (W5-INTERFACES.md), bodies by
 package B. :func:`mate_name`, :func:`face_global`, :func:`mate_entry` and
 :func:`mate_ref` fix a name or a shape two packages share; :func:`still_shafts`
 is the one rule for which gears stay fixed, shared with ``update.classify``.
+
+The ``swbuild`` types this module builds (``MateRef``, ``ModesPlan``, ``ModeStep``, ``MeshLink``, ``LockLink``,
+``CarrierLink``) are imported inside the functions that build them, never at the top: ``swbuild`` imports ``swcom``,
+and the gear tools plan with this module from a process that must never import a SolidWorks module (PLAN-MCP §3, M2).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 from .. import findings, store
 from ..gears import equations
 from ..gears.base import AddGlobal, BuildPlan, LinkDimension, Mate, Rebuild, SaveAs, Unfix
 from ..gears.spur import AXIS_NAME
-from ..swbuild import CarrierLink, LockLink, MateRef, MeshLink, ModesPlan, ModeStep
 from . import layout
 from .checks import Report
 from .layout import Frame
 from .model import GearboxSpec
+
+if TYPE_CHECKING:       # for annotations only: at run time each is imported where it is built (see the docstring)
+    from ..swbuild import CarrierLink, LockLink, MateRef, MeshLink, ModesPlan, ModeStep  # noqa: F401
 
 AXIS, ALONG, LOCK, MESH = "axis", "along", "lock", "mesh"       # MatePlan.kind (and store.MateEntry.kind)
 SLIDE, SPLINE, COUPLE = "slide", "spline", "couple"             # W8: a slider's distance mate, its 1:1 gear mates
@@ -215,6 +221,7 @@ def mate_entry(mate: MatePlan) -> store.MateEntry:
 def mate_ref(entry: store.MateEntry) -> MateRef:
     """A recorded mate as Update's worker takes it (``swbuild.MateRef``): its name, kind, gears and shaft; W8 its
     SLIDE values as ``(configuration, mm)`` pairs in the entry's order and its on-set."""
+    from ..swbuild import MateRef
     return MateRef(name=entry.name, kind=entry.kind, gears=tuple(entry.gears), shaft=entry.shaft,
                    values=tuple((str(m), float(v)) for m, v in entry.values.items()), modes=tuple(entry.modes))
 
@@ -319,6 +326,7 @@ def modes_plan(motion: MotionPlan, handle_of: Mapping[str, str],
     inverted); ``frames_by_mode``: mode -> gear id -> its frame there. One step per mode in ``motion.modes`` order;
     each per-mode mate's op in the first step it is on in; every SLIDE's |z_front| per step; ``same_way`` every
     step gear mate whose ``sense == −1``. Its ``check(plan)`` is ``[]`` for both fixtures."""
+    from ..swbuild import ModesPlan, ModeStep
     if not motion.modes:
         return None
     flip = getattr(findings, "GEAR_MATE_FLIP", None)
@@ -951,6 +959,7 @@ def mesh_links(meshes: Sequence[Tuple[str, str]], teeth: Mapping[str, int],
     W7 (written at W7's interface commit): ``carrier_of`` maps a mesh (the same ordered pair) to the carrier id
     (``layout.carrier_id``) it is measured against, set on its ``MeshLink.carrier``; ``sense`` is then the
     carrier-frame sense and ``k`` the ratio of turns relative to the carrier. A mesh not in it gets ``""``."""
+    from ..swbuild import MeshLink
     out = []
     for a, b in meshes:
         za, zb = int(teeth[a]), int(teeth[b])
@@ -975,6 +984,7 @@ def parallel_sense(a: str, b: str, sigma: Mapping[str, int], internal: Mapping[s
 def lock_links(locks: Sequence[Tuple[str, str]], teeth: Mapping[str, int]) -> Tuple[LockLink, ...]:
     """A ``swbuild.LockLink`` per lock ``(anchor, follower)``, in the order given, ``pitch = 360/z_follower``
     degrees."""
+    from ..swbuild import LockLink
     out = []
     for anchor, follower in locks:
         z = int(teeth[follower])
@@ -1032,6 +1042,7 @@ def carrier_links(spec: GearboxSpec, report: Report, plan: MotionPlan) -> Tuple[
     """A ``swbuild.CarrierLink`` per carrier of the plan, turning or held (W7-PLAN §2.9, W7-INTERFACES §3): its id,
     every gear on its planet shafts in plan order (copy ids, as ``report.layout.placed`` holds them), its origin as
     placed (on the layout's Front plane, ``layout.carrier_frame``) and its axis (that frame's third column)."""
+    from ..swbuild import CarrierLink
     from . import planetary
     del plan
     out = []

@@ -1,0 +1,189 @@
+{
+ "schema": 1,
+ "job": "assembly.edit",
+ "requestKey": "gj-m2-bevel-mesh2",
+ "plan": {
+  "kind": "assembly",
+  "recipe": "",
+  "ops": [
+   {
+    "op": "Mate",
+    "id": "mesh1",
+    "kind": "gear",
+    "a": "gear3:Gear Axis",
+    "b": "gear4:Gear Axis",
+    "value": 0.0,
+    "name": "G3 meshes G4",
+    "ratio": [
+     17.0,
+     51.0
+    ],
+    "flip": false
+   },
+   {
+    "op": "Rebuild"
+   }
+  ]
+ },
+ "components": {
+  "layout": {
+   "name": "Box_Layout-1",
+   "path": "C:\\Out\\/Bevel_Reducer_Layout.SLDPRT"
+  },
+  "gear1": {
+   "name": "G1-1",
+   "path": "C:\\Out\\/Bevel_m3_N20_M40.SLDPRT"
+  },
+  "gear2": {
+   "name": "G2-1",
+   "path": "C:\\Out\\/Bevel_m3_N40_M20.SLDPRT"
+  },
+  "gear3": {
+   "name": "G3-1",
+   "path": "C:\\Out\\/Gear_m2_N17.SLDPRT"
+  },
+  "gear4": {
+   "name": "G4-1",
+   "path": "C:\\Out\\/Gear_m2_N51.SLDPRT"
+  }
+ },
+ "senses": {
+  "G3 meshes G4": {
+   "sameSense": false,
+   "axisA": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "axisB": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "originA": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "originB": [
+    -68.0,
+    0.0,
+    0.0
+   ],
+   "meet": null
+  }
+ },
+ "frames": {
+  "gear1": {
+   "rotation": [
+    0.0,
+    0.0,
+    1.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0
+   ],
+   "at": [
+    0.0,
+    0.0,
+    60.0
+   ]
+  },
+  "gear2": {
+   "rotation": [
+    0.996917333733128,
+    -0.07845909572784494,
+    0.0,
+    0.07845909572784494,
+    0.996917333733128,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    0.0,
+    0.0,
+    60.0
+   ]
+  },
+  "gear3": {
+   "rotation": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "gear4": {
+   "rotation": [
+    1.0,
+    -8.881784197001252e-16,
+    0.0,
+    8.881784197001252e-16,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    -68.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "locators": [],
+ "turnTest": {
+  "drive": "G3",
+  "driveHandle": "gear3",
+  "drivePlane": "gear3:plane2",
+  "against": "layout:plane3",
+  "globalName": "Turn Test Drive",
+  "mateName": "Turn Test Drive G3",
+  "startDeg": 90.0,
+  "stepDeg": 30.0,
+  "driveTurnDeg": 30.0,
+  "driveSenseMeasured": true,
+  "gears": [
+   "G1",
+   "G2",
+   "G3",
+   "G4"
+  ],
+  "handles": [
+   "gear1",
+   "gear2",
+   "gear3",
+   "gear4"
+  ],
+  "ratio": {
+   "G1": -2.0,
+   "G2": 1.0,
+   "G3": 1.0,
+   "G4": -0.3333333333333333
+  },
+  "expectedDeg": {
+   "G1": -60.0,
+   "G2": 30.0,
+   "G3": 30.0,
+   "G4": -10.0
+  },
+  "toleranceRad": 1e-05,
+  "backToleranceMm": 1e-06
+ }
+}

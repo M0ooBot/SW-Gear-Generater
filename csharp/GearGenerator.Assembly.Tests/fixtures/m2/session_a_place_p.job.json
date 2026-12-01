@@ -1,0 +1,159 @@
+{
+ "schema": 1,
+ "job": "assembly.build",
+ "requestKey": "gj-m2-a-place-p",
+ "plan": {
+  "kind": "assembly",
+  "recipe": "",
+  "ops": [
+   {
+    "op": "NewAssembly",
+    "template": ""
+   },
+   {
+    "op": "AddComponent",
+    "id": "layout",
+    "path": "C:\\Work\\Box_Layout.SLDPRT",
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "op": "Place",
+    "component": "layout",
+    "rotation": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "op": "Fix",
+    "component": "layout"
+   },
+   {
+    "op": "AddComponent",
+    "id": "gear1",
+    "path": "C:\\Work\\P.SLDPRT",
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "op": "Place",
+    "component": "gear1",
+    "rotation": [
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "at": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   },
+   {
+    "op": "Fix",
+    "component": "gear1"
+   },
+   {
+    "op": "Unfix",
+    "component": "gear1"
+   },
+   {
+    "op": "Mate",
+    "id": "axis1",
+    "kind": "coincident",
+    "a": "gear1:Gear Axis",
+    "b": "layout:S1 Axis",
+    "value": 0.0,
+    "name": "P on S1 Axis",
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "flip": false
+   },
+   {
+    "op": "Mate",
+    "id": "along1",
+    "kind": "point",
+    "a": "gear1:origin",
+    "b": "layout:plane1",
+    "value": 0.0,
+    "name": "P along S1",
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "flip": false
+   },
+   {
+    "op": "Rebuild"
+   }
+  ]
+ },
+ "components": {},
+ "senses": {},
+ "frames": {
+  "layout": {
+   "rotation": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "gear1": {
+   "rotation": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "locators": []
+}

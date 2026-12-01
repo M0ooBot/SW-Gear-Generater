@@ -1,0 +1,137 @@
+{
+ "schema": 1,
+ "job": "assembly.edit",
+ "requestKey": "gj-m2-a-mesh",
+ "plan": {
+  "kind": "assembly",
+  "recipe": "",
+  "ops": [
+   {
+    "op": "Mate",
+    "id": "mesh1",
+    "kind": "gear",
+    "a": "gear1:Gear Axis",
+    "b": "gear2:Gear Axis",
+    "value": 0.0,
+    "name": "P meshes W",
+    "ratio": [
+     20.0,
+     60.0
+    ],
+    "flip": false
+   },
+   {
+    "op": "Rebuild"
+   }
+  ]
+ },
+ "components": {
+  "layout": {
+   "name": "Box_Layout-1",
+   "path": "C:\\Work\\Box_Layout.SLDPRT"
+  },
+  "gear1": {
+   "name": "P-1",
+   "path": "C:\\Work\\P.SLDPRT"
+  },
+  "gear2": {
+   "name": "W-1",
+   "path": "C:\\Work\\W.SLDPRT"
+  }
+ },
+ "senses": {
+  "P meshes W": {
+   "sameSense": false,
+   "axisA": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "axisB": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "originA": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "originB": [
+    60.0,
+    0.0,
+    0.0
+   ],
+   "meet": null
+  }
+ },
+ "frames": {
+  "gear1": {
+   "rotation": [
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "gear2": {
+   "rotation": [
+    0.9986295347545738,
+    -0.052335956242944126,
+    0.0,
+    0.052335956242944126,
+    0.9986295347545738,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    60.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "locators": [],
+ "turnTest": {
+  "drive": "P",
+  "driveHandle": "gear1",
+  "drivePlane": "gear1:plane2",
+  "against": "layout:plane3",
+  "globalName": "Turn Test Drive",
+  "mateName": "Turn Test Drive P",
+  "startDeg": 90.0,
+  "stepDeg": 30.0,
+  "driveTurnDeg": 30.0,
+  "driveSenseMeasured": true,
+  "gears": [
+   "P",
+   "W"
+  ],
+  "handles": [
+   "gear1",
+   "gear2"
+  ],
+  "ratio": {
+   "P": 1.0,
+   "W": -0.3333333333333333
+  },
+  "expectedDeg": {
+   "P": 30.0,
+   "W": -10.0
+  },
+  "toleranceRad": 1e-05,
+  "backToleranceMm": 1e-06
+ }
+}
