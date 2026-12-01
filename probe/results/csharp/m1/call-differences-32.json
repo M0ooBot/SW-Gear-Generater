@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "solidworksRevision": "32.5.0",
   "about": "M1 guard 1 (PLAN-MCP §2.7) on SOLIDWORKS 2024 SP5 (32.5.0), written from the 2024 records alone. Inputs: the canonical 2024 Python reference for spur_involute (m1-part-evidence, side python-reference, written by probe/csharp/parts_qualification.py reference), the production part.build of the same plan (extension gear-generator 0.4.0 from a development folder, route isolated-part-creation, verified) and the in-gate build that the isolated edit made from the same plan (same route, verified). The plan digest is 2cbcfda72d405735e631e47cbf823b06fa803374b4a346980e6d4a1b65160997 on all three. The two C# build logs are identical call for call (2109 entries; equal after the document title, timings and step labels are set aside), so every count below holds for both. Each was diffed against the Python build phase (2111 entries) with no rules and no normalisations: 2104 aligned pairs, 7 Python-only and 5 C#-only entries, and no aligned pair differs at argument tolerance 0. Those 12 entries are the 7 rules below. A strict pass with no declared variants then found only Python's typed Select4 null and Get6 by-reference outputs, which 'normalisations' declares. The numeric counts and source citations in this description and standalone rules refer to spur_involute. The same exact rule signatures extend to the fixtures under additionalBuildEvidence after independent replay of the production and in-gate build logs against their canonical 2024 references. Phases are detected from content (open: before the first GetTitle; document; trig: the trig-check Add2 to its Delete; ops; rebuild: GetType and the one ForceRebuild3; verify). Python 4/6/5/1794/2/300 and C# 1/6/5/1796/2/299 entries; no aligned pair crosses a phase. A rule's 'result' is the result its entry must have, as the same JSON value; a half without one holds that its entry has none. SW-Agent evidence is its source at 690c698. The 2024 records do not name the SW-Agent build that ran, so the rules rest on that source. Gear Generator citations are to this tree. The library's kit entries in both 2024 logs carry the note strings that GearSolidWorks.Document.cs writes at the lines cited.",
-  "verifiedOn": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+  "verifiedOn": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
   "additionalBuildEvidence": {
     "spur_arcs": "32.5.0 production receipt and isolated wire-bound evidence both contain 2562 calls against the 2564-call canonical Python build. Exactly 2557 align, and the 12 unmatched framing entries fit the seven existing signatures, including phases and results.",
     "spur_shifted": "32.5.0 production receipt and isolated wire-bound evidence both contain 2114 calls against the 2116-call canonical Python build. Exactly 2109 align, and the 12 unmatched framing entries fit the seven existing signatures, including phases and results.",
@@ -11,10 +11,11 @@
     "helical": "32.5.0 production receipt and isolated wire-bound evidence both contain 2974 calls against the 2976-call canonical Python build. Exactly 2969 align. The 12 unmatched framing entries fit the seven existing signatures and all 32 Select4 calls carry the observed null callout. InsertCutSwept5 argument 14 and the corresponding SystemValue result are exactly 0.2371339660391303 on all three sides.",
     "herringbone_grooved": "32.5.0 production receipt and isolated wire-bound evidence both contain 3776 calls against the 3778-call canonical Python build. Exactly 3771 align. The 12 unmatched framing entries fit the seven existing signatures. Both wires match the 35 Select4 typed nulls and the one AccessSelections and one ModifyDefinition reverse-sweep typed null each.",
     "ring_internal": "32.5.0 production receipt and isolated wire-bound evidence both contain 2086 calls against the 2088-call canonical Python build. Exactly 2081 align. The 12 unmatched framing entries fit the seven existing signatures and all 37 Select4 calls carry the observed null callout.",
-    "bevel": "32.5.0 production receipt and isolated wire-bound evidence both contain 3700 calls against the 3702-call canonical Python build. Exactly 3695 align. The 12 unmatched framing entries fit the seven existing signatures. Both wires match 81 Select4 typed nulls and five SelectByID2 typed-null callouts."
+    "bevel": "32.5.0 production receipt and isolated wire-bound evidence both contain 3700 calls against the 3702-call canonical Python build. Exactly 3695 align. The 12 unmatched framing entries fit the seven existing signatures. Both wires match 81 Select4 typed nulls and five SelectByID2 typed-null callouts.",
+    "crown": "32.5.0 production receipt and isolated wire-bound evidence both contain 4083 calls against the 4085-call canonical Python build. Exactly 4078 align. The 12 unmatched framing entries fit the seven existing signatures. Both wires match 115 Select4 typed nulls and five SelectByID2 typed-null callouts."
   },
   "notVerified": {
-    "fixtures": ["crown", "layout_line_axis"],
+    "fixtures": ["layout_line_axis"],
     "why": "No independently corroborated 32.5.0 comparison has explained the host framing for these fixtures in this ledger."
   },
   "hostPreference": {
@@ -30,7 +31,7 @@
       "evidence": "src/gear_generator/swcom.py:742 (return {\"object\": type(value).__name__}). csharp/GearGenerator.Worker/CallLog.cs:93-94 (Marshal.IsComObject: {\"object\": \"com\"}) and :109 (anything else: its .NET type name). In both 2024 pairings every object marker is CDispatch on the Python side and com on the C# side: 884 aligned pairs, no other marker."
     },
     "variants": [
-      {"member": "Select4", "part": "1", "variant": "VT_DISPATCH", "byref": false, "value": null, "op": "invoke", "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+      {"member": "Select4", "part": "1", "variant": "VT_DISPATCH", "byref": false, "value": null, "op": "invoke", "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
        "reason": "Python passes Select4's absent callout as a typed null (a bare None is a type mismatch late bound); the early-bound C# passes null to the typed parameter. Compared by its value, null.",
        "evidence": "src/gear_generator/swcom.py:946-948 (_null_dispatch) and :2093 (Select4(append, _null_dispatch())). csharp/GearGenerator.Worker/GearSolidWorks.Sketch.cs:252 (segment.Select4(append, null)). 2024: 26 Select4 calls in each pairing, argument 1 a VT_DISPATCH null in Python and null in C#."},
       {"member": "Get6", "part": "2", "variant": "VT_BSTR", "byref": true,
@@ -78,11 +79,12 @@
         "byref": false,
         "value": null,
         "fixtures": [
-          "bevel"
+          "bevel",
+          "crown"
         ],
         "op": "invoke",
         "reason": "The observed external sketch segment and point selections have no callout. Late-bound Python wraps the null in VT_DISPATCH. The early-bound C# library passes null for the callout.",
-        "evidence": "SolidWorks 32.5.0 bevel: canonical Python seq 984, 1424, 1436, 1535, 1547 and production and isolated C# seq 982, 1422, 1434, 1533, 1545. Each build has three EXTSKETCHSEGMENT and two EXTSKETCHPOINT calls returning true. src/gear_generator/swcom.py, Session._select_segment and Session._select_sketch_point. csharp/GearGenerator.Worker/GearSolidWorks.Special.cs, SelectSegment and SelectSketchPoint."
+        "evidence": "SolidWorks 32.5.0 bevel: canonical Python seq 984, 1424, 1436, 1535, 1547 and production and isolated C# seq 982, 1422, 1434, 1533, 1545. Crown canonical Python seq 933, 1373, 1385, 1484, 1496 and production and isolated C# seq 931, 1371, 1383, 1482, 1494. Each build has three EXTSKETCHSEGMENT and two EXTSKETCHPOINT calls returning true. src/gear_generator/swcom.py, Session._select_segment and Session._select_sketch_point. csharp/GearGenerator.Worker/GearSolidWorks.Special.cs, SelectSegment and SelectSketchPoint."
       }
     ]
   },
@@ -95,7 +97,7 @@
       "args": [1, "", 0, 0.0, 0.0],
       "result": {"path": "<redacted>", "ext": ".prtdot"},
       "count": 1,
-      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
       "phases": {"python": "open"},
       "reason": "Python asks SolidWorks for the default part template before NewDocument. On the isolated-part-creation route SW-Agent's preflight asks with the same arguments, outside the job and before the extension is loaded, requires an existing .prtdot, and keeps it in the plan's evidence for the act. The library never asks.",
       "evidence": "2024 Python build entry 3 (phase open), result a redacted .prtdot path; no GetDocumentTemplate in either C# log. src/gear_generator/swcom.py:1581-1584 (default_template), :1586-1597 (_new_document). SW-Agent 690c698 src/SwAgent.Host/Jobs/AgentWritePreflight.cs:40-49 (the creation route: Template(app) at :46, kept as evidence at :47) and :233-239 (GetDocumentTemplate((int)swDocPART, \"\", 0, 0, 0) at :235; an existing .prtdot at :236); src/SwAgent.Host/Jobs/AgentWriteAct.cs:126 (the act reads the template from the plan's evidence). csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:95-106 (NewPart refuses a named template and makes no COM call before ctx.Document)."
@@ -106,7 +108,7 @@
       "python": {"op": "invoke", "member": "NewDocument", "args": [{"path": "<redacted>", "ext": ".prtdot"}, 0, 0.0, 0.0], "result": {"object": "CDispatch"}},
       "csharp": {"op": "kit", "member": "ctx.Document", "args": []},
       "count": 1,
-      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
       "phases": {"python": "open", "csharp": "open"},
       "reason": "The new part. Python makes it with ISldWorks.NewDocument(template, 0, 0, 0). SW-Agent's act makes it with the same call and arguments, checks that it is a new, visible, untitled part, and runs the extension entry inside the act with that part as ctx.Document; the library logs the hand-over as a kit entry with no result. From GetTitle on, both sides describe the part with the same calls (GetTitle, GetPathName, GetType, Extension, GetUserPreferenceInteger(47, 0)), aligned and equal.",
       "evidence": "2024 Python build entry 4 (phase open), result a CDispatch; C# build entry 1 (phase open) in both 2024 logs, no result; aligned from Python entry 5 and C# entry 2 (the first GetTitle). src/gear_generator/swcom.py:1597 (NewDocument). csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:100 (log.Kit(\"ctx.Document\", ...)). SW-Agent 690c698 src/SwAgent.Host/Jobs/AgentWriteAct.cs:164 (NewDocument(template, 0, 0, 0)), :167-169 (new, visible, untitled), :222 (ExecuteInMemoryEdit on the created part); src/SwAgent.Host/Jobs/JobRunner.AgentWrites.cs:57-61 and src/SwAgent.Host/Jobs/ExtensionJobRunner.cs:89-113 (the entry runs inside the act under the act's Kit runtime)."
@@ -119,7 +121,7 @@
       "args": [10],
       "result": false,
       "count": 1,
-      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
       "phases": {"python": "open"},
       "reason": "Python's begin_build reads swInputDimValOnCreate (10) to put it back at end_build. On this host it read false. In the C# build the read is SW-Agent's: Kit.Prefs.With reaches JournaledPreferences.With, which reads the original through SldWorksSettings and journals it before setting the value, outside the library's build log. The library reads the preference itself only into its read log (false before, inside and after), never into the build log.",
       "evidence": "2024 Python build entry 1 (phase open), result false. src/gear_generator/swcom.py:1546-1559 (begin_build; the read at :1558); src/gear_generator/findings.py:68 (INPUT_DIM_VAL_ON_CREATE = 10). SW-Agent 690c698 src/SwAgent.Kit/Kit.Preferences.cs:12-13 and :36-44, src/SwAgent.Host/Jobs/AgentWriteAct.cs:395-408 (only toggle 10, only when params.preferences declares it), src/SwAgent.Host/Journal/JournaledPreferences.cs:21-22 (read and journal the original), src/SwAgent.Host/Journal/SolidWorksSettings.cs:59 (app.GetUserPreferenceToggle). csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:372 (the read-log reads)."
@@ -130,7 +132,7 @@
       "python": {"op": "invoke", "member": "SetUserPreferenceToggle", "args": [10, false], "result": null},
       "csharp": {"op": "kit", "member": "Kit.Prefs.With", "args": ["swInputDimValOnCreate", false]},
       "count": 1,
-      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
       "phases": {"python": "open", "csharp": "ops"},
       "reason": "The dimension dialog off for AddDimension2. Python sets the toggle itself in begin_build, before NewDocument. The C# interpreter opens Kit.Prefs.With around the ops (after the trig check and Kit.Batch), and SW-Agent sets the value and reads it back. On this host the preference was already off, so both writes leave it as it was. No dimension is added between the two points on either side, so the order does not change what is built.",
       "evidence": "2024 Python build entry 2 (phase open), result null; C# build entry 14 (phase ops) in both 2024 logs; the C# read log shows false inside the scope. src/gear_generator/swcom.py:1559. csharp/GearGenerator.Jobs/PartBuild.cs:163-195 (RunOps: SetRebuildSuppressed(true) at :165, then WithDimensionDialogOff at :168), csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:308-318 (the kit entry at :315, Kit.Prefs.With at :318). SW-Agent 690c698 src/SwAgent.Host/Journal/JournaledPreferences.cs:25 and :41-46 (set and verify), src/SwAgent.Host/Journal/SolidWorksSettings.cs:73 (app.SetUserPreferenceToggle)."
@@ -141,7 +143,7 @@
       "python": {"op": "invoke", "member": "SetUserPreferenceToggle", "args": [10, false], "result": null},
       "csharp": {"op": "kit", "member": "Kit.Prefs.With end", "args": []},
       "count": 1,
-      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
       "phases": {"python": "verify", "csharp": "ops"},
       "reason": "The dimension dialog put back as the user had it. Python's end_build passes back the value begin_build read: false on this host, so the argument is false. Python does this last, in swbuild.build's finally, after the rebuild and the verify reads. Kit.Prefs.With restores the journaled original (false) in a finally and reads it back when the ops finish, before Kit.Batch ends and before the C# ForceRebuild3. Neither the rebuild nor the verify reads add a dimension. On both sides the preference read false before and after the build, so the user's setting is unchanged.",
       "evidence": "2024 Python build entry 2111 (the last build entry, phase verify), args [10, false], result null; Python preference before false, after false. C# build entry 1807 (phase ops) in both 2024 logs; C# preference before, inside and after false. src/gear_generator/swcom.py:1561-1569 (end_build; the restore at :1568 passes the value read), src/gear_generator/swbuild.py:723 and :749 (begin_build, then end_build in the finally). csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:341. SW-Agent 690c698 src/SwAgent.Host/Journal/JournaledPreferences.cs:29-33 (restore the original in finally, verified; journal entry closed). tests/test_m1_guard32.py drives the real Session.begin_build and end_build with the preference off and holds this rule's arguments to what they log."
@@ -152,7 +154,7 @@
       "python": {"op": "put", "member": "CommandInProgress", "args": [true]},
       "csharp": {"op": "kit", "member": "Kit.Batch", "args": []},
       "count": 1,
-      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
       "phases": {"python": "ops", "csharp": "ops"},
       "reason": "Rebuilds held off while the ops go in. Python puts ISldWorks.CommandInProgress true itself (set_rebuild_suppressed, from swbuild._run). The C# interpreter calls SetRebuildSuppressed(true), which opens Kit.Batch(ctx.Document). On the creation route that is JournaledPartBatch.BeginInMemoryEdit with suppressGraphics false: it journals CommandInProgress, sets it true only if it was false, and touches no graphics flag. Whether CommandInProgress was already true on the 2024 host is not in either record.",
       "evidence": "2024 Python build entry 16 (phase ops, a put, no result); C# build entry 13 (phase ops) in both 2024 logs. src/gear_generator/swcom.py:1512-1518, src/gear_generator/swbuild.py:852. csharp/GearGenerator.Jobs/PartBuild.cs:165, csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:257-270 (the kit entry at :267, Kit.Batch(doc) at :270). SW-Agent 690c698 src/SwAgent.Kit/Kit.cs:430-438, src/SwAgent.Host/Jobs/AgentWriteAct.cs:413-428 (the batch grant, BeginInMemoryEdit at :421), src/SwAgent.Host/Jobs/JournaledPartBatch.cs:47-53 (suppressGraphics: false) and :87-97 (journaled, set only if it was false)."
@@ -163,7 +165,7 @@
       "python": {"op": "put", "member": "CommandInProgress", "args": [false]},
       "csharp": {"op": "kit", "member": "Kit.Batch end", "args": []},
       "count": 1,
-      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel"],
+      "fixtures": ["spur_involute", "spur_arcs", "spur_shifted", "printed_dflat", "helical", "herringbone_grooved", "ring_internal", "bevel", "crown"],
       "phases": {"python": "ops", "csharp": "ops"},
       "reason": "Rebuilds let through again. Python puts CommandInProgress false. Disposing Kit.Batch first runs IModelDoc2.EditRebuild3 on the part (SW-Agent's own call, outside the library's log), fails on a feature error that was not in its baseline, then puts CommandInProgress back. That EditRebuild3 is a rebuild the Python build does not make. Both sides then make the same GetType -> 1 and ForceRebuild3(false) -> true, and every verify read after it is aligned and equal at argument tolerance 0. So the extra rebuild left no difference the log shows. The library recorded no batch problem.",
       "evidence": "2024 Python build entry 1809 (phase ops); C# build entry 1808 (phase ops) in both 2024 logs; then Python 1810-1811 and C# 1809-1810 (phase rebuild) aligned and equal, and 299 verify pairs aligned and equal. src/gear_generator/swbuild.py:877. csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:282-288. SW-Agent 690c698 src/SwAgent.Host/Jobs/JournaledPartBatch.cs:52 (part.EditRebuild3) and :120-145 (Dispose: rebuild, new errors, restore)."

@@ -13,10 +13,10 @@ edition, matched the Python reference, and rebuilt cleanly after the operator ch
 The cached 2024 build took 41.397 s against 20.6215 s in Python. The user accepted the 2.007× result and authorized M1.
 [M0 findings, timings and reproducible comparisons](FINDINGS-MCP-M0.md)
 
-M1's C# worker builds all nine gear fixtures. On SOLIDWORKS 2026, each matched its Python reference on all
-27 checks before and after the tooth edit. SW-Agent verified closure of both parts for seven fixtures. The
-bevel and crown cleanup requests reached the host deadline. The live matrix records each 2024 and 2026 result,
-including measured volumes, sketch counts, strict build-call comparisons and cleanup receipts.
+M1's C# worker built all nine gear fixtures on SOLIDWORKS 2024 and 2026. Each of the 18 fixture runs
+matched its Python reference on all 27 checks, including the isolated tooth edit. On each release SW-Agent
+verified closure of both parts for seven fixtures. The live matrix gives the measurements, strict build-call
+comparisons and cleanup outcomes for all 18 runs.
 [Live M1 results and replay commands](../probe/results/csharp/m1/LIVE-QUALIFICATION.md)
 
 In M2 Session A, SOLIDWORKS 2024 built the layout, 20-tooth pinion and 60-tooth wheel. SW-Agent saved the

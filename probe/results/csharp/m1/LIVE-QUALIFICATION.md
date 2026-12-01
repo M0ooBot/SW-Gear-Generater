@@ -1,6 +1,6 @@
 # M1 live qualification, 2026-12-01
 
-The live C# runs on SolidWorks 2026 SP0 (34.0.0) and SolidWorks 2024 SP5 (32.5.0) use a production build, a separately built part with an isolated tooth-count edit, and an independent read of each part. The table records the observed edit, the formal comparison with the committed Python reference for the same release, and the cleanup outcome for each part. The full two-release M1 matrix remains open. [2026 Python references](sw2026/reference/README.md) · [2024 Python references](sw2024/reference/README.md)
+The live C# runs on SolidWorks 2026 SP0 (34.0.0) and SolidWorks 2024 SP5 (32.5.0) use a production build, a separately built part with an isolated tooth-count edit, and an independent read of each part. The table records the observed edit, the formal comparison with the committed Python reference for the same release, and the cleanup outcome for each part. All nine fixtures on each release passed the geometry and build-call comparisons. The cleanup column records each separate outcome. [2026 Python references](sw2026/reference/README.md) · [2024 Python references](sw2024/reference/README.md)
 
 | SolidWorks | Fixture | Teeth, as built → edited | C# volume (mm³), as built → edited | Fully defined sketches, as built → edited | Formal comparison | Strict build calls, Python / C# / aligned | Cleanup, production / edited |
 |---|---|---:|---:|---:|---|---|---|
@@ -21,8 +21,9 @@ The live C# runs on SolidWorks 2026 SP0 (34.0.0) and SolidWorks 2024 SP5 (32.5.0
 | 2024 | Grooved herringbone (`herringbone_grooved`) | 25 → 40 | 23116.113624 → 63706.087642 | 5 → 5 | Equivalent, 27/27 | 3778 / 3776 / 3771 | Closed / closed |
 | 2024 | Internal ring (`ring_internal`) | 60 → 75 | 18158.570041 → 22368.499056 | 2 → 2 | Equivalent, 27/27 | 2088 / 2086 / 2081 | Closed / closed |
 | 2024 | Bevel (`bevel`) | 20 → 35 | 4006.232712 → 11980.732076 | 4 → 4 | Equivalent, 27/27 | 3702 / 3700 / 3695 | Timed out / timed out |
+| 2024 | Crown (`crown`) | 40 → 55 | 13274.792294 → 23157.080499 | 4 → 4 | Equivalent, 27/27 | 4085 / 4083 / 4078 | Timed out / timed out |
 
-All nine 2026 fixtures passed the formal comparison. Seven completed the M1 live checks through verified closure of both test parts. Eight 2024 fixtures passed the formal comparison. Seven verified closure of both parts.
+The seven spur, helical, herringbone and ring fixtures on each release completed the live checks through verified closure of both test parts. Bevel and crown passed the geometry and build-call checks on both releases.
 
 Each strict result shown records seven differences explained by the ledger, zero unexplained differences and zero signed-zero differences. For equivalent rows the counts apply independently to the production and isolated build logs. Guard 1 compares the build phase. The independent reads and the tooth edit supply separate measurements. [32.5.0 ledger](call-differences-32.json) · [34.0.0 ledger](call-differences-34.json)
 
@@ -75,7 +76,7 @@ The runs staged from worker revision `d3f67c2` used SW-Agent cleanup host `068ed
 
 On the earlier cleanup host at `77dc58d`, the edited 2026 involute spur was retained when cleanup could not prove that the solid occupied its original native region. Two fresh captures of that same solid each had 323 faces, 962 edges and 640 vertices. SolidWorks returned no coincidence transform in either direction. Both directed cuts returned empty and each intersection returned one solid with matching topology. A fresh run with the revised owned-part cleanup host at `068ed72` verified closure of both parts. The table records this later run. The 2024 confirmation on the reviewed earlier host also verified closure of both parts. [Earlier cleanup host](https://github.com/M0ooBot/SW-Agent/commit/77dc58d) · [Revised cleanup host](https://github.com/M0ooBot/SW-Agent/commit/068ed72) · [SW-Agent cleanup issue #21](https://github.com/M0ooBot/SW-Agent/issues/21)
 
-On SolidWorks 2026, the cleanup receipts for both bevel and both crown parts record a partial outcome at the acting stage after SW-Agent's 120-second deadline. Closure remains unverified. On SolidWorks 2024, both bevel cleanup requests reached the same deadline during backup. Neither receipt verified closure. The geometry and call comparisons use the separately collected build and read receipts.
+Eight cleanup requests reached SW-Agent's 120-second deadline. On SOLIDWORKS 2026, all four bevel and crown receipts recorded a partial outcome during the action. On SOLIDWORKS 2024, both bevel requests failed during backup and both crown requests recorded a partial outcome during the action. None of the eight receipts verified closure. After the final 2024 request, the host was ready and idle with its seven original documents and the four test parts still open. The geometry and call comparisons use the separate build and read receipts.
 
 ## Offline replay
 

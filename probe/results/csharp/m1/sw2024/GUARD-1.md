@@ -21,6 +21,7 @@ and edit evidence.
 | `herringbone_grooved` | 3778 / 3776 / 3771 | 27/27 | 7 / 0 / 0 |
 | `ring_internal` | 2088 / 2086 / 2081 | 27/27 | 7 / 0 / 0 |
 | `bevel` | 3702 / 3700 / 3695 | 27/27 | 7 / 0 / 0 |
+| `crown` | 4085 / 4083 / 4078 | 27/27 | 7 / 0 / 0 |
 
 The strict counts hold independently for the two C# builds. Each passes with the same phases, arguments,
 results and occurrence counts for the seven host-framing signatures as the historical involute fixture.
@@ -28,11 +29,12 @@ In the 2024 helical run, the sweep twist argument and its subsequent dimension r
 `0.2371339660391303` radians on all three builds. The reverse sweep in the grooved herringbone fixture
 has two typed-null component arguments, one each on `AccessSelections` and `ModifyDefinition`. Production
 and isolated receipts show the same null component, each call's successful return, and no other difference
-in the aligned pair. Both bevel receipts show the five null `SelectByID2` callouts for three external sketch segments and two external sketch points.
+in the aligned pair. For each of bevel and crown, both receipts show five null
+`SelectByID2` callouts for three external sketch segments and two external sketch points.
 
 ## Historical involute spur comparison
 
-## Inputs
+### Inputs
 
 - **Python reference.** The canonical 2024 reference, written by `parts_qualification.py reference` on a host whose
   `swInputDimValOnCreate` was off. It includes the edit 25 → 40 teeth through the API.
@@ -46,7 +48,7 @@ in the aligned pair. Both bevel receipts show the five null `SelectByID2` callou
 The two C# build logs are identical call for call: 2109 entries, equal once the document title, timings and step
 labels are set aside.
 
-## Strict comparison (argument tolerance 0)
+### Strict comparison (argument tolerance 0)
 
 This used `m1_calllog.compare_case`, unchanged, once for each C# log. That tool reads M0-format references, so for
 this offline run the M1 reference was relabelled with that schema. Its build log, plan, title, revision and tool
@@ -71,7 +73,7 @@ First, both logs were diffed with no rules and no normalisations. That pass foun
 and no aligned pair that differs. These are the seven rules. Only Python's typed `Select4` null and its `Get6`
 by-reference outputs needed a declared variant.
 
-## Formal comparison
+### Formal comparison
 
 This was `parts_qualification.py compare` of the reference against the in-gate evidence with the 2024 file. The
 historical report returned `equivalent` and was reproduced byte for byte with `parts_qualification.py` sha256
@@ -92,7 +94,7 @@ each name the same session within their run. The report is kept privately beside
   in-gate build's read.
 - **Call log.** 2104 entries aligned and 7 differences explained.
 
-## What is specific to 2024
+### What is specific to 2024
 
 - **The preference starts off on this host.** The Python reference reads `GetUserPreferenceToggle(10)` → `false`,
   and its `end_build` passes back `SetUserPreferenceToggle(10, false)`. The C# read log shows false before, inside
@@ -105,7 +107,7 @@ each name the same session within their run. The report is kept privately beside
 - The other five rules have the same form as on 2026. Their evidence was taken again from the 2024 records and from
   SW-Agent's source at 690c698.
 
-## Limits of the historical comparison
+### Limits of the historical comparison
 
 - **Other fixtures.** The current ledger lists the fixtures still awaiting a 2024 replay in its
   `notVerified` field. The historical comparison used the original involute-only scope.

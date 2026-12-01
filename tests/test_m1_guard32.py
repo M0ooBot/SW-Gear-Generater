@@ -123,7 +123,8 @@ def test_historical_ledger_hash_is_unchanged():
     ("spur_arcs", "Select4", 1, "layout_line_axis"),
     ("herringbone_grooved", "AccessSelections", 1, "helical"),
     ("herringbone_grooved", "ModifyDefinition", 2, "helical"),
-    ("bevel", "SelectByID2", 7, "crown"),
+    ("bevel", "SelectByID2", 7, "ring_internal"),
+    ("crown", "SelectByID2", 7, "ring_internal"),
 ])
 def test_observed_typed_null_is_exact_and_scoped(d32, fixture, member, index, out_of_scope):
     value = {"variant": "VT_DISPATCH", "byref": False, "value": None}
