@@ -23,7 +23,7 @@ from gear_generator.workbook import geometry, layout
 
 DOC = "document:0123456789abcdef0123456789abcdef"
 OTHER_DOC = "document:fedcba9876543210fedcba9876543210"
-SDK = Path(os.environ.get("GEAR_SWAGENT_SDK", "/mnt/c/Users/M0obo/source/Gear-SWAgent-M1SDK"))
+SDK = Path(os.environ.get("GEAR_SWAGENT_SDK", Path(__file__).resolve().parents[2] / "SW-Agent"))
 
 
 def _token(seed: str) -> str:

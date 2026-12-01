@@ -28,7 +28,7 @@ from gear_generator.jobs.transport import (AcknowledgementLost, DuplicateSubmiss
 from gear_generator.spec import GearSpec
 
 ROOT = Path(__file__).resolve().parents[1]
-SWAGENT = Path(os.environ.get("GEAR_SWAGENT_CHECKOUT", "/mnt/c/Users/M0obo/source/Gear-SWAgent-M1SDK"))
+SWAGENT = Path(os.environ.get("GEAR_SWAGENT_CHECKOUT", Path(__file__).resolve().parents[2] / "SW-Agent"))
 GRANT = "ab" * 32
 GRANT2 = "cd" * 32
 OWNER = "0f" * 32
@@ -1143,9 +1143,9 @@ def test_the_route_and_receipt_rules_are_sw_agents():
 
 # The coordinator's saved M1 run on SolidWorks 2026 (private: a user's temp folder, never copied into the repository).
 # Replayed offline through the real transport: its receipts as SW-Agent framed them, its whole result as the file.
-M1_RECEIPT = Path(os.environ.get("GEAR_M1_LIVE_RECEIPT", "/mnt/c/Users/M0obo/AppData/Local/Temp/"
-                                 "gear-m1-library-gearm1dev26-spur_involute-20261201-142347"))
-needs_receipt = pytest.mark.skipif(not (M1_RECEIPT / "receipt.json").is_file(),
+receipt_folder = os.environ.get("GEAR_M1_LIVE_RECEIPT")
+M1_RECEIPT = Path(receipt_folder) if receipt_folder else None
+needs_receipt = pytest.mark.skipif(M1_RECEIPT is None or not (M1_RECEIPT / "receipt.json").is_file(),
                                    reason="the saved live M1 receipt is not on this machine")
 
 
