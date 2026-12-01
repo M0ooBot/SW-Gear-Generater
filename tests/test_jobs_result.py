@@ -407,6 +407,68 @@ def test_an_unread_volume_lands_as_a_failed_read_and_is_judged():
         "The read-back could not read volumeMm3: The fake would not read volume_mm3."]
 
 
+# The Worker's call logs, as its two cuts leave them (csharp/GearGenerator.Worker/Entries.cs).
+_WHY = "The whole result was 4,100,000 characters as SW-Agent's walker counts them; the entries are not carried."
+
+
+def _success_cut_logs(data):
+    """``SuccessValue``'s ``WithoutLogEntries``: a clean result over the walker's limit, its logs' entries left out."""
+    for key, count in (("callLog", 30_000), ("readLog", 900)):
+        data[key] = {"format": 1, "complete": False, "problems": [_WHY], "untracedReached": False,
+                     "entriesCount": count, "entries": [], "cut": _WHY}
+    return data
+
+
+def _compact_logs(data):
+    """``Compact``: a failed result's logs made counts, which it does to every failed result, cut or not."""
+    data["callLog"] = {"format": 1, "entries": 30_000, "complete": True, "failedCalls": [], "stoppedStep": None,
+                       "cut": "A failed job's result is cut to fit SW-Agent's inline limit; only the stopped step's "
+                              "entries are carried."}
+    data["readLog"] = {"format": 1, "entries": 900}
+    return data
+
+
+def _clean_read():
+    return copy.deepcopy(next(e for e in _outcomes() if e["name"] == "read/spur_involute"))
+
+
+def test_a_clean_read_whose_call_logs_were_cut_names_no_field_left_out():
+    """The reviewer's false note: a read has no done, features, dimensions, created or manual to leave out, and a
+    clean result's cut takes out only its logs' entries, which the logs themselves say."""
+    entry = _clean_read()
+    assert entry["ok"] and "done" not in entry["result"]
+    _success_cut_logs(entry["result"])
+    landed = jr.land({"ok": True, "summary": "read", "value": entry["result"]}, job="part.read")
+    r = landed.result
+    assert landed.ok and r.left_out == () and r.shortened == {} and not r.cut and r.done_complete
+    assert r.cut_lines() == [] and not any("not carried" in line for line in r.to_build_result(dict, dict)["done"])
+    assert r.extra["callLog"]["complete"] is False and r.extra["callLog"]["entriesCount"] == 30_000
+    job = json.loads((M1 / "spur_involute.job.json").read_text(encoding="utf-8"))
+    assert jr.read_problems(r, job["expect"]) == []
+
+
+def test_a_clean_build_whose_call_logs_were_cut_names_nothing_left_out_and_takes_no_count():
+    r = jr.parse(_success_cut_logs(good()), request_key=KEY, job="part.build")
+    assert r.ok and r.left_out == () and r.shortened == {} and not r.cut
+    with pytest.raises(jr.ResultError, match="doneCount and is ok; only a failed result is cut"):
+        jr.parse(_success_cut_logs(good(doneCount=40)))
+
+
+def test_a_failed_reads_cut_names_only_what_a_read_has():
+    entry = next(e for e in _outcomes() if e["name"] == "read/spur_involute/volume-unread")
+    whole = jr.parse(_compact_logs(copy.deepcopy(entry["result"])), job="part.read")
+    assert not whole.ok and whole.left_out == () and not whole.cut           # Compact ran; Fit dropped nothing
+    data = _compact_logs(copy.deepcopy(entry["result"]))
+    del data["read"]
+    assert jr.parse(data, job="part.read").left_out == ("read",)
+    # SuccessValue's own failure: a clean read too large even without its logs' entries, then fitted.
+    data = _success_cut_logs(copy.deepcopy(_clean_read()["result"]))
+    data.update(ok=False, failures=[["the result", "The job ran cleanly, but its result is too large."]],
+                stoppedAt="the result")
+    del data["read"]
+    assert jr.parse(data, job="part.read").left_out == ("read",)
+
+
 # --------------------------------------------------------------------------------------------------- one fact, two languages
 
 def _cs(path):

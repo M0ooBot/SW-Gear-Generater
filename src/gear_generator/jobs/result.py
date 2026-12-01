@@ -499,7 +499,7 @@ def parse(data: Any, *, request_key: Optional[str] = None, job: Optional[str] = 
         raise ResultError(f"The job result's document names {', '.join(sorted(unknown))}, which it does not have.")
     solidworks = _object(data.get("solidworks"), "solidworks")
     done, done_count = _done(data.get("done"), data.get("doneCount"))
-    shortened, left_out = _compaction(data)
+    shortened, left_out = _compaction(data, kind or (job or ""), ok)
     return JobResult(
         schema=RESULT_SCHEMA, job=kind or (job or ""), ok=ok, request_key=key,
         library=_library(data.get("library"), min_version),
@@ -603,18 +603,36 @@ def read_problems(result: JobResult, expect: Optional[Mapping[str, Any]] = None)
 # call logs made counts (``callLog.cut`` says so); then, while still too large, each of these in turn is shortened to
 # its last five entries beside ``<key>Count`` (a list) or left out (an object, or an empty list).
 _COMPACTED = ("read", "done", "features", "dimensions", "created", "manual")
-# Its last resort keeps only the failure's receipt, ``failures`` cut to its first six beside ``failuresCount``; every
-# one of these is then left out.
+# Its last resort (Entries.LastResort) keeps only the failure's receipt: at most six failures beside
+# ``failuresCount``, the stopped step's always among them (in the sixth place when it is later), or, smallest of all,
+# the stopped step's alone; the checks only while they fit. Each of these it does not carry is then left out.
 _LAST_RESORT_DROPS = ("solidworks", "kind", "recipe", "trig", "done", "checks", "features", "dimensions", "manual",
                       "rebuilt", "components", "mates", "mateProblems", "turnedRound", "read", "readErrors", "created")
 _SHORTENED = ("done", "features", "manual", "failures")
+# The fields a ``part.read`` result has at all (PartReadOutcome.ToJson in csharp/GearGenerator.Jobs/Results.cs): a
+# field it never had is not one a cut left out. A build's result has every field the two lists above name.
+_JOB_FIELDS = {
+    "part.read": frozenset({"schema", "job", "requestKey", "ok", "library", "solidworks", "document", "failures",
+                            "read", "readErrors"}),
+}
 
 
-def _compaction(data: Mapping[str, Any]) -> Tuple[Dict[str, int], Tuple[str, ...]]:
+def _compaction(data: Mapping[str, Any], job: str, ok: bool) -> Tuple[Dict[str, int], Tuple[str, ...]]:
     """What the C# left out of a failed job's result to fit it inline: ``({field: how many it had}, (fields left
     out, …))``, both empty for a whole result. A field left out is not "nothing": ``created`` left out does not say
     the job made nothing (SW-Agent's ``retainedArtifacts`` does), and ``done`` left out does not say nothing was done.
-    A ``<key>Count`` is held to the list it stands beside; a count on a result that was not cut is refused."""
+    Only a field ``job`` has at all is named (:data:`_JOB_FIELDS`): a ``part.read`` never has ``done``.
+    A ``<key>Count`` is held to the list it stands beside; a count on a result that was not cut is refused.
+
+    A clean result (``ok``) is never compacted: past SW-Agent's walker limit ``Entries.SuccessValue`` leaves out only
+    the call logs' entries, and each log says so itself (``complete: false``, ``entriesCount``, ``cut``), kept in
+    :attr:`JobResult.extra`. Its ``callLog.cut`` is not Compact's, so nothing is named left out, and a ``<key>Count``
+    on it is refused."""
+    if ok:
+        for name in [key + "Count" for key in _SHORTENED]:
+            if name in data:
+                raise ResultError(f"The job result gives {name} and is ok; only a failed result is cut to fit.")
+        return {}, ()
     last_resort = "failuresCount" in data
     call_log = data.get("callLog")
     compacted = last_resort or (isinstance(call_log, Mapping) and "cut" in call_log)
@@ -636,7 +654,8 @@ def _compaction(data: Mapping[str, Any]) -> Tuple[Dict[str, int], Tuple[str, ...
     if not compacted:
         return shortened, ()
     order = _LAST_RESORT_DROPS if last_resort else _COMPACTED
-    return shortened, tuple(key for key in order if key not in data)
+    carried = _JOB_FIELDS.get(job)
+    return shortened, tuple(key for key in order if key not in data and (carried is None or key in carried))
 
 
 def _artifacts(value: Any) -> Tuple[Mapping[str, str], ...]:
