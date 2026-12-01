@@ -119,7 +119,14 @@ def spur_trial_plan(spec: GearSpec) -> BuildPlan:
     refusal = m0_refusal(spec)
     if refusal is not None:
         raise JobError(refusal)
+    return gear_part_plan(spec)
+
+
+def gear_part_plan(spec: GearSpec) -> BuildPlan:
+    """Make the validated desktop gear plan for a gate-created, unsaved part."""
     kind = kind_for(spec)
+    if kind is None:
+        raise JobError(f"No gear part builder supports {spec.kind!r} with the requested tooth side.")
     try:
         derived = kind.derive(spec)
         errors = [d.message for d in kind.validate(spec, derived) if d.is_error]

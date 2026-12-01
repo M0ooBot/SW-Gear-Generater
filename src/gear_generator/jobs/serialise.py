@@ -223,9 +223,14 @@ def job_from_data(data: Any) -> Job:
 def dumps(job: Job, indent: Union[int, None] = None) -> str:
     """The job as strict JSON text: compact, or ``indent``-ed for a fixture. Raises :class:`JobError` past
     :data:`model.MAX_JOB_BYTES` as UTF-8."""
+    return dump_data(job_to_data(job), indent)
+
+
+def dump_data(data: Mapping[str, Any], indent: Union[int, None] = None) -> str:
+    """Encode one job envelope within the service's UTF-8 byte limit."""
     separators = (",", ":") if indent is None else (",", ": ")
     try:
-        text = json.dumps(job_to_data(job), ensure_ascii=False, allow_nan=False, indent=indent,
+        text = json.dumps(data, ensure_ascii=False, allow_nan=False, indent=indent,
                           separators=separators)
         size = len(text.encode("utf-8"))
     except (ValueError, UnicodeEncodeError) as exc:
