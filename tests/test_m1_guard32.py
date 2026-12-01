@@ -1,5 +1,5 @@
 """M1 guard 1 on SOLIDWORKS 2024 (probe/results/csharp/m1/call-differences-32.json): the edition's differences file is
-valid for both comparators, is for 32.5.0, is scoped to the one fixture measured on 2024 and names the rest as missing.
+valid for both comparators, is for 32.5.0, is scoped to the measured fixtures on 2024 and names the rest as missing.
 Its preference rules are held to what the real Python build does: swcom.Session.begin_build and end_build are driven
 against a fake application whose swInputDimValOnCreate starts off (as on the 2024 host), and they put back off. No
 SolidWorks; synthetic logs for the comparator."""
@@ -19,6 +19,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROBE = os.path.join(REPO, "probe", "csharp")
 M1 = os.path.join(REPO, "probe", "results", "csharp", "m1")
 D32 = os.path.join(M1, "call-differences-32.json")
+HISTORIC_D32 = os.path.join(M1, "archive", "call-differences-32-86f8c047.json")
 D34 = os.path.join(M1, "call-differences-34.json")
 
 
@@ -105,10 +106,28 @@ def test_the_file_is_valid_for_32_5_0_and_scoped_to_what_was_measured(d32):
     assert g1.differences_problems(d32) == []
     assert pq.differences_problems(d32) == []
     assert d32["solidworksRevision"] == "32.5.0" and d32["namedFaults"] == []
-    assert d32["verifiedOn"] == ["spur_involute"]
-    assert all(r["fixtures"] == ["spur_involute"] for r in d32["rules"])
+    assert d32["verifiedOn"] == ["spur_involute", *d32["additionalBuildEvidence"]]
+    assert all(r["fixtures"] == d32["verifiedOn"] for r in d32["rules"])
+    assert "spur_arcs" in d32["verifiedOn"]
     assert sorted(d32["notVerified"]["fixtures"] + d32["verifiedOn"]) == sorted(pq.fixture_names())
     assert {r["id"] for r in d32["rules"]} == {r["id"] for r in _json(D34)["rules"]}
+
+
+def test_historical_ledger_hash_is_unchanged():
+    with open(HISTORIC_D32, "rb") as handle:
+        assert hashlib.sha256(handle.read()).hexdigest() == (
+            "86f8c047b707627c02b88af27fc70826d9ab32eed7405dfe3458e55afd58c4ac")
+
+
+def test_select4_typed_null_is_exact_and_scoped(d32):
+    value = {"variant": "VT_DISPATCH", "byref": False, "value": None}
+    strict = g1._Strict(d32["normalisations"], "spur_arcs")
+    assert strict.allows_variant(value, "invoke", "Select4", "1")
+    assert not strict.allows_variant(dict(value, value="unexpected"), "invoke", "Select4", "1")
+    assert not strict.allows_variant(dict(value, byref=True), "invoke", "Select4", "1")
+    assert not strict.allows_variant(value, "get", "Select4", "1")
+    assert not strict.allows_variant(value, "invoke", "Select4", "0")
+    assert not g1._Strict(d32["normalisations"], "layout_line_axis").allows_variant(value, "invoke", "Select4", "1")
 
 
 PRIVATE = re.compile(r"Part\d+|\b[cj]_[0-9A-Z]{20,}|document:[0-9a-f]{8}|state:[0-9a-f]{8}|artifact:|\bs-[0-9a-f]{12}"
@@ -191,8 +210,9 @@ def test_a_host_with_the_dialog_on_is_not_explained_by_the_2024_rules(tmp_path, 
     assert case["verdict"] == "not-explained"
 
 
-@pytest.mark.parametrize("fixture", ["helical", "spur_arcs"])
-def test_no_2024_rule_reaches_a_fixture_not_measured_on_2024(tmp_path, d32, fixture):
+def test_no_2024_rule_reaches_a_fixture_not_measured_on_2024(tmp_path, d32):
+    fixture = "layout_line_axis"
+    assert fixture in d32["notVerified"]["fixtures"]
     case = g1.compare_case(fixture, *_records(tmp_path, False), d32)
     assert case["verdict"] == "not-explained" and case["counts"]["explained"] == 0
 

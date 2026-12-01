@@ -1,9 +1,27 @@
 # M1 guard 1 on SOLIDWORKS revision 32.5.0 (2024 SP5 by SolidWorks numbering)
 
-**`spur_involute` passes.** The C# library's build calls match the Python reference's call for call. Each difference
-is explained by a rule in [`call-differences-32.json`](../call-differences-32.json), written from the 2024 records
-alone. The historical formal comparison included the edit to 40 teeth. **Eight other gear fixtures
-and the layout fixture have no 2024 C# build in this format.** That evidence is missing, and no rule reaches them.
+The [current 32.5.0 ledger](../call-differences-32.json) records the fixture scope of the seven host-framing
+rules. The original `spur_involute` comparison below used the
+[historical ledger](../archive/call-differences-32-86f8c047.json), preserved byte for byte.
+
+## Additional canonical replays
+
+For each fixture below, the canonical Python reference, production build receipt and isolated build receipt
+all record 32.5.0. The Python reference bytes match the committed compressed reference after decompression.
+The strict judge used the production job and receipt directly and verified the isolated
+evidence against its raw receipt. The formal judge compared the Python reference with the isolated build
+and edit evidence.
+
+| Fixture | Python / C# / aligned build calls | Formal checks | Strict rules / unexplained / signed zeros |
+|---|---:|---:|---:|
+| `spur_arcs` | 2564 / 2562 / 2557 | 27/27 | 7 / 0 / 0 |
+| `spur_shifted` | 2116 / 2114 / 2109 | 27/27 | 7 / 0 / 0 |
+| `printed_dflat` | 2155 / 2153 / 2148 | 27/27 | 7 / 0 / 0 |
+
+The strict counts hold independently for the two C# builds. Each passes with the same phases, arguments,
+results and occurrence counts for the seven host-framing signatures as the historical involute fixture.
+
+## Historical involute spur comparison
 
 ## Inputs
 
@@ -80,9 +98,8 @@ each name the same session within their run. The report is kept privately beside
 
 ## Limits
 
-- **Other fixtures.** The other fixtures (`spur_arcs`, `spur_shifted`, `helical`, `herringbone_grooved`,
-  `ring_internal`, `bevel`, `crown`, `printed_dflat` and `layout_line_axis`) have no 2024 C# build in the M1 format.
-  The 2026 helical fault (`csharp-rad-rounding`) has not been diffed on 2024.
+- **Other fixtures.** The current ledger lists the fixtures still awaiting a 2024 replay in its
+  `notVerified` field. The historical comparison used the original involute-only scope.
 - **Which SW-Agent build ran.** The records do not name it, so the rules rest on SW-Agent's source.
 - **The C# citations.** They are to this tree. The run is tied to its DLLs by the staged package hashes that the
   evidence checks, not by a build from this tree. The kit notes in both logs match the strings the cited lines write.
