@@ -12,19 +12,27 @@ The plan was reviewed and revised on 2026-11-30. The user's answers are recorded
 edition, matched the Python reference, and rebuilt cleanly after the operator changed the tooth count to 40.
 The cached 2024 build took 41.397 s against 20.6215 s in Python. The user accepted the 2.007× result and authorized M1.
 [M0 findings, timings and reproducible comparisons](FINDINGS-MCP-M0.md)
-M1 live qualification has three passing rows with the current evidence checks. The 2024 involute spur and 2026
-helical and arc spur gears matched their Python references before and after the isolated 25-to-40 tooth edit. Each row has
-independent reads, strict build-call parity and verified cleanup. The full fixture matrix remains open.
+
+M1's C# worker builds all nine gear fixtures. On SOLIDWORKS 2026, each matched its Python reference on all
+27 checks before and after the tooth edit. SW-Agent verified closure of both parts for seven fixtures. The
+bevel and crown cleanup requests reached the host deadline. The live matrix records each 2024 and 2026 result,
+including measured volumes, sketch counts, strict build-call comparisons and cleanup receipts.
 [Live M1 results and replay commands](../probe/results/csharp/m1/LIVE-QUALIFICATION.md)
 
-M5 provides five design tools over stdio. Claude Code called `gear_describe` and obtained a 37.5 mm pitch diameter
-for a 25-tooth spur with module 1.5 mm. A development registration with `--live` adds part and job tools. The
-assembly conversations in §1.4 and §1.5 and installation through SW-Agent remain to be demonstrated.
-`build.bat mcp` makes the one-file `dist\gear-generator-mcp.exe` (`mcp_main.py`; a console exe with no pywin32 and no
-Tk; plain `build.bat` still makes the desktop app). On 2026-12-01 it was built on the host from a `%TEMP%` mirror and
-passed `tests/test_mcp_exe.py` offline under Windows Python and WSL. The test covers the UTF-8 catalogue against this
-tree, stdio sessions with and without `--live`, argument refusals, and the archive contents. No SolidWorks or SW-Agent
-was involved. M6 is still unqualified: no package, manifest, release, or install through SW-Agent's tray.
+In M2 Session A, SOLIDWORKS 2024 built the layout, 20-tooth pinion and 60-tooth wheel. SW-Agent saved the
+layout and stopped at its geometry check on the pinion's involute spline. The assembly build, mate, turn and
+save steps await a successful first save. [Session A results](../probe/results/csharp/m2/SESSION-A.md) ·
+[SW-Agent first-save issue](https://github.com/M0ooBot/SW-Agent/issues/22)
+
+M5 serves five design tools over stdio. Claude Code called `gear_describe` and obtained a 37.5 mm pitch
+diameter for a 25-tooth spur with module 1.5 mm. The development registration exposes part operations with
+`--live`. Assembly tools additionally require the corresponding host capability evidence for the active
+SOLIDWORKS revision. The assembly conversations in §1.4 and §1.5 still need live demonstrations.
+
+For M6, `build.bat mcp` produces the one-file console executable. A private extension preview packages the
+five design tools. The SDK verifier accepted the package offline, and the extracted executable passed routed
+stdio checks with independent sessions. The live extension release, clean-profile tray installation and client qualification
+remain open. [Packaging and SDK verification](M6-PACKAGING.md)
 
 ## Context
 

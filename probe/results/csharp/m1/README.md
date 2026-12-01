@@ -1,6 +1,6 @@
 # Historical M1 progress on SOLIDWORKS 2026
 
-The [current live qualification results](LIVE-QUALIFICATION.md) cover the 2024 involute spur and the 2026 helical and arc spur gears through a 25 → 40 tooth edit, strict build-call comparison and verified cleanup. The report below records the earlier as-built runs and their remaining gaps at that time.
+The current live report records geometry, build calls and cleanup for each fixture on both releases. The figures below are from the earlier three-fixture run. [Current live qualification results](LIVE-QUALIFICATION.md)
 
 **M1 is not complete.** Three of the nine M1 gear fixtures have been built by the C# library through SW-Agent's
 service and read back. Each matches its standalone Python reference build in every as-built measurement compared
