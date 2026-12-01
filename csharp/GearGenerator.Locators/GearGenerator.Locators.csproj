@@ -1,0 +1,91 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    GearGenerator.Locators (docs/PLAN-MCP.md §1.2 gear_selection, §2.3 locators; phase M3): the assembly.locators
+    read, a worker extension job that runs under SW-Agent's generic read-only extension route. It reads the faces and
+    circular edges the user selected in an open assembly (or finds them again by reference) and returns, per item,
+    SW-Agent's component identity, the entity's part-level persistent reference, its geometry (a Kit.Read.Faces-shaped
+    face record, or a circle with the faces beside it) and the component's frame.
+
+    Core/ is pure .NET (the wire, identities, face and edge measurement from numbers, result shapes) and is what
+    GearGenerator.Locators.Tests compiles and tests; SolidWorks/ and the entry are the interop layer.
+
+    Inputs from outside this repository, never committed (as GearGenerator.Worker):
+      SwAgentReferenceDir  a folder holding SW-Agent's SwAgent.Extensions.dll (and SwAgent.Kit.dll beside it).
+      SwInteropDir         SolidWorks 2024's api\redist (interop major 32), referenced and never embedded.
+    Nothing SW-Agent or SolidWorks ships is copied to the output: SW-Agent refuses a worker folder whose DLL shadows
+    SwAgent.* or SolidWorks.Interop.* (WorkerLibraryFiles.IsShared). The output is one IL DLL with no dependencies of
+    its own, so it can sit in an extension's worker folder beside GearGenerator.Worker.dll.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <RootNamespace>GearGenerator.Locators</RootNamespace>
+    <AssemblyName>GearGenerator.Locators</AssemblyName>
+    <Version>0.4.0</Version>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <SwInteropDir Condition="'$(SwInteropDir)' == ''">C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS (2)\api\redist\</SwInteropDir>
+    <_GearInteropDir>$([MSBuild]::EnsureTrailingSlash('$(SwInteropDir)'))</_GearInteropDir>
+    <_GearSwAgentDir Condition="'$(SwAgentReferenceDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(SwAgentReferenceDir)'))</_GearSwAgentDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="SolidWorks.Interop.sldworks" />
+    <Using Include="SolidWorks.Interop.swconst" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="SwAgent.Extensions">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Extensions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SwAgent.Kit">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Kit.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.sldworks">
+      <HintPath>$(_GearInteropDir)SolidWorks.Interop.sldworks.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.swconst">
+      <HintPath>$(_GearInteropDir)SolidWorks.Interop.swconst.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" />
+  </ItemGroup>
+
+  <Target Name="GearLocatorsCheckInputs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(SwAgentReferenceDir)' == ''"
+           Text="Set SwAgentReferenceDir (property or environment variable) to a folder holding SW-Agent's SwAgent.Extensions.dll and SwAgent.Kit.dll." />
+    <Error Condition="'$(SwAgentReferenceDir)' != '' and (!Exists('$(_GearSwAgentDir)SwAgent.Extensions.dll') or !Exists('$(_GearSwAgentDir)SwAgent.Kit.dll'))"
+           Text="SwAgentReferenceDir '$(SwAgentReferenceDir)' does not hold SwAgent.Extensions.dll and SwAgent.Kit.dll." />
+    <Error Condition="!Exists('$(_GearInteropDir)SolidWorks.Interop.sldworks.dll') or !Exists('$(_GearInteropDir)SolidWorks.Interop.swconst.dll')"
+           Text="SolidWorks interop DLLs not found in '$(_GearInteropDir)'. Set SwInteropDir to a SolidWorks 2024 api\redist folder." />
+    <GetAssemblyIdentity AssemblyFiles="$(_GearInteropDir)SolidWorks.Interop.sldworks.dll">
+      <Output TaskParameter="Assemblies" ItemName="_GearInteropIdentity" />
+    </GetAssemblyIdentity>
+    <PropertyGroup>
+      <_GearInteropVersion>%(_GearInteropIdentity.Version)</_GearInteropVersion>
+      <_GearInteropMajor>$(_GearInteropVersion.Split('.')[0])</_GearInteropMajor>
+    </PropertyGroup>
+    <Error Condition="'$(_GearInteropMajor)' != '32'"
+           Text="The SolidWorks interop in '$(_GearInteropDir)' is version $(_GearInteropVersion); the library compiles against SolidWorks 2024 (32.x), as SW-Agent's worker does (PLAN-MCP §4)." />
+  </Target>
+</Project>

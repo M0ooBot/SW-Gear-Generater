@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    GearGenerator.Locators.Tests: the locator read's pure core (GearGenerator.Locators/Core: the job, SW-Agent's
+    identity texts, the Kit-shaped face measurement, the circular-edge measurement, the occurrence record, the walk's judgement, the result shapes),
+    compiled here from source so no SolidWorks interop and no SW-Agent assembly is needed: runs on any machine with
+    the .NET 10 SDK. Held to the shared wire fixture tests/fixtures/jobs/locators/contract.json, which
+    tests/test_jobs_locator_read.py holds the Python side to (found by walking up from the executable, or at
+    GEAR_LOCATOR_FIXTURES). An xUnit v3 test executable: build it and run the exe, or `dotnet run`.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>GearGenerator.Locators.Tests</RootNamespace>
+    <AssemblyName>GearGenerator.Locators.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\GearGenerator.Locators\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

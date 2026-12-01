@@ -1,0 +1,275 @@
+{
+  "comment": "The assembly.locators wire, held by both sides: csharp/GearGenerator.Locators.Tests (the C# core shapes and measures exactly this) and tests/test_jobs_locator_read.py (Python writes these jobs and reads these results). Tokens are test vectors (base64 of short ASCII), not SolidWorks' bytes. Geometry: a plate whose part has a hole of radius 4 mm along +Z at (20, 0) mm and a top face at z = 5 mm, the hole's rim a circular edge where the two meet (its CircleParams axis -Z, the curve's own sense, which the faces beside it overrule), placed in the assembly turned 90 degrees about Z and moved to (100, 50, 0) mm. Hand-derived; nothing here was read from SolidWorks.",
+  "documentRef": "document:0123456789abcdef0123456789abcdef",
+  "described": {
+    "documentRef": "document:0123456789abcdef0123456789abcdef",
+    "path": "C:\\Work\\Fixture\\Plate Assembly.SLDASM",
+    "title": "Plate Assembly.SLDASM"
+  },
+  "jobs": {
+    "selection": {
+      "schema": 1,
+      "job": "assembly.locators",
+      "requestKey": "gl-fixture-selection",
+      "library": {"name": "gear-generator", "minVersion": "0.4.0"},
+      "documentRef": "document:0123456789abcdef0123456789abcdef",
+      "read": "selection"
+    },
+    "references": {
+      "schema": 1,
+      "job": "assembly.locators",
+      "requestKey": "gl-fixture-references",
+      "library": {"name": "gear-generator", "minVersion": "0.4.0"},
+      "documentRef": "document:0123456789abcdef0123456789abcdef",
+      "read": "references",
+      "references": [
+        {"id": "h1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:aG9sZSBmYWNl", "kind": "face"},
+        {"id": "t1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:dG9wIGZhY2U=", "kind": "face"},
+        {"id": "e1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:cmltIGVkZ2U=", "kind": "edge"}
+      ]
+    }
+  },
+  "refusedJobs": [
+    {"words": "not a JSON object", "job": []},
+    {"words": "not schema 1", "job": {"schema": 2, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "selection"}},
+    {"words": "which serves 'assembly.locators' only", "job": {"schema": 1, "job": "part.read", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "selection"}},
+    {"words": "names 'selected'", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "selection", "selected": true}},
+    {"words": "documentRef is not", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "doc:Assem1", "read": "selection"}},
+    {"words": "read is 'everything'", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "everything"}},
+    {"words": "carries no references", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "selection", "references": []}},
+    {"words": "1 to 16 references", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": []}},
+    {"words": "not a component identity bound", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": [{"id": "h1", "component": "assembly-object:document:fedcba9876543210fedcba9876543210:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:aG9sZSBmYWNl", "kind": "face"}]}},
+    {"words": "the form SW-Agent keeps", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": [{"id": "h1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-plane:aG9sZSBmYWNl", "kind": "face"}]}},
+    {"words": "canonical native token", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": [{"id": "h1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:QR==", "kind": "face"}]}},
+    {"words": "Two references are both 'h1'", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": [{"id": "h1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:aG9sZSBmYWNl", "kind": "face"}, {"id": "h1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:dG9wIGZhY2U=", "kind": "face"}]}},
+    {"words": "id is 1 to 64", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": [{"id": "h 1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:aG9sZSBmYWNl", "kind": "face"}]}},
+    {"words": "0.5.0 or later", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.5.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "selection"}},
+    {"words": "requestKey is not", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "selection"}},
+    {"words": "an entity and its kind", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": [{"id": "h1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:aG9sZSBmYWNl"}]}},
+    {"words": "names a 'face' or an 'edge'", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": [{"id": "h1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:aG9sZSBmYWNl", "kind": "vertex"}]}},
+    {"words": "The edge reference of e1", "job": {"schema": 1, "job": "assembly.locators", "requestKey": "k", "library": {"name": "gear-generator", "minVersion": "0.4.0"}, "documentRef": "document:0123456789abcdef0123456789abcdef", "read": "references", "references": [{"id": "e1", "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "entity": "component-entity:QR==", "kind": "edge"}]}}
+  ],
+  "faces": [
+    {
+      "name": "hole (part)",
+      "kind": "cylinder",
+      "cylinderParams": [0.02, 0.0, 0.0, 0.0, 0.0, 3.0, 0.004],
+      "uv": [0.0, 3.141592653589793, 0.0, 0.005],
+      "low": [0.02, 0.004, 0.0, -0.004, 0.0, 0.0, 0.0, 1.0, 0.0],
+      "high": [0.02, 0.004, 0.005, 0.0, 1.0, 0.0],
+      "faceInSurfaceSense": true,
+      "area": 6.283185307179586e-05,
+      "record": {"radiusMetres": 0.004, "axisPointMetres": {"x": 0.02, "y": 0.0, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "angularExtentDegrees": 180.0, "axialLengthMetres": 0.005, "areaSquareMetres": 6.283185307179586e-05, "concave": true, "axisOffsetMetres": null, "axisAngleDegrees": null}
+    },
+    {
+      "name": "whole cylinder, FaceInSurfaceSense false, surface normal outward: convex by Kit's rule",
+      "kind": "cylinder",
+      "cylinderParams": [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.003],
+      "uv": [0.0, 6.283185307179586, 0.0, 0.01],
+      "low": [0.003, 0.0, 0.0, 0.0, 0.003, 0.0, 1.0, 0.0, 0.0],
+      "high": [0.003, 0.0, 0.01, 1.0, 0.0, 0.0],
+      "faceInSurfaceSense": false,
+      "area": 1.8849555921538757e-04,
+      "record": {"radiusMetres": 0.003, "axisPointMetres": {"x": 0.0, "y": 0.0, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "angularExtentDegrees": 360.0, "axialLengthMetres": 0.01, "areaSquareMetres": 1.8849555921538757e-04, "concave": false, "axisOffsetMetres": null, "axisAngleDegrees": null}
+    },
+    {
+      "name": "top (part)",
+      "kind": "plane",
+      "planeParams": [0.0, 0.0, 1.0, 0.01, 0.02, 0.005],
+      "box": [0.0, -0.03, 0.005, 0.04, 0.03, 0.005],
+      "faceInSurfaceSense": false,
+      "area": 0.0023,
+      "record": {"normal": {"x": 0.0, "y": 0.0, "z": 1.0}, "signedDistanceMetres": 0.005, "areaSquareMetres": 0.0023, "minMetres": {"x": 0.0, "y": -0.03, "z": 0.005}, "maxMetres": {"x": 0.04, "y": 0.03, "z": 0.005}, "axisDistanceMetres": null}
+    },
+    {
+      "name": "bottom, against its surface",
+      "kind": "plane",
+      "planeParams": [0.0, 0.0, 2.0, 0.01, 0.02, 0.0],
+      "box": [0.0, -0.03, 0.0, 0.04, 0.03, 0.0],
+      "faceInSurfaceSense": true,
+      "area": 0.0023,
+      "record": {"normal": {"x": 0.0, "y": 0.0, "z": -1.0}, "signedDistanceMetres": 0.0, "areaSquareMetres": 0.0023, "minMetres": {"x": 0.0, "y": -0.03, "z": 0.0}, "maxMetres": {"x": 0.04, "y": 0.03, "z": 0.0}, "axisDistanceMetres": null}
+    },
+    {
+      "name": "a cone",
+      "kind": "other",
+      "surfaceIdentity": 4003,
+      "record": {"surfaceIdentity": 4003, "count": 1}
+    }
+  ],
+  "invalidFaces": [
+    {"words": "invalid plane normal", "kind": "plane", "planeParams": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "box": [0, 0, 0, 1, 1, 1], "faceInSurfaceSense": false, "area": 1.0},
+    {"words": "invalid plane bounds", "kind": "plane", "planeParams": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "box": [1, 0, 0, 0, 1, 1], "faceInSurfaceSense": false, "area": 1.0},
+    {"words": "invalid face area", "kind": "plane", "planeParams": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0], "box": [0, 0, 0, 1, 1, 1], "faceInSurfaceSense": false, "area": 0.0},
+    {"words": "invalid cylinder radius", "kind": "cylinder", "cylinderParams": [0, 0, 0, 0, 0, 1, 0], "uv": [0, 1, 0, 1], "low": [1, 0, 0, 0, 1, 0, 1, 0, 0], "high": [1, 0, 1, 1, 0, 0], "faceInSurfaceSense": true, "area": 1.0},
+    {"words": "invalid cylinder normal alignment", "kind": "cylinder", "cylinderParams": [0, 0, 0, 0, 0, 1, 1], "uv": [0, 1, 0, 1], "low": [1, 0, 0, 0, 1, 0, 0, 1, 0], "high": [1, 0, 1, 1, 0, 0], "faceInSurfaceSense": true, "area": 1.0},
+    {"words": "invalid cylinder parameters", "kind": "cylinder", "cylinderParams": [0, 0, 0, 0, 0, 1], "uv": [0, 1, 0, 1], "low": [1, 0, 0, 0, 1, 0, 1, 0, 0], "high": [1, 0, 1, 1, 0, 0], "faceInSurfaceSense": true, "area": 1.0}
+  ],
+  "edges": [
+    {
+      "name": "rim (part): a whole circle, CircleParams' axis -Z",
+      "kind": "circle",
+      "circleParams": [0.02, 0.0, 0.005, 0.0, 0.0, -1.0, 0.004],
+      "curveParams": [0.024, 0.0, 0.005, 0.024, 0.0, 0.005, 0.0, 6.283185307179586, 0.0, 0.0, 0.0],
+      "middle": [0.016, 0.0, 0.005],
+      "record": {"radiusMetres": 0.004, "centreMetres": {"x": 0.02, "y": 0.0, "z": 0.005}, "axisDirection": {"x": 0.0, "y": 0.0, "z": -1.0}, "closed": true, "angularExtentDegrees": 360.0, "startMetres": {"x": 0.024, "y": 0.0, "z": 0.005}, "endMetres": {"x": 0.024, "y": 0.0, "z": 0.005}, "positiveSweep": null}
+    },
+    {
+      "name": "rim (assembly): the same circle carried by Plate-1's frame",
+      "kind": "circle",
+      "circleParams": [0.1, 0.07, 0.005, 0.0, 0.0, -1.0, 0.004],
+      "curveParams": [0.1, 0.074, 0.005, 0.1, 0.074, 0.005, 0.0, 6.283185307179586, 0.0, 0.0, 0.0],
+      "middle": [0.1, 0.066, 0.005],
+      "record": {"radiusMetres": 0.004, "centreMetres": {"x": 0.1, "y": 0.07, "z": 0.005}, "axisDirection": {"x": 0.0, "y": 0.0, "z": -1.0}, "closed": true, "angularExtentDegrees": 360.0, "startMetres": {"x": 0.1, "y": 0.074, "z": 0.005}, "endMetres": {"x": 0.1, "y": 0.074, "z": 0.005}, "positiveSweep": null}
+    },
+    {
+      "name": "a quarter arc",
+      "kind": "circle",
+      "circleParams": [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.01],
+      "curveParams": [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 0.0, 1.5707963267948966, 0.0, 0.0, 0.0],
+      "middle": [0.007071067811865476, 0.007071067811865476, 0.0],
+      "record": {"radiusMetres": 0.01, "centreMetres": {"x": 0.0, "y": 0.0, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "closed": false, "angularExtentDegrees": 90.0, "startMetres": {"x": 0.01, "y": 0.0, "z": 0.0}, "endMetres": {"x": 0.0, "y": 0.01, "z": 0.0}, "positiveSweep": true}
+    },
+    {
+      "name": "three quarters about -Z: from +X through -X-Y to +Y",
+      "kind": "circle",
+      "circleParams": [0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.01],
+      "curveParams": [0.01, 0.0, 0.0, 0.0, 0.01, 0.0, 1.0, 2.5, 0.0, 0.0, 0.0],
+      "middle": [-0.0070710678118654745, -0.0070710678118654745, 0.0],
+      "record": {"radiusMetres": 0.01, "centreMetres": {"x": 0.0, "y": 0.0, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": -1.0}, "closed": false, "angularExtentDegrees": 270.0, "startMetres": {"x": 0.01, "y": 0.0, "z": 0.0}, "endMetres": {"x": 0.0, "y": 0.01, "z": 0.0}, "positiveSweep": true}
+    },
+    {
+      "name": "a line",
+      "kind": "other",
+      "curveIdentity": 3001,
+      "record": {"curveIdentity": 3001, "count": 1}
+    }
+  ],
+  "invalidEdges": [
+    {"words": "invalid circle axis", "kind": "circle", "circleParams": [0, 0, 0, 0, 0, 0, 0.01], "curveParams": [0.01, 0.0, 0.0, 0, 0.01, 0, 0, 1], "middle": [0, -0.01, 0]},
+    {"words": "invalid circle radius", "kind": "circle", "circleParams": [0, 0, 0, 0, 0, 1, 0], "curveParams": [0.01, 0.0, 0.0, 0, 0.01, 0, 0, 1], "middle": [0, -0.01, 0]},
+    {"words": "invalid edge parameters", "kind": "circle", "circleParams": [0, 0, 0, 0, 0, 1, 0.01], "curveParams": [0.01, 0.0, 0.0, 0, 0.01, 0, 0], "middle": [0.007071067811865476, 0.007071067811865476, 0]},
+    {"words": "invalid edge parameter range", "kind": "circle", "circleParams": [0, 0, 0, 0, 0, 1, 0.01], "curveParams": [0.01, 0.0, 0.0, 0, 0.01, 0, 1, 1], "middle": [0.007071067811865476, 0.007071067811865476, 0]},
+    {"words": "invalid edge end", "kind": "circle", "circleParams": [0, 0, 0, 0, 0, 1, 0.01], "curveParams": [0.01, 0.0, 0.0, 0, 0.011, 0, 0, 1], "middle": [0.007071067811865476, 0.007071067811865476, 0]},
+    {"words": "invalid edge middle", "kind": "circle", "circleParams": [0, 0, 0, 0, 0, 1, 0.01], "curveParams": [0.01, 0.0, 0.0, 0, 0.01, 0, 0, 1], "middle": [0.007071067811865476, 0.007071067811865476, 0.001]},
+    {"words": "invalid edge middle", "kind": "circle", "circleParams": [0, 0, 0, 0, 0, 1, 0.01], "curveParams": [0.01, 0.0, 0.0, 0.01, 0.0, 0.0, 0, 1], "middle": [0.01, 0.0, 0.0]},
+    {"words": "invalid arc extent", "kind": "circle", "circleParams": [0, 0, 0, 0, 0, 1, 0.01], "curveParams": [0.01, 0.0, 0.0, 0.00984807753012208, 0.0017364817766693033, 0, 0, 1], "middle": [-0.009396926207859084, -0.0034202014332566865, 0]}
+  ],
+  "occurrences": [
+    {
+      "reading": {"token": "UGxhdGUtMSBvY2N1cnJlbmNl", "name": "Plate-1", "path": "C:\\Work\\Fixture\\Plate.SLDPRT", "configuration": "Default", "suppression": 3, "fixed": true, "virtual": false, "transform": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.0], "documentDirty": false},
+      "published": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "name": "Plate-1", "path": "C:\\Work\\Fixture\\Plate.SLDPRT", "configuration": "Default", "suppression": 3, "fixed": true, "virtual": false, "transform": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.0], "documentDirty": false},
+      "refusal": null
+    },
+    {
+      "reading": {"token": "Q292ZXItMSBvY2N1cnJlbmNl", "name": "Cover-1", "path": "C:\\Work\\Fixture\\Cover.SLDPRT", "configuration": "Default", "suppression": 1, "fixed": false, "virtual": false, "transform": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.02, 1.0, 0.0, 0.0, 0.0], "documentDirty": null},
+      "published": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:Q292ZXItMSBvY2N1cnJlbmNl", "name": "Cover-1", "path": "C:\\Work\\Fixture\\Cover.SLDPRT", "configuration": "Default", "suppression": 1, "fixed": false, "virtual": false, "transform": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.02, 1.0, 0.0, 0.0, 0.0], "documentDirty": null},
+      "refusal": "Cover-1 is lightweight, so its part is not loaded and its faces and edges cannot be tied to the part; resolve it and read again."
+    }
+  ],
+  "results": {
+    "selection": {
+      "schema": 1,
+      "job": "assembly.locators",
+      "requestKey": "gl-fixture-selection",
+      "ok": true,
+      "library": {"name": "gear-generator", "version": "0.4.0", "assembly": "GearGenerator.Locators"},
+      "read": "selection",
+      "document": {"documentRef": "document:0123456789abcdef0123456789abcdef", "documentBinding": "caller", "title": "Plate Assembly.SLDASM", "path": "C:\\Work\\Fixture\\Plate Assembly.SLDASM", "configuration": "Default", "active": true},
+      "selectionCount": 6,
+      "items": [
+        {
+          "index": 1, "ok": true, "selectType": 2, "mark": 0, "kind": "face",
+          "occurrence": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "name": "Plate-1", "path": "C:\\Work\\Fixture\\Plate.SLDPRT", "configuration": "Default", "suppression": 3, "fixed": true, "virtual": false, "transform": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.0], "documentDirty": false},
+          "topLevel": true, "partPath": "C:\\Work\\Fixture\\Plate.SLDPRT", "partConfiguration": "Default",
+          "entity": "component-entity:aG9sZSBmYWNl", "route": "r3", "identityMatch": null, "entityMatch": null,
+          "face": {"radiusMetres": 0.004, "axisPointMetres": {"x": 0.02, "y": 0.0, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "angularExtentDegrees": 180.0, "axialLengthMetres": 0.005, "areaSquareMetres": 6.283185307179586e-05, "concave": true, "axisOffsetMetres": null, "axisAngleDegrees": null},
+          "assemblyFace": {"radiusMetres": 0.004, "axisPointMetres": {"x": 0.1, "y": 0.07, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "angularExtentDegrees": 180.0, "axialLengthMetres": 0.005, "areaSquareMetres": 6.283185307179586e-05, "concave": true, "axisOffsetMetres": null, "axisAngleDegrees": null},
+          "evidence": {"walked": 14, "prefiltered": 2, "carried": 2, "matches": 1, "resolveStatus": "ok", "seconds": 0.012, "witness": null}
+        },
+        {
+          "index": 2, "ok": true, "selectType": 2, "mark": 0, "kind": "face",
+          "occurrence": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "name": "Plate-1", "path": "C:\\Work\\Fixture\\Plate.SLDPRT", "configuration": "Default", "suppression": 3, "fixed": true, "virtual": false, "transform": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.0], "documentDirty": false},
+          "topLevel": true, "partPath": "C:\\Work\\Fixture\\Plate.SLDPRT", "partConfiguration": "Default",
+          "entity": "component-entity:dG9wIGZhY2U=", "route": "r1", "identityMatch": null, "entityMatch": null,
+          "face": {"normal": {"x": 0.0, "y": 0.0, "z": 1.0}, "signedDistanceMetres": 0.005, "areaSquareMetres": 0.0023, "minMetres": {"x": 0.0, "y": -0.03, "z": 0.005}, "maxMetres": {"x": 0.04, "y": 0.03, "z": 0.005}, "axisDistanceMetres": null},
+          "assemblyFace": null,
+          "evidence": {"walked": 0, "prefiltered": 0, "carried": 1, "matches": 1, "resolveStatus": "ok", "seconds": 0.003, "witness": "SolidWorks returned invalid plane bounds for the face."}
+        },
+        {
+          "index": 3, "ok": true, "selectType": 1, "mark": 0, "kind": "edge",
+          "occurrence": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "name": "Plate-1", "path": "C:\\Work\\Fixture\\Plate.SLDPRT", "configuration": "Default", "suppression": 3, "fixed": true, "virtual": false, "transform": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.0], "documentDirty": false},
+          "topLevel": true, "partPath": "C:\\Work\\Fixture\\Plate.SLDPRT", "partConfiguration": "Default",
+          "entity": "component-entity:cmltIGVkZ2U=", "route": "r3", "identityMatch": null, "entityMatch": null,
+          "edge": {"radiusMetres": 0.004, "centreMetres": {"x": 0.02, "y": 0.0, "z": 0.005}, "axisDirection": {"x": 0.0, "y": 0.0, "z": -1.0}, "closed": true, "angularExtentDegrees": 360.0, "startMetres": {"x": 0.024, "y": 0.0, "z": 0.005}, "endMetres": {"x": 0.024, "y": 0.0, "z": 0.005}, "positiveSweep": null},
+          "assemblyEdge": {"radiusMetres": 0.004, "centreMetres": {"x": 0.1, "y": 0.07, "z": 0.005}, "axisDirection": {"x": 0.0, "y": 0.0, "z": -1.0}, "closed": true, "angularExtentDegrees": 360.0, "startMetres": {"x": 0.1, "y": 0.074, "z": 0.005}, "endMetres": {"x": 0.1, "y": 0.074, "z": 0.005}, "positiveSweep": null},
+          "adjacentFaces": [{"normal": {"x": 0.0, "y": 0.0, "z": 1.0}, "signedDistanceMetres": 0.005, "areaSquareMetres": 0.0023, "minMetres": {"x": 0.0, "y": -0.03, "z": 0.005}, "maxMetres": {"x": 0.04, "y": 0.03, "z": 0.005}, "axisDistanceMetres": null}, {"radiusMetres": 0.004, "axisPointMetres": {"x": 0.02, "y": 0.0, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "angularExtentDegrees": 180.0, "axialLengthMetres": 0.005, "areaSquareMetres": 6.283185307179586e-05, "concave": true, "axisOffsetMetres": null, "axisAngleDegrees": null}],
+          "evidence": {"walked": 36, "prefiltered": 4, "carried": 4, "matches": 1, "resolveStatus": "ok", "seconds": 0.021, "witness": null, "adjacent": null}
+        },
+        {
+          "index": 4, "ok": false, "selectType": 2, "mark": 0, "kind": "face", "status": "component",
+          "refusal": "Cover-1 is lightweight, so its part is not loaded and its faces and edges cannot be tied to the part; resolve it and read again.",
+          "occurrence": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:Q292ZXItMSBvY2N1cnJlbmNl", "name": "Cover-1", "path": "C:\\Work\\Fixture\\Cover.SLDPRT", "configuration": "Default", "suppression": 1, "fixed": false, "virtual": false, "transform": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.02, 1.0, 0.0, 0.0, 0.0], "documentDirty": null},
+          "evidence": null
+        },
+        {
+          "index": 5, "ok": false, "selectType": 1, "mark": 0, "kind": "edge", "status": "unsupported",
+          "refusal": "Selected item 5 is an edge on a line; an edge is read only when it is a circle or an arc of one (a gear takes its axis and its plane).",
+          "occurrence": null,
+          "evidence": null
+        },
+        {
+          "index": 6, "ok": false, "selectType": 3, "mark": 0, "kind": null, "status": "unsupported",
+          "refusal": "Selected item 6 is a vertex; a gear is attached by a face (a cylinder for its axis, a plane for its side) or by a circular edge (its axis, and the plane it lies in).",
+          "occurrence": null,
+          "evidence": null
+        }
+      ],
+      "timing": {"totalMs": 42}
+    },
+    "references": {
+      "schema": 1,
+      "job": "assembly.locators",
+      "requestKey": "gl-fixture-references",
+      "ok": true,
+      "library": {"name": "gear-generator", "version": "0.4.0", "assembly": "GearGenerator.Locators"},
+      "read": "references",
+      "document": {"documentRef": "document:0123456789abcdef0123456789abcdef", "documentBinding": "caller", "title": "Plate Assembly.SLDASM", "path": "C:\\Work\\Fixture\\Plate Assembly.SLDASM", "configuration": "Default", "active": false},
+      "selectionCount": null,
+      "items": [
+        {
+          "id": "h1", "ok": true, "selectType": null, "mark": null, "kind": "face",
+          "occurrence": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "name": "Plate-1", "path": "C:\\Work\\Fixture\\Plate.SLDPRT", "configuration": "Default", "suppression": 3, "fixed": true, "virtual": false, "transform": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.0], "documentDirty": false},
+          "topLevel": true, "partPath": "C:\\Work\\Fixture\\Plate.SLDPRT", "partConfiguration": "Default",
+          "entity": "component-entity:aG9sZSBmYWNl", "route": "resolve", "identityMatch": "exact", "entityMatch": "same-persistent-id",
+          "face": {"radiusMetres": 0.004, "axisPointMetres": {"x": 0.02, "y": 0.0, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "angularExtentDegrees": 180.0, "axialLengthMetres": 0.005, "areaSquareMetres": 6.283185307179586e-05, "concave": true, "axisOffsetMetres": null, "axisAngleDegrees": null},
+          "assemblyFace": {"radiusMetres": 0.004, "axisPointMetres": {"x": 0.1, "y": 0.07, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "angularExtentDegrees": 180.0, "axialLengthMetres": 0.005, "areaSquareMetres": 6.283185307179586e-05, "concave": true, "axisOffsetMetres": null, "axisAngleDegrees": null},
+          "evidence": {"componentStatus": "ok", "resolveStatus": "ok", "witness": null}
+        },
+        {
+          "id": "t1", "ok": false, "selectType": null, "mark": null, "kind": "face", "status": "deleted",
+          "refusal": "The face t1 of Plate-1 resolves deleted in its part, so it is not there to find.",
+          "occurrence": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "name": "Plate-1", "path": "C:\\Work\\Fixture\\Plate.SLDPRT", "configuration": "Default", "suppression": 3, "fixed": true, "virtual": false, "transform": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.0], "documentDirty": false},
+          "evidence": {"componentStatus": "ok", "resolveStatus": "deleted"}
+        },
+        {
+          "id": "e1", "ok": true, "selectType": null, "mark": null, "kind": "edge",
+          "occurrence": {"identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl", "name": "Plate-1", "path": "C:\\Work\\Fixture\\Plate.SLDPRT", "configuration": "Default", "suppression": 3, "fixed": true, "virtual": false, "transform": [0.0, 1.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.1, 0.05, 0.0, 1.0, 0.0, 0.0, 0.0], "documentDirty": false},
+          "topLevel": true, "partPath": "C:\\Work\\Fixture\\Plate.SLDPRT", "partConfiguration": "Default",
+          "entity": "component-entity:cmltIGVkZ2U=", "route": "resolve", "identityMatch": "exact", "entityMatch": "exact",
+          "edge": {"radiusMetres": 0.004, "centreMetres": {"x": 0.02, "y": 0.0, "z": 0.005}, "axisDirection": {"x": 0.0, "y": 0.0, "z": -1.0}, "closed": true, "angularExtentDegrees": 360.0, "startMetres": {"x": 0.024, "y": 0.0, "z": 0.005}, "endMetres": {"x": 0.024, "y": 0.0, "z": 0.005}, "positiveSweep": null},
+          "assemblyEdge": {"radiusMetres": 0.004, "centreMetres": {"x": 0.1, "y": 0.07, "z": 0.005}, "axisDirection": {"x": 0.0, "y": 0.0, "z": -1.0}, "closed": true, "angularExtentDegrees": 360.0, "startMetres": {"x": 0.1, "y": 0.074, "z": 0.005}, "endMetres": {"x": 0.1, "y": 0.074, "z": 0.005}, "positiveSweep": null},
+          "adjacentFaces": [{"normal": {"x": 0.0, "y": 0.0, "z": 1.0}, "signedDistanceMetres": 0.005, "areaSquareMetres": 0.0023, "minMetres": {"x": 0.0, "y": -0.03, "z": 0.005}, "maxMetres": {"x": 0.04, "y": 0.03, "z": 0.005}, "axisDistanceMetres": null}, {"radiusMetres": 0.004, "axisPointMetres": {"x": 0.02, "y": 0.0, "z": 0.0}, "axisDirection": {"x": 0.0, "y": 0.0, "z": 1.0}, "angularExtentDegrees": 180.0, "axialLengthMetres": 0.005, "areaSquareMetres": 6.283185307179586e-05, "concave": true, "axisOffsetMetres": null, "axisAngleDegrees": null}],
+          "evidence": {"componentStatus": "ok", "resolveStatus": "ok", "witness": null, "adjacent": null}
+        }
+      ],
+      "timing": {"totalMs": 17}
+    }
+  },
+  "assembly": {
+    "hole": {"kind": "cylinder", "pointMm": [100.0, 70.0, 0.0], "axis": [0.0, 0.0, 1.0], "radiusMm": 4.0, "concave": true},
+    "top": {"kind": "plane", "normal": [0.0, 0.0, 1.0], "distanceMm": 5.0},
+    "rim": {"kind": "circle", "centreMm": [100.0, 70.0, 5.0], "axis": [0.0, 0.0, -1.0], "radiusMm": 4.0, "closed": true, "extentDegrees": 360.0,
+            "opensOn": {"normal": [0.0, 0.0, 1.0], "distanceMm": 5.0}, "wall": {"pointMm": [100.0, 70.0, 0.0], "axis": [0.0, 0.0, 1.0], "radiusMm": 4.0, "concave": true}}
+  }
+}
