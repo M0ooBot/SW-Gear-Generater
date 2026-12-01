@@ -11,7 +11,7 @@ This covers only the three gears built on SOLIDWORKS 2026 SP0 (34.0.0) on 2026-1
 C#: that also needs guard 4, including the rebuild after the tooth edit, which has not been shown in C#
 ([README](README.md)).
 
-The rules and the declared normalisations are in [`call-differences-34.json`](call-differences-34.json). The full
+The rules and the declared normalisations are in [`call-differences-34-3fcfb341.json`](archive/call-differences-34-3fcfb341.json). The full
 report is [`call-log-2026.json`](call-log-2026.json), written by
 [`probe/csharp/m1_calllog.py`](../../../../probe/csharp/m1_calllog.py).
 
@@ -173,7 +173,7 @@ new file. With the committed differences file (sha256 `3fcfb341…`) it is byte-
 explained, which `helical` is.
 
 ```sh
-python3 probe/csharp/m1_calllog.py --differences probe/results/csharp/m1/call-differences-34.json \
+python3 probe/csharp/m1_calllog.py --differences probe/results/csharp/m1/archive/call-differences-34-3fcfb341.json \
   --case spur_involute <TEMP>/gear-m1-library-gearm1dev26-spur_involute-20261201-142347 \
          probe/results/csharp/sw2026/python-reference.json \
   --case helical   <TEMP>/gear-m1-library-gearm1dev26-helical-20261201-143047 \

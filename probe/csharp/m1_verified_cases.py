@@ -93,6 +93,7 @@ SCHEMA = "gear-generator/m1-verified-case"
 SCHEMA_VERSION = 1
 REFERENCE_DIR = os.path.join(REPO, "probe", "results", "csharp", "m1", "sw2026", "reference")
 DIFFERENCES = os.path.join(REPO, "probe", "results", "csharp", "m1", "call-differences-34.json")
+ARCHIVED_DIFFERENCES = os.path.join(os.path.dirname(DIFFERENCES), "archive", "call-differences-34-3fcfb341.json")
 QUALIFIED_DIR = os.path.join(REPO, "probe", "results", "csharp", "m1", "sw2026", "qualified")
 FIXTURES_DIR = os.path.join(REPO, "tests", "fixtures", "jobs", "m1")
 EXIT_OK, EXIT_FAILED, EXIT_USAGE = 0, 1, 2
@@ -880,7 +881,7 @@ def verify_problems(report: Any, markdown: Optional[str] = None) -> List[str]:
         plain = gzip.decompress(_raw(os.path.join(REFERENCE_DIR, f"{name}.json.gz")))
         if not (entry["file"]["json"]["sha256"] == _sha(plain) == sha.get("pythonReference")):
             out.append("the committed reference is not the one audited")
-        if _sha(_raw(DIFFERENCES)) != sha.get("differences"):
+        if sha.get("differences") not in (_sha(_raw(DIFFERENCES)), _sha(_raw(ARCHIVED_DIFFERENCES))):
             out.append("the committed differences file is not the one audited")
         pq = _load("parts_qualification", "parts_qualification.py")
         fixture = pq.load_fixture(name, FIXTURES_DIR)

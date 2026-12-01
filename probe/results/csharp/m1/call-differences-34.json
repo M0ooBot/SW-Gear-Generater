@@ -3,13 +3,13 @@
   "schemaVersion": 1,
   "solidworksRevision": "34.0.0",
   "about": "M1 guard 1 (PLAN-MCP §2.7) on SOLIDWORKS 2026 SP0 (34.0.0): the C# library's part.build call log (extension gear-generator 0.4.0 from a development folder, route isolated-part-creation; the run records name no SW-Agent build, and the rules' SW-Agent evidence is its source at 690c698) against the Python reference's build phase, diffed exactly (argument tolerance 0) and by a strict pass that allows only the 'normalisations' below, by probe/csharp/m1_calllog.py. Each rule is M0's (probe/csharp/differences-34.json) restated for the library and the extension route, with its sources re-read: it names one call, its arguments, how often (once per part.build) and the content-detected phase each side's entry must lie in (open: before the first GetTitle; document; trig: the trig-check Add2 to its Delete; ops; rebuild: GetType and the one ForceRebuild3; verify). A rule's 'result' (top level for a one-sided rule, in its half for a renamed one) is the result its entry must have, as the same JSON value; a half without one holds that its entry has no result. A rule without 'fixtures' holds for every part.build, because the difference comes from the route and the interpreter's frame (swbuild.build and PartBuild.Run), not from the plan; 'verifiedOn' lists the fixtures whose records it was checked against. 'namedFaults' are not explanations: each names an exact difference that is a real gap, and a case holding one stays not explained.",
-  "verifiedOn": ["spur_involute", "helical", "spur_arcs"],
+  "verifiedOn": ["spur_involute", "helical", "spur_arcs", "herringbone_grooved"],
   "normalisations": {
     "objects": {
       "python": "CDispatch",
       "csharp": "com",
       "reason": "A COM object cannot be compared across the two processes, so the strict pass takes two as equal, but only as this pair of markers: Python's _plain writes a COM object as its Python type (a late-bound CDispatch), the C# CallLog.Plain writes a COM object as 'com'. CallLog.Plain also writes any other non-COM value it does not know (a boxed float, an enum, a struct) as {\"object\": <its .NET type>}; M0's comparator takes any two object markers as equal, which would hide such a value, so this pass does not.",
-      "evidence": "src/gear_generator/swcom.py:742 ({\"object\": type(value).__name__}). csharp/GearGenerator.Worker/CallLog.cs:93-94 (Marshal.IsComObject: \"com\") and :109 (anything else: its .NET type name). In the three records every object marker is CDispatch on the Python side and com on the C# side (884, 1255 and 1093 aligned pairs)."
+      "evidence": "src/gear_generator/swcom.py:742 ({\"object\": type(value).__name__}). csharp/GearGenerator.Worker/CallLog.cs:93-94 (Marshal.IsComObject: \"com\") and :109 (anything else: its .NET type name). The original spur and helical records and both herringbone records use CDispatch on the Python side and com on the C# side."
     },
     "variants": [
       {"member": "Select4", "part": "1", "variant": "VT_DISPATCH", "byref": false,
@@ -26,7 +26,29 @@
        "evidence": "src/gear_generator/swcom.py:976-978 (_out_bool) and :3756. csharp/GearGenerator.Worker/GearSolidWorks.Features.cs:174 and :178. Four calls in each record."},
       {"member": "Get6", "part": "5", "variant": "VT_BOOL", "byref": true,
        "reason": "As Get6 part 4: the second by-reference boolean output, compared by its initial value; the output is compared under 'out'.",
-       "evidence": "src/gear_generator/swcom.py:976-978 and :3756. csharp/GearGenerator.Worker/GearSolidWorks.Features.cs:174 and :178. Four calls in each record."}
+       "evidence": "src/gear_generator/swcom.py:976-978 and :3756. csharp/GearGenerator.Worker/GearSolidWorks.Features.cs:174 and :178. Four calls in each record."},
+    {
+      "member": "AccessSelections",
+      "part": "1",
+      "variant": "VT_DISPATCH",
+      "byref": false,
+      "value": null,
+      "fixture": "herringbone_grooved",
+      "op": "invoke",
+      "reason": "The reverse sweep in a part has no component. The late-bound Python call wraps the null in VT_DISPATCH. The early-bound C# call passes null to the Component parameter, declared as IDispatch in the 34.0.0.5070 PIA.",
+      "evidence": "SolidWorks 2026 SP0 (34.0.0), herringbone_grooved plan 964a8c95ce6e: Python canonical build seq 2400 and C# production and isolated builds seq 2398 after d3f67c2. csharp/GearGenerator.Worker/GearSolidWorks.Special.cs, ReverseTwist; src/gear_generator/swcom.py, Session.sweep_cut."
+    },
+    {
+      "member": "ModifyDefinition",
+      "part": "2",
+      "variant": "VT_DISPATCH",
+      "byref": false,
+      "value": null,
+      "fixture": "herringbone_grooved",
+      "op": "invoke",
+      "reason": "The reverse sweep in a part has no component. The late-bound Python call wraps the null in VT_DISPATCH. The early-bound C# call passes null to the Component parameter, declared as IDispatch in the 34.0.0.5070 PIA.",
+      "evidence": "SolidWorks 2026 SP0 (34.0.0), herringbone_grooved plan 964a8c95ce6e: Python canonical build seq 2402 and C# production and isolated builds seq 2400 after d3f67c2. csharp/GearGenerator.Worker/GearSolidWorks.Special.cs, ReverseTwist; src/gear_generator/swcom.py, Session.sweep_cut."
+    }
     ]
   },
   "rules": [

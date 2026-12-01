@@ -61,7 +61,8 @@ What is diffed, and how
   two errors without an HRESULT compare equal, and numbers compare by ``==`` (so ``-0.0`` equals ``0``). This script
   runs its own pass over the same alignment and allows only what the differences file's ``normalisations`` declare:
   a typed variant only on the Python side, only at a declared (member, part, VT type, by-reference), compared by its
-  value; an object only as the declared pair of markers (Python ``CDispatch``, C# ``com``; the C# log writes any
+  value. A declaration may require an exact wrapped value and limit the fixture and operation. An object is compared
+  only as the declared pair of markers (Python ``CDispatch``, C# ``com``; the C# log writes any
   other non-COM value as ``{"object": <type name>}``, which M0 would take as equal). Two floats must be the same
   bits, so a signed-zero mismatch is a difference. A Python double with an integral value against a C# integer is
   counted, not hidden: the C# log is written by System.Text.Json, which writes 25.0 as ``25``, so the record cannot
@@ -225,6 +226,10 @@ def _normalisation_problems(norm: Any) -> List[str]:
                 and isinstance(v.get("byref"), bool)):
             out.append(f"{at} is not {{member, part, variant, byref}}")
             continue
+        if "fixture" in v and not (isinstance(v["fixture"], str) and FIXTURE_NAME.fullmatch(v["fixture"])):
+            out.append(f"{at}.fixture is not a fixture name")
+        if "op" in v and v["op"] != "invoke":
+            out.append(f"{at}.op must be invoke")
         key = (v["member"], v["part"], v["variant"], v["byref"])
         if key in keys:
             out.append(f"{at} is declared twice")
@@ -417,21 +422,29 @@ def _negative(x: float) -> bool:
 class _Strict:
     """The strict pass: one aligned pair at a time, the differences file's normalisations and nothing else."""
 
-    def __init__(self, normalisations: Dict[str, Any]) -> None:
-        self.variants = {(v["member"], v["part"], v["variant"], v["byref"]) for v in normalisations["variants"]}
+    def __init__(self, normalisations: Dict[str, Any], fixture: str) -> None:
+        self.variants = {(v["member"], v["part"], v["variant"], v["byref"]): v
+                         for v in normalisations["variants"] if v.get("fixture", fixture) == fixture}
         self.objects = (normalisations["objects"]["python"], normalisations["objects"]["csharp"])
         self.used: Dict[str, int] = {}
         self.object_pairs = 0
         self.integral_doubles = 0
 
+    def allows_variant(self, value: Any, op: str, member: str, part: str) -> bool:
+        if not (isinstance(value, dict) and value.keys() == {"variant", "byref", "value"}
+                and isinstance(value["variant"], str) and isinstance(value["byref"], bool)):
+            return False
+        spec = self.variants.get((member, part, value["variant"], value["byref"]))
+        return spec is not None and spec.get("op", op) == op and (
+            "value" not in spec or _same_json(spec["value"], value["value"]))
+
     def _leaves(self, a: Any, b: Any, member: str, part: str, at: str, out: List[Tuple[str, Any, Any, str]],
-                top: bool = True) -> None:
+                op: str = "") -> None:
         if isinstance(a, dict) and "variant" in a:
-            key = (member, part, a.get("variant"), a.get("byref"))
-            if top and key in self.variants and set(a) == {"variant", "byref", "value"}:
-                name = f"{member} {part} {key[2]}{' byref' if key[3] else ''}"
+            if op and self.allows_variant(a, op, member, part):
+                name = f"{member} {part} {a['variant']}{' byref' if a['byref'] else ''}"
                 self.used[name] = self.used.get(name, 0) + 1
-                self._leaves(a["value"], b, member, part, at, out, top=False)
+                self._leaves(a["value"], b, member, part, at, out)
             else:
                 out.append((at, a, b, "a typed variant not declared at this member and part"))
             return
@@ -465,7 +478,7 @@ class _Strict:
                 out.append((at, len(a), len(b), "lists of different lengths (lengths shown)"))
                 return
             for i, (x, y) in enumerate(zip(a, b)):
-                self._leaves(x, y, member, part, f"{at}[{i}]", out, top=False)
+                self._leaves(x, y, member, part, f"{at}[{i}]", out)
             return
         if isinstance(a, dict) and isinstance(b, dict):
             if "path" in a or "path" in b:
@@ -474,7 +487,7 @@ class _Strict:
                 out.append((at, sorted(a), sorted(b), "objects with different keys (keys shown)"))
             else:
                 for k in a:
-                    self._leaves(a[k], b[k], member, part, f"{at}.{k}", out, top=False)
+                    self._leaves(a[k], b[k], member, part, f"{at}.{k}", out)
             return
         if type(a) is not type(b) or a != b:
             out.append((at, a, b, "not equal"))
@@ -485,7 +498,7 @@ class _Strict:
 
         def part(name: str, x: Any, y: Any) -> None:
             out: List[Tuple[str, Any, Any, str]] = []
-            self._leaves(x, y, a["member"], name, "", out)
+            self._leaves(x, y, a["member"], name, "", out, a["op"])
             found.extend((name,) + row for row in out)
 
         args_a, args_b = a.get("args") or [], b.get("args") or []
@@ -516,7 +529,7 @@ def _same_json(a: Any, b: Any) -> bool:
     return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
 
 
-def _rule_fields(spec: Dict[str, Any], entry: Dict[str, Any], side: str, variants: set[Tuple[str, str, str, bool]]
+def _rule_fields(spec: Dict[str, Any], entry: Dict[str, Any], side: str, strict: _Strict
                  ) -> List[str]:
     fields = []
     if ("index" in spec) != ("index" in entry) or not _same_json(spec.get("index"), entry.get("index")):
@@ -528,9 +541,7 @@ def _rule_fields(spec: Dict[str, Any], entry: Dict[str, Any], side: str, variant
     args = list(entry.get("args") or [])
     if side == "python":
         for i, value in enumerate(args):
-            if (isinstance(value, dict) and value.keys() == {"variant", "byref", "value"}
-                    and isinstance(value["variant"], str) and isinstance(value["byref"], bool)
-                    and (entry["member"], str(i), value["variant"], value["byref"]) in variants
+            if (strict.allows_variant(value, entry["op"], entry["member"], str(i))
                     and i < len(spec["args"]) and not _same_json(spec["args"][i], value)):
                 args[i] = value["value"]
     if not _same_json(spec["args"], args):
@@ -620,8 +631,7 @@ def _strict_core(name: str, python: Dict[str, Any], csharp: Dict[str, Any], diff
     rule_by_id = {r["id"]: r for r in rules}
     py_raw = {e["seq"]: e for e in py}
     cs_raw = {e["seq"]: e for e in cs}
-    variants = {(v["member"], v["part"], v["variant"], v["byref"])
-                for v in differences["normalisations"]["variants"]}
+    strict = _Strict(differences["normalisations"], name)
     explained, out_of_scope, wrong_results = [], [], []
     wrong_fields = {}
     for item in exact["explained"]:
@@ -635,7 +645,7 @@ def _strict_core(name: str, python: Dict[str, Any], csharp: Dict[str, Any], diff
                     if ("result" in spec) != ("result" in entry) or (
                             "result" in spec and not _same_json(spec["result"], entry["result"])):
                         wrong_results.append({"rule": item["rule"], "side": side, "seq": item[side]["seq"]})
-                    fields = _rule_fields(spec, entry, side, variants)
+                    fields = _rule_fields(spec, entry, side, strict)
                     if fields:
                         wrong_fields.setdefault(item["rule"], []).append(
                             f"{side} seq {entry['seq']}: {', '.join(fields)}")
@@ -657,7 +667,6 @@ def _strict_core(name: str, python: Dict[str, Any], csharp: Dict[str, Any], diff
     py_by_seq = {e["seq"]: compare._replace_title(e, py_title) for e in py}  # noqa: SLF001
     cs_by_seq = {e["seq"]: compare._replace_title(e, cs_title) for e in cs}  # noqa: SLF001
     faults = [f for f in differences.get("namedFaults", []) if name in f["fixtures"]]
-    strict = _Strict(differences["normalisations"])
     strict_rows = {}
     for i, j in pairs:
         found = strict.pair(py_by_seq[py[i]["seq"]], cs_by_seq[cs[j]["seq"]])

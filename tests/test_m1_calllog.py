@@ -22,6 +22,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROBE = os.path.join(REPO, "probe", "csharp")
 M1 = os.path.join(REPO, "probe", "results", "csharp", "m1")
 DIFFERENCES = os.path.join(M1, "call-differences-34.json")
+ARCHIVED_DIFFERENCES = os.path.join(M1, "archive", "call-differences-34-3fcfb341.json")
 PUBLISHED = os.path.join(M1, "call-log-2026.json")
 
 
@@ -134,8 +135,13 @@ def test_committed_differences_file_is_valid_and_scoped(differences):
     norm = differences["normalisations"]
     assert (norm["objects"]["python"], norm["objects"]["csharp"]) == ("CDispatch", "com")
     assert sorted((v["member"], v["part"], v["variant"], v["byref"]) for v in norm["variants"]) == [
-        ("Get6", "2", "VT_BSTR", True), ("Get6", "3", "VT_BSTR", True), ("Get6", "4", "VT_BOOL", True),
-        ("Get6", "5", "VT_BOOL", True), ("Select4", "1", "VT_DISPATCH", False)]
+        ("AccessSelections", "1", "VT_DISPATCH", False), ("Get6", "2", "VT_BSTR", True), ("Get6", "3", "VT_BSTR", True), ("Get6", "4", "VT_BOOL", True),
+        ("Get6", "5", "VT_BOOL", True), ("ModifyDefinition", "2", "VT_DISPATCH", False),
+        ("Select4", "1", "VT_DISPATCH", False)]
+    assert [(v["member"], v["fixture"], v["op"], v["value"]) for v in norm["variants"] if "fixture" in v] == [
+        ("AccessSelections", "herringbone_grooved", "invoke", None),
+        ("ModifyDefinition", "herringbone_grooved", "invoke", None),
+    ]
     # Fixed in the library's source, never run: the historic records still show it (test_worker_radians.py holds Rad).
     assert faults[0]["status"] == "fixed-in-source"
     assert "GearSolidWorks.cs" in faults[0]["fix"] and "not run on SolidWorks" in faults[0]["fix"]
@@ -239,6 +245,44 @@ def test_a_declared_variant_is_its_value_and_an_undeclared_one_is_a_difference(t
     assert case["verdict"] == "not-explained" and case["atM0ArgumentTolerance"]["unexplained"] == 0
     assert [d["why"] for u in _strict_rows(case) for d in u["differing"]] == [
         "a typed variant not declared at this member and part"]
+
+
+@pytest.mark.parametrize("member, position", [("AccessSelections", 1), ("ModifyDefinition", 2)])
+@pytest.mark.parametrize("changed", [None, "position", "byref", "true-byref", "type", "missing-value",
+                                      "extra-field", "value", "fixture", "op", "csharp-value", "result"])
+def test_only_the_observed_sweep_null_is_normalised(tmp_path, differences, member, position, changed):
+    py, cs = python_log(), csharp_log()
+    call_position = 0 if changed == "position" else position
+    variant = {"variant": "VT_DISPATCH", "byref": False, "value": None}
+    cs_args = [None] * (position + 1)
+    if changed == "byref":
+        variant["byref"] = 0
+    elif changed == "true-byref":
+        variant["byref"] = True
+    elif changed == "type":
+        variant["variant"] = []
+    elif changed == "missing-value":
+        del variant["value"]
+    elif changed == "extra-field":
+        variant["extra"] = None
+    elif changed == "value":
+        variant["value"] = cs_args[position] = "component"
+    elif changed == "csharp-value":
+        cs_args[position] = "component"
+    py_args = cs_args.copy()
+    py_args[call_position] = variant
+    op = "put" if changed == "op" else "invoke"
+    py.insert(8, _call(member, py_args, True, op))
+    cs.insert(6, _call(member, cs_args, changed != "result", op))
+    folder, ref = records(tmp_path, py=py, cs=cs)
+    fixture = "spur_involute" if changed == "fixture" else "herringbone_grooved"
+    case = g1.compare_case(fixture, folder, ref, differences)
+    if changed is None:
+        assert case["verdict"] == "explained"
+        assert case["strict"]["variantsAsDeclared"] == {f"{member} {position} VT_DISPATCH": 1}
+    else:
+        assert case["verdict"] == "not-explained"
+        assert member == case["unexplained"][0]["python"]["member"]
 
 
 def test_only_the_declared_object_markers_compare_equal(tmp_path, differences):
@@ -384,13 +428,13 @@ def _archived_cases():
 def test_archived_report_reconstructs_byte_for_byte_with_the_wire_reading(tmp_path):
     cases = _archived_cases()
     out = tmp_path / "rerun.json"
-    argv = ["--differences", DIFFERENCES] + [x for c in cases for x in ("--case",) + c] + ["--out", str(out)]
+    argv = ["--differences", ARCHIVED_DIFFERENCES] + [x for c in cases for x in ("--case",) + c] + ["--out", str(out)]
     assert g1.main(argv) == 1                                             # helical is not explained
     with open(PUBLISHED, "rb") as handle:
         assert out.read_bytes() == handle.read()
     assert hashlib.sha256(out.read_bytes()).hexdigest() == \
         "2048eee6365872ab2b6ff78e13bf2669ce786656ffa2f6bc245173309cee2a77"
-    with open(DIFFERENCES, "rb") as handle:
+    with open(ARCHIVED_DIFFERENCES, "rb") as handle:
         assert hashlib.sha256(handle.read()).hexdigest() == \
             "3fcfb3413df91312d8f0120f8e0007beb3d87c5423ae9e587f0e8588bf32ab21"
     for _, build, _ in cases:                                             # Python re-wrote these: no bare -0 survives
@@ -483,7 +527,7 @@ def published():
 
 
 def test_published_report_is_tied_to_the_committed_rules_and_private_free(published):
-    with open(DIFFERENCES, "rb") as handle:
+    with open(ARCHIVED_DIFFERENCES, "rb") as handle:
         assert published["differences"]["sha256"] == hashlib.sha256(handle.read()).hexdigest()
     assert published["argumentTolerance"] == 0.0
     assert g1.progress.forbidden(published) == []
@@ -952,6 +996,11 @@ def test_the_canonical_command_line(tmp_path):
 # The fresh canonical records of 2026-12-01 (private, not in the repository): the 2026 references, the in-gate
 # builds, the independent production builds and SW-Agent's own results files for them.
 FRESH = {
+    "herringbone_grooved": ("call-differences-34.json", "gear-m1-canonical-reference-26-20261201-150329",
+                           "gear-m1-proof-gearregion26-herringbone_grooved-20261201-170545/checked-170929",
+                           "SwAgentData-gearregion26/results/j_01M8ST8XXRM4QWNJ094TP4JBEW.json",
+                           "gear-m1-proof-gearregion26-herringbone_grooved-20261201-170201",
+                           "herringbone_grooved-gj-m1q-herringbone-grooved-080c0526dd03"),
     "helical": ("call-differences-34.json", "gear-m1-canonical-reference-26-20261201-150329",
                 "gear-m1-proof-gearcopy26-helical-20261201-153753", "SwAgentData-gearcopy26/results/"
                 "j_01M8SN80WX3THJCP69T1RQYHBP.json", "gear-m1-proof-gearcopy26-helical-20261201-153500",
@@ -985,7 +1034,7 @@ def _fresh(key):
 
 
 @pytest.mark.parametrize("key, verdict", [("helical", "not-explained"), ("spur_involute", "explained"),
-                                          ("spur_involute_24", "explained")])
+                                          ("spur_involute_24", "explained"), ("herringbone_grooved", "explained")])
 def test_fresh_canonical_records(key, verdict):
     got = _fresh(key)
     if got is None:
@@ -1001,6 +1050,11 @@ def test_fresh_canonical_records(key, verdict):
         assert case["atM0ArgumentTolerance"]["unexplained"] == 0 and case["python"]["provenance"] == {
             "kind": "m1-reference"}
     assert cases[0]["sources"]["csharpWire"]["evidenceAgrees"] is True
+    if key == "herringbone_grooved":
+        for case in cases:
+            assert case["counts"]["aligned"] == 3771 and case["counts"]["unexplained"] == 0
+            assert case["strict"]["variantsAsDeclared"]["AccessSelections 1 VT_DISPATCH"] == 1
+            assert case["strict"]["variantsAsDeclared"]["ModifyDefinition 2 VT_DISPATCH"] == 1
     if key != "helical":
         return
     # The one-ulp twist is gone in both fresh C# builds; four signed zeros remain, which neither wire can settle.

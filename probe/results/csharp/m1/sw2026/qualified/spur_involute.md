@@ -90,7 +90,7 @@ and code only, so the flag is outside its verdict. With every code 0 it changes 
 
 The historical `m1_calllog.compare_case` ran unchanged over each C# build log against the reference's build phase. It
 diffs exactly (argument tolerance 0), then makes a strict pass that allows only the normalisations
-[`call-differences-34.json`](../../call-differences-34.json) declares. That file has sha256 `3fcfb3413df9…`, 7 rules
+[`call-differences-34-3fcfb341.json`](../../archive/call-differences-34-3fcfb341.json) declares. That file has sha256 `3fcfb3413df9…`, 7 rules
 and 1 named fault (helical's, not in scope here).
 
 | C# log | Python build calls | C# build calls | Aligned | Explained by rule | Unexplained | Strict differences | Verdict |
@@ -253,7 +253,7 @@ can differ from the historical audit.
 .venv/bin/python probe/csharp/m1_verified_cases.py extract --fixture spur_involute \
   --production <PRODUCTION-RUN> --isolated <ISOLATED-RUN> \
   --python-reference <PYTHON-REFERENCE> \
-  --differences probe/results/csharp/m1/call-differences-34.json \
+  --differences probe/results/csharp/m1/archive/call-differences-34-3fcfb341.json \
   --staged-root <STAGED> --sw-agent-data <SWAGENT-DATA> --ignore <later diagnostic file names> \
   --out new-report.json
 ```
