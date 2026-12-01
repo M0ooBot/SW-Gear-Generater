@@ -59,6 +59,9 @@ internal sealed class FakeAssembly : IGearAssembly
     public int DriveSense { get; set; } = 1;
     public double RatioScale { get; set; } = 1.0;
     public Func<string, bool> RefuseMate { get; set; } = _ => false;
+    public Func<string, string> KeptMateName { get; set; } = name => name;
+    public Action<FakeMate>? AfterAddingMate { get; set; }
+    public bool DriveMateUnidentified { get; set; }
     public bool DriveOverDefines { get; set; }
     public string? StuckAfterDrive { get; set; }
     public bool BatchEndThrows { get; set; }
@@ -118,7 +121,12 @@ internal sealed class FakeAssembly : IGearAssembly
         }
     }
 
-    public bool KeepsMate(string handle) => Mates.Any(m => m.Handle == handle);
+    public bool KeepsMate(string handle)
+    {
+        if (DriveMateUnidentified && handle == TurnTestRun.DriveHandle)
+            throw new SolidWorksRefusalException("The drive mate's identity could not be established.");
+        return Mates.Any(m => m.Handle == handle);
+    }
 
     public string Revision
     {
@@ -231,15 +239,17 @@ internal sealed class FakeAssembly : IGearAssembly
                 _ = Of(r.Handle);
         }
         counter++;
-        var kept = name.Length > 0 ? name : $"Mate{counter}";
+        var kept = name.Length > 0 ? KeptMateName(name) : $"Mate{counter}";
         var drive = 0.0;
         if (kind == "angle")
             drive = value;
-        Mates.Add(new FakeMate
+        var made = new FakeMate
         {
             Handle = handle, Name = kept, Kind = kind, A = a, B = b, Value = value, RatioA = ratioA, RatioB = ratioB,
             Flip = flip, DriveStart = drive,
-        });
+        };
+        Mates.Add(made);
+        AfterAddingMate?.Invoke(made);
         var dim = Jobs.Findings.ValuedMates.Contains(kind) ? "D1" : "";
         return new KeptWithDimension(kept, dim);
     }

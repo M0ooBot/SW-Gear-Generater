@@ -49,6 +49,8 @@ public sealed partial class GearAssembly : IGearAssembly
     private readonly Dictionary<string, string> componentNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> origins = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> mates = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Feature> temporaryMates = new(StringComparer.Ordinal);
+    private readonly HashSet<string> unidentifiedMates = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> statuses = new(StringComparer.Ordinal);
 
     internal GearAssembly(ISldWorks app, ModelDoc2? document, AssemblyCallLog log, CancellationToken cancel,
@@ -138,6 +140,8 @@ public sealed partial class GearAssembly : IGearAssembly
         componentNames.Clear();
         origins.Clear();
         mates.Clear();
+        temporaryMates.Clear();
+        unidentifiedMates.Clear();
         statuses.Clear();
         attachmentFaces.Clear();
     }
@@ -414,7 +418,8 @@ public sealed partial class GearAssembly : IGearAssembly
         ArgumentNullException.ThrowIfNull(b);
         Log.Step = $"mate {name}";
         var recipe = MateRecipe.For(kind, value, ratioA, ratioB, flip, b.Kind == MateRefKind.ExternalFace);
-        var before = MateNames();
+        var temporary = handle == TurnTestRun.DriveHandle;
+        var before = temporary ? null : MateNames();
         if (kind == "lock")
         {
             SelectComponent(a.Handle, false, name);
@@ -427,23 +432,58 @@ public sealed partial class GearAssembly : IGearAssembly
         }
         var args = recipe.Arguments();
         int status = 0;
-        var mate = Call("AddMate5", () => Asm.AddMate5(recipe.Type, recipe.Align, recipe.Flip, recipe.Distance, recipe.Distance,
+        var beforeDrive = temporary ? MateGroup(requireReadableGroup: true) : null;
+        if (temporary)
+            unidentifiedMates.Add(handle);
+        object? Add() => Call("AddMate5", () => Asm.AddMate5(recipe.Type, recipe.Align, recipe.Flip, recipe.Distance, recipe.Distance,
                                                        recipe.Distance, recipe.GearNumerator, recipe.GearDenominator,
                                                        recipe.Angle, recipe.Angle, recipe.Angle, false, false, 0, out status),
                         [.. args, "<status>"]);
-        Log.Entries[^1]["status"] = status;
-        Clear();
-        var made = MateNames().Where(n => !before.Contains(n)).ToList();
-        if (mate is null || made.Count != 1)
-            throw new MateRefusedException($"AddMate5 would not make {(kind == "gear" ? "a gear" : $"a {kind}")} mate between {a.Text} and {b.Text}.");
-        // Kept under its handle from the moment it exists, so a put-back can delete it even when naming it fails.
-        mates[handle] = made[0];
-        statuses[made[0]] = status;
-        var feature = MateFeature(made[0]);
-        var kept = name.Length > 0 ? Rename(feature, name) : made[0];
-        if (kept != made[0])
+        object? mate = null;
+        Feature? feature = null;
+        try
         {
-            statuses.Remove(made[0]);
+            mate = Add();
+            Log.Entries[^1]["status"] = status;
+            if (beforeDrive is not null)
+                feature = CaptureTemporaryMate(handle, beforeDrive, mate is not null);
+            Clear();
+        }
+        catch (Exception exc) when (beforeDrive is not null && unidentifiedMates.Contains(handle) && !Faults.IsFatal(exc))
+        {
+            // A write can reach SolidWorks before COM reports an error. Take one read-only inventory and preserve
+            // the original failure. An unreadable or ambiguous result keeps the handle marked as unidentified.
+            try
+            {
+                CaptureTemporaryMate(handle, beforeDrive, mate is not null);
+            }
+            catch (Exception readError) when (!Faults.IsFatal(readError))
+            {
+                Log.Entry("recovery", "identify partial drive mate", [handle])["error"] = AssemblyCallLog.Error(readError);
+            }
+            throw;
+        }
+        string madeName;
+        if (before is not null)
+        {
+            var made = MateNames().Where(n => !before.Contains(n)).ToList();
+            if (mate is null || made.Count != 1)
+                throw MakeRefusal();
+            madeName = made[0];
+        }
+        else
+        {
+            if (mate is null || feature is null)
+                throw MakeRefusal();
+            madeName = Call("Name", () => feature.Name);
+        }
+        mates[handle] = madeName;
+        statuses[madeName] = status;
+        feature ??= MateFeature(madeName);
+        var kept = name.Length > 0 ? Rename(feature, name) : madeName;
+        if (kept != madeName)
+        {
+            statuses.Remove(madeName);
             statuses[kept] = status;
             mates[handle] = kept;
         }
@@ -454,11 +494,35 @@ public sealed partial class GearAssembly : IGearAssembly
             dimension = matches.Count == 1 ? Call("Name", () => matches[0].Name) : "";
         }
         return new KeptWithDimension(kept, dimension);
+
+        MateRefusedException MakeRefusal() =>
+            new($"AddMate5 would not make {(kind == "gear" ? "a gear" : $"a {kind}")} mate between {a.Text} and {b.Text}.");
     }
 
     public int? MateStatus(string name) => statuses.TryGetValue(name, out var s) ? s : null;
 
-    public bool KeepsMate(string handle) => mates.ContainsKey(handle);
+    public bool KeepsMate(string handle)
+    {
+        if (unidentifiedMates.Contains(handle))
+            throw Refuse($"SolidWorks may have added a drive mate for {PyText.Repr(handle)}. Its identity could not be established.");
+        return temporaryMates.ContainsKey(handle) || mates.ContainsKey(handle);
+    }
+
+    private Feature? CaptureTemporaryMate(string handle, List<Feature> before, bool reportedCreated)
+    {
+        var current = MateGroup(requireReadableGroup: true);
+        var known = new HashSet<Feature>(before, ReferenceEqualityComparer.Instance);
+        if (!known.IsSubsetOf(current))
+            return null;
+        var added = current.Where(f => !known.Contains(f)).ToList();
+        if (added.Count == 0 && !reportedCreated)
+            unidentifiedMates.Remove(handle);
+        if (added.Count != 1 || Call("GetSpecificFeature2", () => added[0].GetSpecificFeature2()) is not Mate2)
+            return null;
+        temporaryMates.Add(handle, added[0]);
+        unidentifiedMates.Remove(handle);
+        return added[0];
+    }
 
     /// <summary>swcom.gear_mate_sense's reads: IFeature.GetDefinition -> IGearMateFeatureData.Reverse (read only, no
     /// AccessSelections), IFeature.GetSpecificFeature2 -> IMate2.GetMateEntityCount / MateEntity(i) ->
@@ -531,6 +595,23 @@ public sealed partial class GearAssembly : IGearAssembly
     /// gone. SW-Agent's spike09 removed its drive by IModelDocExtension.DeleteSelection2(0) instead; not used here.</summary>
     public void DeleteMate(string handle)
     {
+        if (temporaryMates.TryGetValue(handle, out var feature))
+        {
+            Log.Step = $"delete {handle}";
+            var remaining = new HashSet<Feature>(MateGroup(requireReadableGroup: true), ReferenceEqualityComparer.Instance);
+            if (!remaining.Remove(feature))
+                throw Refuse($"The exact temporary mate {handle} could not be read in the mate group for deletion.");
+            Clear();
+            if (!Call("Select2", () => feature.Select2(false, 0), false, 0) || Selected() != 1)
+                throw Refuse($"SolidWorks would not select the temporary mate {handle} for deletion.");
+            Invoke("EditDelete", () => Doc.EditDelete());
+            Clear();
+            if (!remaining.SetEquals(MateGroup(requireReadableGroup: true)))
+                throw Refuse($"SolidWorks did not verify deletion of only the temporary mate {handle}.");
+            temporaryMates.Remove(handle);
+            mates.Remove(handle);
+            return;
+        }
         var name = KeptMate(handle);
         Log.Step = $"delete {name}";
         DeleteFeature(MateFeature(name), name, "");
@@ -864,14 +945,17 @@ public sealed partial class GearAssembly : IGearAssembly
 
     // -- the mate group (findings.MATE_FIND_ROUTE "mate group") --------------------------------------------------------
 
-    private List<Feature> MateGroup()
+    private List<Feature> MateGroup(bool requireReadableGroup = false)
     {
         var out_ = new List<Feature>();
+        var groups = 0;
         for (var f = Call("FirstFeature", () => Doc.FirstFeature() as Feature); f is not null;)
         {
             var current = f;
-            if (TypeName(current) == "MateGroup")
+            var type = requireReadableGroup ? Call("GetTypeName2", () => current.GetTypeName2()) : TypeName(current);
+            if (type == "MateGroup")
             {
+                groups++;
                 for (var child = Call("GetFirstSubFeature", () => current.GetFirstSubFeature() as Feature); child is not null;)
                 {
                     var c = child;
@@ -881,6 +965,8 @@ public sealed partial class GearAssembly : IGearAssembly
             }
             f = Call("GetNextFeature", () => current.GetNextFeature() as Feature);
         }
+        if (requireReadableGroup && groups != 1)
+            throw Refuse("SolidWorks did not return one readable mate group for the temporary drive.");
         return out_;
     }
 

@@ -86,7 +86,8 @@ public interface IGearAssembly
     void DeleteMate(string handle);
 
     /// <summary>Whether a mate made by this job is kept under <paramref name="handle"/>: true from the moment SolidWorks
-    /// made it, even when naming it afterwards failed, so a put-back can find and delete it.</summary>
+    /// made it and it was identified, even when naming it afterwards failed. Throws when a write may have made the
+    /// mate but its identity could not be established.</summary>
     bool KeepsMate(string handle);
 
     /// <summary>

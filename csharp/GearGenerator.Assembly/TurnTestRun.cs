@@ -45,6 +45,7 @@ public static class TurnTestRun
         public bool Started { get; set; }
         public bool GlobalAdded { get; set; }
         public bool MateAttempted { get; set; }
+        public string? DriveDimension { get; set; }
         public bool BackVerified { get; set; }
     }
 
@@ -125,6 +126,7 @@ public static class TurnTestRun
             return;
         }
 
+        CheckDriveNames(test, sw);
         ExceptionDispatchInfo? interrupted = null;
         try
         {
@@ -151,7 +153,9 @@ public static class TurnTestRun
                     throw new SolidWorksRefusalException($"SolidWorks named the drive mate {PyText.Repr(mate.Kept)} instead of {PyText.Repr(test.MateName)}.");
                 if (mate.Dimension.Length == 0)
                     throw new SolidWorksRefusalException($"The drive mate {mate.Kept} has no dimension with its angle, so it cannot be driven.");
-                sw.LinkDimension($"{mate.Dimension}@{mate.Kept}", Quoted(test.GlobalName));
+                var dimension = $"{mate.Dimension}@{mate.Kept}";
+                state.DriveDimension = dimension;
+                sw.LinkDimension(dimension, Quoted(test.GlobalName));
             }
             cancel.ThrowIfCancellationRequested();
             Rebuild(sw, "with the drive added", "the drive could not be made, or it over-defines the train (something in the train is fixed or fully mated); a train meant to be held is meshed with turnTest: false");
@@ -206,7 +210,7 @@ public static class TurnTestRun
                 Rebuild(sw, "with the drive set back", "the train would not turn back");
             });
         }
-        Try(state, "delete the drive's equations", () => DeleteEquations(sw, test.GlobalName));
+        Try(state, "delete the drive's equations", () => DeleteEquations(sw, test.GlobalName, state.DriveDimension));
         if (state.MateAttempted)
         {
             Try(state, $"delete the drive mate {test.MateName}", () =>
@@ -250,10 +254,10 @@ public static class TurnTestRun
         bool globalLeft = false, equationLeft = false, mateLeft = false;
         var equationsRead = Try(state, "read the Equation Manager after the turn test", () =>
         {
-            foreach (var row in sw.Equations().Where(row => row.Text.Contains(Quoted(test.GlobalName), StringComparison.Ordinal)))
+            foreach (var row in sw.Equations().Where(row => UsesDriveName(row.Text, test)))
             {
                 state.Left.Add($"the equation {row.Text}");
-                if (PyText.SplitEquation(row.Text) is { } split && split.Name == test.GlobalName)
+                if (PyText.SplitEquation(row.Text) is { } split && SameName(split.Name, test.GlobalName))
                     globalLeft = true;
                 else
                     equationLeft = true;
@@ -262,7 +266,7 @@ public static class TurnTestRun
         known &= equationsRead;
         var matesRead = Try(state, "read the mates after the turn test", () =>
         {
-            if (sw.MateStates().Any(m => m.Name == test.MateName) || sw.KeepsMate(DriveHandle))
+            if (sw.MateStates().Any(m => SameName(m.Name, test.MateName)) || sw.KeepsMate(DriveHandle))
             {
                 state.Left.Add($"the drive mate {test.MateName}");
                 mateLeft = true;
@@ -394,13 +398,45 @@ public static class TurnTestRun
             throw new SolidWorksRefusalException($"SolidWorks says the assembly did not rebuild {when}: {why}.");
     }
 
+    private static void CheckDriveNames(TurnTestSpec test, IGearAssembly sw)
+    {
+        if (sw.KeepsMate(DriveHandle) || sw.MateStates().Any(m => SameName(m.Name, test.MateName)))
+            throw new SolidWorksRefusalException($"The turn test's drive mate name {PyText.Repr(test.MateName)} is already in use.");
+        foreach (var row in sw.Equations())
+        {
+            if (UsesDriveName(row.Text, test))
+                throw new SolidWorksRefusalException($"The turn test's drive names are already in use in the equation {row.Text}.");
+        }
+    }
+
+    private static bool UsesDriveName(string equation, TurnTestSpec test)
+    {
+        var fields = equation.Split('"');
+        for (var i = 1; i + 1 < fields.Length; i += 2)
+        {
+            var name = fields[i];
+            if (SameName(name, test.GlobalName) || SameName(name, test.MateName))
+                return true;
+            // A qualified dimension is named dimension@feature, optionally followed by @document.
+            var separator = name.IndexOf('@');
+            if (separator >= 0)
+            {
+                var featureAndDocument = name[(separator + 1)..];
+                if (SameName(featureAndDocument, test.MateName) ||
+                    featureAndDocument.StartsWith(test.MateName + "@", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+        return false;
+    }
+
     /// <summary>The global's equation replaced (<c>findings.EQUATION_SET_ROUTE</c>), found by its name.</summary>
     private static void SetGlobal(IGearAssembly sw, string name, double value)
     {
         var rows = sw.Equations();
         for (var i = 0; i < rows.Count; i++)
         {
-            if (PyText.SplitEquation(rows[i].Text) is { } split && split.Name == name)
+            if (PyText.SplitEquation(rows[i].Text) is { } split && SameName(split.Name, name))
             {
                 sw.SetEquation(i, PyText.EquationText(name, PyText.Literal(value)));
                 return;
@@ -409,17 +445,20 @@ public static class TurnTestRun
         throw new SolidWorksRefusalException($"The global {PyText.Repr(name)} is not in the assembly's Equation Manager any more, so the drive cannot be set.");
     }
 
-    /// <summary><c>_drop_drive</c>: every equation naming the global, from the last up (<c>IEquationMgr.Delete</c>).</summary>
-    private static void DeleteEquations(IGearAssembly sw, string name)
+    /// <summary>Remove the two rows the drive can add, link first. Match the left sides even if Add2 wrote a row
+    /// and its read back threw. Equations that only refer to the drive are not ours to delete.</summary>
+    private static void DeleteEquations(IGearAssembly sw, string name, string? dimension)
     {
-        var quoted = Quoted(name);
         var rows = sw.Equations();
         for (var i = rows.Count - 1; i >= 0; i--)
         {
-            if (rows[i].Text.Contains(quoted, StringComparison.Ordinal))
+            if (PyText.SplitEquation(rows[i].Text) is { } split &&
+                (SameName(split.Name, name) || SameName(split.Name, dimension)))
                 sw.DeleteEquation(i);
         }
     }
+
+    private static bool SameName(string a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>One put-back or read-back step, alone: true when it ran; false, with the trouble and its trace
     /// written, when anything that is not fatal stopped it (a refusal, a fault, even a cancellation).</summary>

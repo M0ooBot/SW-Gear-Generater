@@ -42,6 +42,144 @@ public sealed class CancelTests
         Assert.False(fake.ScopeLeftChangesWhileUnwinding);
     }
 
+    [Theory]
+    [InlineData("\"turn test drive\"= 90")]
+    [InlineData("\"Other\"= \"TURN TEST DRIVE\" + 10")]
+    [InlineData("\"D2@turn test drive p\"= 30")]
+    [InlineData("\"Other\"= \"D1@TURN TEST DRIVE P@Assem1.SLDASM\"")]
+    public void ExistingDriveEquationReferencesRefuseBeforeTheDriveChangesAnything(string equation)
+    {
+        var job = Fixtures.Job(Mesh);
+        var fake = Fixtures.AssemblyFor(job);
+        fake.EquationTexts.Add(equation);
+        var result = new AssemblyResult("assembly.edit", "run");
+
+        TurnTestRun.Run(job.TurnTest!, fake, result, fake.Token);
+
+        Assert.Contains("already in use in the equation", result.FailureMessage, StringComparison.Ordinal);
+        Assert.Equal(equation, Assert.Single(fake.EquationTexts));
+        Assert.Empty(fake.Mates);
+        Assert.Empty(result.TurnTest!["putBack"]!.AsArray());
+        Assert.DoesNotContain(fake.Calls, call => call.StartsWith("Add", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("original", "turn test drive p")]
+    [InlineData(TurnTestRun.DriveHandle, "Another mate")]
+    public void AnExistingDriveMateNameOrHandleRefusesWithoutChangingIt(string handle, string name)
+    {
+        var job = Fixtures.Job(Mesh);
+        var fake = Fixtures.AssemblyFor(job);
+        var test = job.TurnTest!;
+        fake.AddMate(handle, "angle", test.DrivePlane, test.Against, test.StartDeg, name, 1, 1, false);
+        fake.Calls.Clear();
+        var result = new AssemblyResult("assembly.edit", "run");
+
+        TurnTestRun.Run(test, fake, result, fake.Token);
+
+        Assert.Contains("drive mate name", result.FailureMessage, StringComparison.Ordinal);
+        Assert.Equal(name, Assert.Single(fake.Mates).Name);
+        Assert.Empty(fake.EquationTexts);
+        Assert.Empty(result.TurnTest!["putBack"]!.AsArray());
+        Assert.DoesNotContain(fake.Calls, call => call.StartsWith("Add", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Add2ThatWritesBeforeRefusingHasOnlyItsOwnRowsRemoved(bool link)
+    {
+        var job = Fixtures.Job(Mesh);
+        var fake = Fixtures.AssemblyFor(job);
+        var unrelated = new[] { "\"Turn Test Drive Backup\"= 42", "\"D2@Turn Test Drive P Backup\"= 30" };
+        fake.EquationTexts.AddRange(unrelated);
+        const string global = "Add2 \"Turn Test Drive\"= 90";
+        var failed = link ? Link : global;
+        fake.Fault = call =>
+        {
+            if (call != failed)
+                return null;
+            fake.EquationTexts.Add(call["Add2 ".Length..]);
+            return new SolidWorksRefusalException("Add2 read-back failed.");
+        };
+        var result = new AssemblyResult("assembly.edit", "run");
+
+        TurnTestRun.Run(job.TurnTest!, fake, result, fake.Token);
+
+        Assert.Contains("Add2 read-back failed", result.FailureMessage, StringComparison.Ordinal);
+        Assert.Equal(unrelated, fake.EquationTexts);
+        Assert.Empty(fake.Mates);
+        Assert.Empty(result.TurnTest!["left"]!.AsArray());
+    }
+
+    [Fact]
+    public void ADriveMateGivenADifferentNameIsRemovedWithoutDeletingItsNamesakesEquation()
+    {
+        var job = Fixtures.Job(Mesh);
+        var fake = Fixtures.AssemblyFor(job);
+        fake.KeptMateName = _ => "Angle1";
+        const string unrelated = "\"D2@Angle1\"= 30";
+        fake.EquationTexts.Add(unrelated);
+        var result = new AssemblyResult("assembly.edit", "run");
+
+        TurnTestRun.Run(job.TurnTest!, fake, result, fake.Token);
+
+        Assert.Contains("SolidWorks named the drive mate", result.FailureMessage, StringComparison.Ordinal);
+        Assert.Equal(unrelated, Assert.Single(fake.EquationTexts));
+        Assert.Empty(fake.Mates);
+        Assert.Empty(result.TurnTest!["left"]!.AsArray());
+        Assert.DoesNotContain(Link, fake.Calls);
+    }
+
+    [Theory]
+    [InlineData("AddMate5")]
+    [InlineData("ClearSelection2")]
+    [InlineData("Name read-back")]
+    public void ADriveMateIsRemovedEvenWhenTheWorkerCannotFinishAddingIt(string failedCall)
+    {
+        var job = Fixtures.Job(Mesh);
+        var fake = Fixtures.AssemblyFor(job);
+        fake.Lock("gear1", "gear2");
+        var original = Assert.Single(fake.Mates);
+        fake.AfterAddingMate = made =>
+        {
+            made.Name = failedCall == "Name read-back" ? job.TurnTest!.MateName : "Angle1";
+            throw new SolidWorksRefusalException($"{failedCall} failed after the mate was written.");
+        };
+        var result = new AssemblyResult("assembly.edit", "run");
+
+        TurnTestRun.Run(job.TurnTest!, fake, result, fake.Token);
+
+        Assert.Contains($"{failedCall} failed after the mate was written", result.FailureMessage, StringComparison.Ordinal);
+        Assert.Same(original, Assert.Single(fake.Mates));
+        Assert.Empty(fake.EquationTexts);
+        Assert.Empty(result.TurnTest!["left"]!.AsArray());
+        Assert.Contains("delete mate turn-test-drive", fake.Calls);
+    }
+
+    [Fact]
+    public void AnUnidentifiedDriveMateIsReportedWithoutAttemptingToDeleteIt()
+    {
+        var job = Fixtures.Job(Mesh);
+        var fake = Fixtures.AssemblyFor(job);
+        fake.AfterAddingMate = made =>
+        {
+            made.Name = "Angle1";
+            fake.DriveMateUnidentified = true;
+            throw new SolidWorksRefusalException("AddMate5 failed after the mate was written.");
+        };
+        var result = new AssemblyResult("assembly.edit", "run");
+
+        TurnTestRun.Run(job.TurnTest!, fake, result, fake.Token);
+
+        Assert.Empty(fake.EquationTexts);
+        Assert.Equal("Angle1", Assert.Single(fake.Mates).Name);
+        Assert.DoesNotContain("delete mate turn-test-drive", fake.Calls);
+        var failures = result.TurnTest!["failures"]!.AsArray().Select(node => node!.GetValue<string>());
+        Assert.Contains(failures, text => text.Contains("identity could not be established", StringComparison.Ordinal));
+        Assert.Contains(failures, text => text.Contains("SW-Agent found the assembly changed", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void ACancelRightAfterTheDriveIsAddedTakesItAwayAndRethrowsTheCancellation()
     {
