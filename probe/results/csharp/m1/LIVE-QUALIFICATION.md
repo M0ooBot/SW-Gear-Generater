@@ -53,7 +53,13 @@ Three additional fixtures passed all 27 geometry, edit, and evidence checks on S
 | Printed D-flat spur | 9885.437931 → 26887.389602 | 2155 / 2153 / 2148 | Closed | Closed |
 | Involute spur | 9717.124999 → 26643.138526 | 2111 / 2109 / 2104 | Closed | Retained |
 
-All three edited parts contained one solid and three fully defined sketches. The involute spur's cleanup stopped in preflight when SW-Agent could not prove that the edited solid occupied its original native region. The geometry comparison with Python passed independently. The cleanup test for that part remains open. [SW-Agent cleanup build](https://github.com/M0ooBot/SW-Agent/commit/77dc58d) · [Cleanup issue](https://github.com/M0ooBot/SW-Agent/issues/21)
+All three edited parts contained one solid and three fully defined sketches. The involute spur's cleanup stopped in preflight when SW-Agent could not prove that the edited solid occupied its original native region. The geometry comparison with Python passed independently. The creating worker retained that particular artifact. [SW-Agent cleanup build](https://github.com/M0ooBot/SW-Agent/commit/77dc58d) · [Cleanup issue](https://github.com/M0ooBot/SW-Agent/issues/21)
+
+### Involute spur retests
+
+On 2024 SP5 the reviewed cleanup host at `77dc58d` built and read both tooth counts, passed all 27 comparisons and closed both parts. On 2026 SP0 the original 40-tooth refusal reproduced on two fresh captures of the same untouched solid. Each had 323 faces, 962 edges and 640 vertices. SolidWorks returned no coincidence transform in either direction. The two directed cuts both returned empty and each intersection returned one solid with matching topology.
+
+A fresh 2026 run using the [owned-part cleanup change](https://github.com/M0ooBot/SW-Agent/commit/068ed72) built and read the 25-tooth gear, independently rebuilt and edited the second gear to 40 teeth, and closed both through SW-Agent. It passed all 27 comparisons and both strict call logs had zero unexplained differences. This run used the [gear worker at d3f67c2](https://github.com/M0ooBot/SW-Gear-Generater/commit/d3f67c2).
 
 ## Offline replay
 
