@@ -138,7 +138,12 @@ def test_assembly_path_rotated_before_pending_job_lands(tmp_path, replacement):
         retained = native.with_name("retained.SLDASM")
         native.rename(retained)
         if replacement == "symlink":
-            native.symlink_to(retained)
+            try:
+                native.symlink_to(retained)
+            except OSError as exc:
+                if os.name == "nt" and getattr(exc, "winerror", None) == 1314:
+                    pytest.skip("Windows lacks permission to create the test symlink (WinError 1314).")
+                raise
         else:
             native.write_bytes(b"a different assembly")
 
