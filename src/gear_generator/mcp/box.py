@@ -33,8 +33,9 @@ import json
 import math
 import ntpath
 import os
+import tempfile
 from dataclasses import replace
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from .. import __version__
 from ..spec import PROCESS_PRINTED
@@ -369,12 +370,27 @@ def read_sidecar(path: str) -> Optional[Tuple[GearboxSpec, str]]:
     return parse_sidecar(text)
 
 
-def write_sidecar(spec: GearboxSpec, assembly_path: str, path: Optional[str] = None) -> bool:
+def write_sidecar(spec: GearboxSpec, assembly_path: str, path: Optional[str] = None, *,
+                  create_only: bool = False, before_publish: Optional[Callable[[], None]] = None) -> bool:
     """Write the record beside the assembly, atomically; False when it was already so. A file there that is not a box
     record this server reads (a newer one, a broken one, anything else) raises and is left byte-identical: the server
-    writes over its own record only."""
+    writes over its own record only. With create_only, any existing target is preserved and the publication fails.
+    before_publish runs after the complete temporary record is ready, directly before publishing the new path."""
     target = path or sidecar_path(assembly_path)
     text = sidecar_text(spec, assembly_path)
+    if create_only:
+        # The completed temporary record is published without replacing a file created during approval.
+        handle = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n",
+                                             dir=os.path.dirname(target) or ".", delete=False)
+        try:
+            with handle:
+                handle.write(text)
+            if before_publish is not None:
+                before_publish()
+            os.link(handle.name, target)
+        finally:
+            os.unlink(handle.name)
+        return True
     if os.path.exists(target):
         with open(target, "r", encoding="utf-8", errors="replace") as handle:
             held = handle.read()

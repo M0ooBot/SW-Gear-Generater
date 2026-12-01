@@ -4,7 +4,7 @@ namespace GearGenerator.Assembly;
 
 /// <summary>A component an earlier change made, as that change's result named it: its <c>Name2</c> and the file it
 /// took. The C# finds it again by <c>findings.COMPONENT_FIND_ROUTE</c> and refuses when its file differs.</summary>
-public sealed record ComponentBinding(string Name, string Path);
+public sealed record ComponentBinding(string Name, string Path, string? Identity = null);
 
 /// <summary>One gear mate's sense record (PLAN-MCP §2.3 <c>senses</c>; <c>_settle_sense</c>'s inputs): whether the mesh
 /// turns its gears the same way about their own axes (<c>k &gt; 0</c>), each gear's own +Z and origin as placed (gear a

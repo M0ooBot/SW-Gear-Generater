@@ -301,6 +301,8 @@ public sealed partial class GearAssembly : IGearAssembly
         var took = ComponentPath(found);
         if (!SamePath(took, component.Path))
             throw Refuse($"{component.Name} in {Title()} is from {(took.Length > 0 ? took : "a file whose path could not be read")}, not from {component.Path}.");
+        if (component.Identity is not null && !MatchesOccurrenceIdentity(found, component.Identity, null, exact: true))
+            throw Refuse($"{component.Name} does not identify the recorded assembly occurrence.");
         Keep(handle, found, component.Name);
     }
 

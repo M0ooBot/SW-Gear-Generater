@@ -1,7 +1,7 @@
 """Submit a face-based gear attachment through the development live assembly edit."""
 
 from dataclasses import replace
-from typing import Mapping
+from typing import Mapping, Optional
 
 from ..gears import base
 from ..store import same_path
@@ -9,7 +9,7 @@ from ..workbook import layout
 from . import locators
 from .assembly_plan import frame_data
 from .assembly_service import (
-    ENTRY_EDIT, LIBRARY, AssemblyRecord, AssemblyRequest, AssemblyServiceError,
+    ENTRY_EDIT, ENTRY_READ, LIBRARY, AssemblyLanding, AssemblyRecord, AssemblyRequest, AssemblyServiceError,
     check_record, described_document, edit_route,
 )
 from .attach import AttachPlan
@@ -19,7 +19,8 @@ from .serialise import op_to_data
 
 
 def attach_request(plan: AttachPlan, part_path: str, record: AssemblyRecord, described,
-                   read: LocatorRead, request_key: str, *, extension: str) -> AssemblyRequest:
+                   read: LocatorRead, request_key: str, *, extension: str,
+                   phase_handle: str = "", observed: Optional[AssemblyLanding] = None) -> AssemblyRequest:
     """Build the write from a fresh locator read, leaving every existing occurrence protected."""
     check_record(record)
     check_request_key(request_key)
@@ -57,6 +58,18 @@ def attach_request(plan: AttachPlan, part_path: str, record: AssemblyRecord, des
         "components": {}, "senses": {}, "frames": {plan.handle: frame_data(plan.frame)},
         "locators": [locators.job_locator(locator) for locator in plan.locators],
     }
+    if phase_handle:
+        partner = record.component(phase_handle)
+        if (partner is None or not partner.identity or partner.unresolved or observed is None or not observed.ok
+                or observed.kind != ENTRY_READ or observed.record is None or observed.result is None
+                or observed.record.document.document_ref != document.document_ref
+                or observed.record.component(phase_handle) != partner
+                or observed.result.read.get("configuration") != read.configuration
+                or phase_handle not in observed.frames):
+            raise AssemblyServiceError("The phase partner must have a fresh frame and an exact occurrence identity "
+                                       "in the attachment configuration.")
+        job["components"][phase_handle] = {"name": partner.name, "path": partner.path, "identity": partner.identity}
+        job["frames"][phase_handle] = frame_data(observed.frames[phase_handle])
     current_record = replace(record, document=replace(record.document, title=document.title, path=document.path))
     request = AssemblyRequest(ENTRY_EDIT, request_key, job, route, document, ((plan.handle, route.targets[1]),),
                               {plan.handle: plan.gear}, plan.params, current_record, notes=plan.unproven)

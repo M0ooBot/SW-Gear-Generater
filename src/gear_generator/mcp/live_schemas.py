@@ -69,7 +69,7 @@ TOOLS: List[Dict[str, Any]] = [
             "is refused before anything is sent: nothing is ever saved over a file. Each gear's document is first "
             "described again by its documentRef; one SW-Agent no longer finds is marked gone, and the gear must be "
             "made again. While the user has not answered, the call answers pending with the job id: poll it with "
-            "gear_job. Assemblies and the layout part are not offered yet. " + _GRANT),
+            "gear_job. " + _GRANT),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -142,3 +142,26 @@ TOOLS: List[Dict[str, Any]] = [
 
 TOOL_NAMES = tuple(t["name"] for t in TOOLS)
 BY_NAME: Dict[str, Dict[str, Any]] = {t["name"]: t for t in TOOLS}
+
+
+def save_definition(*, assembly: bool, frame: bool) -> dict:
+    """Advertise only the qualified first-save selectors."""
+    base = BY_NAME["gear_save"]
+    if not (assembly or frame):
+        return base
+    schema = base["inputSchema"]
+    description = base["description"]
+    properties = dict(schema["properties"])
+    selectors = [{"required": ["gears"]}]
+    if frame:
+        properties["frame"] = {"type": "boolean", "enum": [True]}
+        selectors.append({"required": ["frame"]})
+        description += " Include frame: true to first-save this session's layout part, alone or with gears."
+    if assembly:
+        properties["assembly"] = {"type": "boolean", "enum": [True]}
+        selectors.append({"required": ["assembly"]})
+        description += (" Use assembly: true by itself to first-save this session's newly created untitled assembly. "
+                        "The file uses the box name as its stem (Assembly when blank). A verified assembly save "
+                        "creates a gear-box sidecar beside it.")
+    return {**base, "description": description, "title": "First-save owned documents",
+            "inputSchema": {**schema, "required": [], "properties": properties, "anyOf": selectors}}

@@ -145,8 +145,8 @@ TOOLS: List[Dict[str, Any]] = [
             "Insert one saved gear into the session's open assembly. Use a cylinder face locator for axis and a "
             "planar face locator for face, both from gear_selection. The faces are reread before the edit. The gear "
             "is seated at offsetMm along the outward normal, with initial turnDeg if supplied, and left free to turn. "
-            "All existing components are protected. Circular-edge attachment, phaseTo, meshWith, and turnTest are "
-            "unavailable. " + _GRANT),
+            "With separate phaseTo evidence, set the initial turn from a placed gear instead of turnDeg. "
+            "All existing components are protected. Circular-edge attachment, meshWith, and turnTest are unavailable. " + _GRANT),
         "inputSchema": {
             "type": "object",
             "properties": {

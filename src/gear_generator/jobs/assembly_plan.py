@@ -1037,6 +1037,35 @@ def _placed(box: AssemblyBox, row: Gear, made_for: Optional[Tuple[int, float]]) 
         raise PlanRefused(f"{row.id} could not be placed: {exc}") from None
 
 
+def attachment_phase(box: AssemblyBox, gear: str, seat: Frame, partner: str, partner_frame: Frame) -> float:
+    """Initial turn in radians for a face attachment, from its fresh seat and the observed partner frame."""
+    other = _placement(box, partner)
+    problem, turn = _frame_turn(other, partner_frame)
+    if problem:
+        raise PlanRefused(problem)
+    row, partner_row = _gear_row(box, gear), _gear_row(box, partner)
+    if partner_row.kind_word() == "bevel":
+        raise PlanRefused("phaseTo for a face attachment requires a parallel-axis gear pair.")
+    me = _placed_at_front(box, row, seat)
+    them = _placed_at_front(box, partner_row, partner_frame)
+    _mesh_kind(them, me)
+    if not geometry.parallel(them, me):
+        raise PlanRefused("phaseTo for a face attachment requires parallel axes.")
+    report = checks.Report()
+    checks._check_mesh(report, box.spec, Mesh(partner, gear), them, me, f"phaseTo {partner}")
+    errors = [diagnostic.message for diagnostic in report.diagnostics if diagnostic.is_error]
+    if errors:
+        raise PlanRefused(" ".join(errors), errors)
+    return geometry.place_against(them, other.theta + turn, me)
+
+
+def _placed_at_front(box: AssemblyBox, row: Gear, frame: Frame) -> Placed:
+    """Workbook geometry uses the face midpoint, whereas a SolidWorks frame is at the front face."""
+    axis = _axis_of(frame)
+    point = tuple(at + direction * float(row.face_width) / 2 for at, direction in zip(frame.at, axis))
+    return geometry._place(box.spec, replace(row, at="0"), box.spec.shaft(row.shaft), point=point, axis=axis)
+
+
 def _phase(box: AssemblyBox, me: Placed, partner: str) -> float:
     """The turn that puts ``me``'s teeth in ``partner``'s spaces (``geometry.phases``' step for one mesh)."""
     other = _placement(box, partner)

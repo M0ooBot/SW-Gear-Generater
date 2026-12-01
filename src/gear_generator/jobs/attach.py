@@ -180,7 +180,18 @@ def plan_attach(gear: str, handle: str, axis: Locator, face: Locator, offset_mm:
                       locators=(axis, face), params=params)
 
 
-def check_attached(plan: AttachPlan, read: Frame, *, turn_deg: Optional[float] = None) -> List[str]:
+def turn_read_deg(plan: AttachPlan, read: Frame, turn_deg: float) -> float:
+    """Read the gear's actual turn about its planned axis, in degrees modulo a whole turn."""
+    r = read.rotation
+    planned = plan.frame.rotation
+    read_x = (r[0], r[3], r[6])
+    cos = _dot((planned[0], planned[3], planned[6]), read_x)
+    sin = _dot((planned[1], planned[4], planned[7]), read_x)
+    return math.remainder(turn_deg + math.degrees(math.atan2(sin, cos)), 360.0)
+
+
+def check_attached(plan: AttachPlan, read: Frame, *, turn_deg: Optional[float] = None,
+                   turn_from: str = "turnDeg") -> List[str]:
     """Every way the frame SolidWorks read back for the attached gear is not where ``plan`` puts it, as sentences;
     empty when its own +Z is the planned axis (to :data:`DIRECTION_TOLERANCE`) and its origin the planned origin (to
     :data:`LENGTH_TOLERANCE_MM`). An explicit ``turn_deg`` also holds the read-back to the requested initial turn."""
@@ -198,13 +209,8 @@ def check_attached(plan: AttachPlan, read: Frame, *, turn_deg: Optional[float] =
         out.append(f"{plan.gear}'s origin is at {_mm(read.at)} mm, {gap:.6f} mm from {_mm(plan.origin)} mm where the "
                    "mates should hold it.")
     if turn_deg is not None and not out:
-        planned = plan.frame.rotation
-        planned_x = (planned[0], planned[3], planned[6])
-        planned_y = (planned[1], planned[4], planned[7])
-        read_x = (r[0], r[3], r[6])
-        delta = math.atan2(_dot(planned_y, read_x), _dot(planned_x, read_x))
-        if abs(delta) > DIRECTION_TOLERANCE:
-            actual = math.remainder(turn_deg + math.degrees(delta), 360.0)
-            requested = math.remainder(turn_deg, 360.0)
-            out.append(f"{plan.gear}'s initial turn reads {actual:.6f}°, expected {requested:.6f}° from turnDeg.")
+        actual = turn_read_deg(plan, read, turn_deg)
+        requested = math.remainder(turn_deg, 360.0)
+        if abs(math.radians(math.remainder(actual - requested, 360.0))) > DIRECTION_TOLERANCE:
+            out.append(f"{plan.gear}'s initial turn reads {actual:.6f}°, expected {requested:.6f}° from {turn_from}.")
     return out

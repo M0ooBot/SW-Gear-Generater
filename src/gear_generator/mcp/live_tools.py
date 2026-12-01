@@ -42,6 +42,7 @@ from __future__ import annotations
 import json
 import ntpath
 import os
+import re
 import weakref
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
@@ -52,6 +53,7 @@ from ..jobs.model import JobError
 from ..jobs.result import LAYER_CLEAN, LAYER_JOB, ResultError, read_problems
 from ..jobs.transport import AcknowledgementLost, DuplicateSubmission, StillPending, TruncatedResult, new_request_key
 from ..spec import InputError, sanitize_stem
+from ..store import same_path
 from . import live_config, live_schemas, live_state, paths, schemas, tools
 from .live_config import Capabilities
 from .live_state import LiveGear, LiveJob, LiveState
@@ -137,9 +139,12 @@ class Live:
         # The assembly tools this record qualifies a step of (live_config.Capabilities.assembly_tools), listed after
         # the part tools; fixed for the process, as an extension's tools are (SPEC/09 X5.2).
         self.assembly_offered: Tuple[str, ...] = capabilities.assembly_tools()
+        self.save_definition = live_schemas.save_definition(assembly=bool(capabilities.assembly_save()),
+                                                          frame=bool(capabilities.step(live_config.STEP_LAYOUT)))
+        self.tools = [self.save_definition if tool["name"] == "gear_save" else tool for tool in live_schemas.TOOLS]
         if self.assembly_offered:
             from . import live_assembly_schemas
-            self.tools = list(live_schemas.TOOLS) + [live_assembly_schemas.BY_NAME[n] for n in self.assembly_offered]
+            self.tools += [live_assembly_schemas.BY_NAME[n] for n in self.assembly_offered]
 
     def state_for(self, session: tools.Session) -> LiveState:
         """The live state of one agent session, kept while the session object lives (the server drops the least
@@ -196,6 +201,8 @@ class Live:
         else:
             from . import live_assembly, live_assembly_schemas
             definition, handler = live_assembly_schemas.BY_NAME[name], live_assembly.HANDLERS[name]
+        if name == "gear_save":
+            definition = self.save_definition
         problems = schemas.check(definition["inputSchema"], arguments)
         if problems:
             return tools.failed(tools.INVALID, problems[0], f"{name} was not run: {problems[0]}", problems=problems)
@@ -641,9 +648,22 @@ def land_make(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
 
 def gear_save(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict[str, Any]:
     state = live.state_for(session)
-    ids = list(dict.fromkeys(args["gears"]))
-    if len(ids) != len(args["gears"]):
+    if args.get("assembly"):
+        from .live_assembly import save_assembly
+        return save_assembly(live, session, args)
+    gears = args.get("gears", [])
+    ids = list(dict.fromkeys(gears))
+    if len(ids) != len(gears):
         return tools.failed(tools.INVALID, "gears names a gear twice.")
+    if args.get("frame"):
+        layout = state.gears.get(live_state.LAYOUT_ID)
+        if live_state.LAYOUT_ID in ids:
+            return tools.failed(tools.INVALID, "The layout was named in gears and frame. Choose one selector.")
+        if not layout or layout.gear_class.get("form") != "layout" or not layout.artifact_ref or not state.assembly:
+            return tools.failed(tools.INVALID, "This session has no owned layout part. Start with gear_assembly new.")
+        if session.box is not state.assembly.box.spec:
+            return tools.failed(tools.INVALID, "The active gear_box design has changed since the layout was built.")
+        ids.insert(0, live_state.LAYOUT_ID)
     rows = []
     for gear_id in ids:
         row = state.gears.get(gear_id)
@@ -660,26 +680,24 @@ def gear_save(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict[
             return tools.failed(tools.INVALID, f"Gear {gear_id} has no documentRef or change id from SW-Agent, so its "
                                                "document cannot be named to the save. Nothing was sent.")
         rows.append(row)
-    folder_text = args.get("folder") or state.folder
-    if not folder_text:
-        return tools.failed(tools.INVALID, "gear_save needs folder the first time: an existing Windows folder, C:\\…")
     try:
-        folder = paths.windows_path(folder_text, "folder").rstrip("\\")
+        folder = save_folder(session, args.get("folder") or state.folder)
     except paths.PathRefused as exc:
         return tools.failed(tools.INVALID, str(exc))
-    if len(folder) == 2:
-        folder += "\\"
-    if not os.path.isdir(session.local(folder)):
-        return tools.failed(tools.INVALID, f"The folder {folder} does not exist; gear_save saves into an existing "
-                                           "folder and makes none. Nothing was sent.")
+    refs = [row.document_ref for row in rows]
+    if len(set(refs)) != len(refs):
+        return tools.failed(tools.INVALID, "The save set names one document more than once.")
     names = [sanitize_stem(row.stem) + PART_SUFFIX for row in rows]
     lowered = [n.lower() for n in names]
     clash = sorted({n for n in names if lowered.count(n.lower()) > 1})
     if clash:
         return tools.failed(tools.INVALID, f"Two gears would be saved as {clash[0]}; give one a partName. Nothing was "
                                            "sent.")
-    destinations = [ntpath.join(folder, n) for n in names]
-    taken = [d for d in destinations if os.path.exists(session.local(d))]
+    try:
+        destinations = [paths.windows_path(ntpath.join(folder, n), "part destination") for n in names]
+        taken = save_collisions(session, folder, destinations)
+    except (OSError, paths.PathRefused) as exc:
+        return tools.failed(tools.INVALID, str(exc))
     if taken:
         return tools.failed(tools.INVALID, f"{taken[0]} exists already, and gear_save never saves over a file: give "
                                            "the gear another partName (make it again), or another folder. Nothing "
@@ -691,15 +709,9 @@ def gear_save(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict[
         if refusal is not None:
             return refusal
     key = new_request_key()
-    code = "\n".join(f"Kit.Docs.FirstSaveOwned({json.dumps(row.document_ref)}, "
-                     f"SwPath.FromString({json.dumps(dest)}));" for row, dest in zip(rows, destinations))
-    data = {"code": code, "purpose": f"Gear Generator gear_save: give gear{'s' if len(rows) != 1 else ''} "
-                                     f"{', '.join(ids)} {'their' if len(rows) != 1 else 'its'} first file"
-                                     f"{'s' if len(rows) != 1 else ''} in {folder}.",
-            "effects": "writes-new-files", "targets": [row.document_ref for row in rows], "outputFolder": folder,
-            "params": {"fileNames": names, "overwrite": False}, "writeContract": "agent-v1",
-            "recoveryPolicy": "agent-managed"}
-    job = live._new_job(state, live_state.SAVE, tuple(ids), key, destinations=destinations, folder=folder)
+    data = save_set_data(folder, refs, destinations,
+                         f"Gear Generator gear_save: first native save of {', '.join(ids)} in {folder}.")
+    job = live._new_job(state, live_state.SAVE, tuple(ids), key, destinations=destinations, folder=folder, refs=data["targets"])
     for row in rows:
         row.state, row.file_name = live_state.SAVING, ntpath.basename(destinations[rows.index(row)])
     try:
@@ -715,6 +727,99 @@ def gear_save(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict[
     if result is None:
         return live.unsettled(job)
     return live.land(state, job, result)
+
+
+def save_folder(session: tools.Session, folder_text: str) -> str:
+    if not folder_text:
+        raise paths.PathRefused(r"gear_save needs folder the first time: an existing Windows folder, C:\…")
+    folder = paths.windows_path(folder_text, "folder").rstrip("\\")
+    if len(folder) == 2:
+        folder += "\\"
+    if not os.path.isdir(session.local(folder)):
+        raise paths.PathRefused(f"The folder {folder} does not exist; gear_save saves into an existing folder "
+                                "and makes none. Nothing was sent.")
+    return folder
+
+
+def save_collisions(session: tools.Session, folder: str, destinations: List[str]) -> List[str]:
+    """Check case-insensitively even on a case-sensitive mount, including dangling links."""
+    names = {name.casefold() for name in os.listdir(session.local(folder))}
+    return [d for d in destinations if ntpath.basename(d).casefold() in names or os.path.lexists(session.local(d))]
+
+
+def save_set_data(folder: str, refs: List[str], destinations: List[str], purpose: str) -> Dict[str, Any]:
+    code = "\n".join(f"Kit.Docs.FirstSaveOwned({json.dumps(ref)}, SwPath.FromString({json.dumps(dest)}));"
+                     for ref, dest in zip(refs, destinations))
+    return {"code": code, "purpose": purpose, "effects": "writes-new-files", "targets": refs,
+            "outputFolder": folder, "params": {"fileNames": [ntpath.basename(d) for d in destinations],
+                                              "overwrite": False},
+            "writeContract": "agent-v1", "recoveryPolicy": "agent-managed"}
+
+
+def save_receipt_rows(outcome: Mapping[str, Any], refs: List[str], destinations: List[str]
+                      ) -> Tuple[List[Mapping[str, Any]], bool]:
+    """Bind every row to its intended source and destination without trusting order or dropping duplicate evidence."""
+    files = outcome.get("files")
+    if not isinstance(files, list):
+        return [{} for _ in refs], False
+    rows = []
+    for ref, destination in zip(refs, destinations):
+        matches = [f for f in files if isinstance(f, Mapping)
+                   and (f.get("previousDocumentRef") == ref or
+                        isinstance(f.get("destination"), str) and same_path(f["destination"], destination))]
+        if len(matches) == 1:
+            row = matches[0]
+            if isinstance(row.get("destination"), str) and same_path(row["destination"], destination) \
+                    and row.get("previousDocumentRef") == ref:
+                rows.append(row)
+                continue
+        rows.append({})
+    return rows, len(files) == len(refs) and all(rows)
+
+
+def definitely_not_saved(row: Mapping[str, Any]) -> bool:
+    return row.get("status") == "not-saved" and row.get("verified") is not True and not any(
+        key in row for key in ("document", "nativeFile", "nativeSha256", "savedVerificationCopy"))
+
+
+def native_save_row(row: Mapping[str, Any], ref: str, destination: str, kind: int,
+                    *, configuration: Optional[str] = None) -> bool:
+    """The final native save receipt, including the reopened copy and live remap checked by SW-Agent."""
+    if (row.get("status") != "saved" or row.get("verified") is not True or "previousDestinationBackup" in row
+            or any(row.get(k, ref) != ref for k in ("documentRef", "savedDocumentRef"))):
+        return False
+    doc, native, sha = row.get("document"), row.get("nativeFile"), row.get("nativeSha256")
+    if not isinstance(doc, Mapping) or not isinstance(native, Mapping) or not isinstance(sha, str) \
+            or re.fullmatch("[0-9A-Fa-f]{64}", sha) is None or native.get("sha256") != sha:
+        return False
+    identity, length = native.get("identity"), native.get("length")
+    if type(length) is not int or length <= 0 or not isinstance(identity, Mapping) \
+            or any(type(identity.get(k)) is not int or identity[k] < 0 for k in ("volume", "low", "high")):
+        return False
+    if doc.get("documentRef") != ref or not isinstance(doc.get("path"), str) or not same_path(doc["path"], destination) \
+            or type(doc.get("type")) is not int or doc["type"] != kind or doc.get("visible") is not True \
+            or doc.get("dirty") is not False or not isinstance(doc.get("title"), str) or not doc["title"].strip() \
+            or (configuration is not None and doc.get("configuration") != configuration):
+        return False
+    copies = [row.get("checkpointCopy"), row.get("savedVerificationCopy")]
+    suffix = ntpath.splitext(destination)[1]
+    try:
+        for copy in copies:
+            if not isinstance(copy, str) or paths.windows_path(copy, "verification copy", (suffix,)) != copy \
+                    or same_path(copy, destination):
+                return False
+    except paths.PathRefused:
+        return False
+    return not same_path(copies[0], copies[1])
+
+
+def parts_save_row(row: Mapping[str, Any], ref: str, destination: str, modern: bool) -> bool:
+    if modern or any(key in row for key in ("document", "nativeSha256", "nativeFile", "checkpointCopy",
+                                            "savedVerificationCopy", "previousDestinationBackup")):
+        return native_save_row(row, ref, destination, 1)
+    # The old service shape explicitly verified the destination and source but did not include a native evidence bundle.
+    return (row.get("status") == "saved" and row.get("verified") is True
+            and all(row.get(k, ref) == ref for k in ("documentRef", "savedDocumentRef")))
 
 
 def _describe_again(live: Live, transport: Any, row: LiveGear, wait: int) -> Optional[Dict[str, Any]]:
@@ -740,10 +845,10 @@ def _describe_again(live: Live, transport: Any, row: LiveGear, wait: int) -> Opt
         return tools.failed(code, f"SW-Agent could not describe gear {row.id}'s document: {message} Nothing was "
                                   "saved.", gear=row.as_json())
     document = _document(outcome)
-    if not document:
-        return tools.failed(UNREADABLE, f"SW-Agent described gear {row.id}'s document without a documentRef; nothing "
+    if document.get("documentRef") != row.document_ref:
+        return tools.failed(UNREADABLE, f"SW-Agent did not identify gear {row.id}'s expected documentRef; nothing "
                                         "was saved.", gear=row.as_json())
-    if document.get("type") not in (None, 1):
+    if document.get("type") not in (None, 1) or document.get("type") is True:
         return tools.failed(tools.INVALID, f"Gear {row.id}'s reference now names a document of type "
                                            f"{document.get('type')}, not a part; nothing was saved.", gear=row.as_json())
     if document.get("path"):
@@ -763,34 +868,52 @@ def land_save(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
         code, message = _error(result)
         return tools.failed(code, f"SW-Agent did not take the save: {message} Nothing was saved.",
                             gears=[r.as_json() for r in rows], requestKey=job.request_key)
-    outcome = _outcome(result)
-    files = {str(f.get("destination", "")).lower(): f for f in outcome.get("files") or () if isinstance(f, Mapping)}
+    unreadable = False
+    try:
+        outcome = result.whole_outcome()
+    except TruncatedResult:
+        outcome, unreadable = {}, True
+        job.state = "unreadable"
+    refs = job.detail["refs"]
+    files, complete = save_receipt_rows(outcome, refs, destinations)
+    route = outcome.get("route")
+    modern = "actDispatched" in outcome or "requestedWriteCompleted" in outcome or "verification" in outcome
+    no_write = (outcome.get("actDispatched") is False
+                or ("actDispatched" not in outcome and _error(result)[0] in ("not_confirmed", "cancelled")))
+    route_matches = ((route == "first-native-save-set" and bool(job.change_id)
+                      and outcome.get("changeId") == job.change_id) if modern
+                     else route in (None, "first-native-save-set"))
     saved, unsaved = [], []
-    for row, destination in zip(rows, destinations):
-        record = files.get(destination.lower(), {})
-        if record.get("status") == "saved" and (record.get("verified") is not False):
-            row.state, row.path = live_state.SAVED, destination
-            for key in ("documentRef", "savedDocumentRef"):
-                if isinstance(record.get(key), str) and record[key]:
-                    row.document_ref = record[key]
+    for row, destination, ref, record in zip(rows, destinations, refs, files):
+        if route_matches and not no_write and parts_save_row(record, ref, destination, modern):
+            row.state, row.path, row.note = live_state.SAVED, destination, ""
             saved.append(row)
         else:
-            row.state = live_state.BUILT
-            unsaved.append((row, record.get("status") or "not saved"))
+            not_saved = ((route_matches and definitely_not_saved(record))
+                         or (not record and no_write and "files" not in outcome))
+            status = "not-saved" if not_saved else "unverified"
+            row.state = live_state.BUILT if not_saved else live_state.SAVING
+            row.note = "" if not_saved else "SW-Agent did not verify the file outcome for this gear. Review the change."
+            unsaved.append((row, status))
     paths_out = [{"gear": r.id, "path": paths.sw_path(r.path)} for r in saved]
     common = {"jobId": job.job_id, "changeId": job.change_id or None, "saved": paths_out,
               "notSaved": [{"gear": r.id, "status": s} for r, s in unsaved], "gears": [r.as_json() for r in rows]}
-    if result.succeeded and not unsaved:
+    succeeded = (result.succeeded and not no_write and outcome.get("requestedWriteCompleted") is not False
+                 and outcome.get("outcome") in (None, "success"))
+    if succeeded and complete and not unsaved:
         state.folder = job.detail["folder"]
         return tools.ok(f"Saved {', '.join(r.id for r in saved)} in {job.detail['folder']}.", **common)
     if saved:
         state.folder = job.detail["folder"]
     code, message = _error(result) if not result.succeeded else (tools.FAILED, "SW-Agent reported the save done "
                                                                  "without saving every file.")
+    if unreadable:
+        code, message = UNREADABLE, "SW-Agent's whole save receipt could not be read."
     if code == "not_confirmed":
         message = f"The user did not approve the save in SW-Agent's tray ({message})."
-    return tools.failed(code, f"{message} Saved: {', '.join(r.id for r in saved) or 'none'}; not saved: "
-                              f"{', '.join(r.id for r, _ in unsaved)}.", **common)
+    dispositions = ", ".join(f"{row.id} ({status})" for row, status in unsaved)
+    return tools.failed(code, f"{message} Saved: {', '.join(r.id for r in saved) or 'none'}."
+                              + (f" Other files: {dispositions}." if dispositions else ""), **common)
 
 
 # -- gear_discard ---------------------------------------------------------------------------------------------------

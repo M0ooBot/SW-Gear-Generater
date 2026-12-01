@@ -954,7 +954,8 @@ def edit_request(plan: Union[PlacePlan, MeshPlan], record: AssemblyRecord, descr
 def read_request(record: AssemblyRecord, described: Any, request_key: str, *, extension: str,
                  gear_of: Mapping[str, str] = (), purpose: Optional[str] = None,
                  timeout_minutes: Optional[int] = None, interference: bool = False,
-                 bind_handles: Optional[Sequence[str]] = None) -> AssemblyRequest:
+                 bind_handles: Optional[Sequence[str]] = None,
+                 exact_handles: Sequence[str] = ()) -> AssemblyRequest:
     """Read the assembly inventory and bind the requested handles by Name2 and file. By default bind every
     recorded component. An empty handle list requests the inventory alone.
     Targeted by the path or untitled title a fresh description of its documentRef gives.
@@ -975,6 +976,11 @@ def read_request(record: AssemblyRecord, described: Any, request_key: str, *, ex
               "senses": {}, "frames": {}}
     job = assemble_job(fields, request_key, {c.handle: (c.name, c.path) for c in record.components
                                              if c.handle in wanted})
+    for handle in exact_handles:
+        row = record.component(handle)
+        if handle not in wanted or row is None or not row.identity or row.unresolved:
+            raise AssemblyServiceError(f"{handle} has no current exact identity available for this assembly read.")
+        job["components"][handle]["identity"] = row.identity
     route = read_route(document.read_target, extension=extension, purpose=purpose, timeout_minutes=timeout_minutes)
     gears = dict(gear_of) or {c.handle: c.gear for c in record.components}
     notes: Tuple[str, ...] = (UNSUPPORTED["read-document-ref"],)

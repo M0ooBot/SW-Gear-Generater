@@ -36,10 +36,12 @@ public sealed record AttachmentSpec(AttachmentFace Axis, AttachmentFace Face)
     internal void Check(AssemblyJob job)
     {
         var place = (PlaceOp)job.Plan.Ops[2];
-        if (job.Components.Count != 0 || job.Senses.Count != 0 || job.Hooks is not null || job.TurnTest is not null ||
-            job.Frames.Count != 1 || !job.Frames.TryGetValue(place.Component, out var frame) ||
+        if (job.Components.Count > 1 || job.Components.Any(c => c.Value.Identity is null ||
+            !c.Value.Identity.StartsWith($"assembly-object:{Axis.DocumentRef}:component:", StringComparison.Ordinal) ||
+            !job.Frames.ContainsKey(c.Key)) || job.Senses.Count != 0 || job.Hooks is not null || job.TurnTest is not null ||
+            job.Frames.Count != 1 + job.Components.Count || !job.Frames.TryGetValue(place.Component, out var frame) ||
             frame.At != place.At || !frame.Rotation.SequenceEqual(place.Rotation))
-            throw new JobRefusedException("An attachment carries only the frame of the gear it inserts.");
+            throw new JobRefusedException("An attachment carries the inserted gear frame and may check one existing phase partner by identity and frame.");
         var distance = ((MateOp)job.Plan.Ops[4]).Value;
         var origin = PlaneAxisIntersection(Axis.Point, Axis.Direction, Face.Direction, Face.Size, distance);
         if (Norm(Sub(origin, frame.At)) > LengthToleranceMm || Norm(Sub(Face.Direction, frame.Axis)) > DirectionTolerance)

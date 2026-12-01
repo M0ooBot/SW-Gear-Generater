@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import ntpath
 import os
 import re
@@ -117,8 +118,19 @@ class WorkerWorld(World):
     removes what that change created, as SW-Agent's live-edit cleanup does, moving nothing back."""
 
     def run(self, data, change_id):
+        if data["job"].get("locators"):
+            data = copy.deepcopy(data)
+            for op in data["job"]["plan"]["ops"]:
+                if op["op"] == "Mate" and op["id"] in self.mates:
+                    op["id"] = f"Mate{len(self.mates) + 1}-{op['id']}"
         result = super().run(data, change_id)
         job = data["job"]
+        if job["job"] == asv.ENTRY_READ and result["ok"]:
+            for handle, binding in job["components"].items():
+                if binding.get("identity") and binding["identity"] != self.occurrence(binding["name"])["identity"]:
+                    result.update(ok=False, failures=[[f"find {handle}", "The name does not match the recorded occurrence."]],
+                                  stoppedAt=f"find {handle}")
+                    break
         if job["job"] == asv.ENTRY_READ and result["ok"]:
             occurrences = result["read"]["occurrences"]
             for o in occurrences:
@@ -892,12 +904,13 @@ def test_a_selection_read_its_evidence_does_not_cover_is_not_offered(tmp_path):
 # -- gear_attach -------------------------------------------------------------------------------------------------------
 
 
-def attach_rig(tmp_path, monkeypatch, edit_reference=None):
+def attach_rig(tmp_path, monkeypatch, edit_reference=None, *, phase=False):
     monkeypatch.setattr(findings, "AXIAL_MATE_ROUTE", "origin distance")
     monkeypatch.setattr(findings, "EXTRUDE_Z_SIGN", 1)
     with open(CONTRACT_PATH, encoding="utf-8") as handle:
         contract = json.load(handle)
-    rig = Rig(tmp_path, capabilities=caps(steps(attach={})))
+    entries = steps(attach={}, attachPhase={"evidence": "phaseTo test fixture"} if phase else None)
+    rig = Rig(tmp_path, capabilities=caps(entries))
     rig.world.doc, rig.world.path = contract["documentRef"], contract["described"]["path"]
     rig.world.title = contract["described"]["title"]
     selection = contract["results"]["selection"]
@@ -1002,6 +1015,110 @@ def test_unavailable_attach_options_are_refused_before_the_recheck(tmp_path, mon
     result = rig.call("gear_attach", dict(ATTACH_ARGS, **args))
     assert not result["ok"] and words in result["error"]["message"], result
     assert rig.sent() == sent
+
+
+def phase_attach_rig(tmp_path, monkeypatch, *, distance_mm=60):
+    rig = attach_rig(tmp_path, monkeypatch, phase=True)
+    first = rig.call("gear_attach", ATTACH_ARGS)
+    assert first["ok"], first
+    assert rig.call("gear_make", W)["ok"]
+    assert rig.call("gear_save", {"gears": ["W"], "folder": rig.folder()})["ok"]
+    for picked in rig.selection["items"][:2]:
+        picked["occurrence"]["transform"][9] += distance_mm / 1000
+    selection = rig.call("gear_selection")
+    assert selection["ok"], selection
+    return rig, first["component"], {
+        "gear": "W", "axis": "face4", "face": "face5", "offsetMm": 2, "phaseTo": "P"
+    }
+
+
+def test_phase_attach_uses_fresh_partner_rotation_and_pins_it_on_the_protected_edit(tmp_path, monkeypatch):
+    rig, partner, args = phase_attach_rig(tmp_path, monkeypatch)
+    # P now reads at +30 degrees. W must turn 5 degrees for the 20:60 pair on the +X line of centres.
+    native = rig.world.parts[partner["name"]]["frame"]
+    native["rotation"] = [math.sqrt(3) / 2, -0.5, 0, 0.5, math.sqrt(3) / 2, 0, 0, 0, 1]
+    out = rig.call("gear_attach", args)
+    assert out["ok"], out
+    assert out["turnDeg"] == pytest.approx(5) and out["turnFrom"] == "phaseTo P"
+    assert out["qualification"]["step"] == "attachPhase"
+    assert out["frameRead"]["atMm"] == [160.0, 70.0, 7.0]
+    edit = rig.sent("runExtensionJob", "assembly.edit")[-1]
+    read = rig.sent("runExtensionJob", "assembly.read")[-1]
+    assert edit["job"]["components"] == read["job"]["components"]
+    assert edit["job"]["components"]["gear1"]["identity"] == partner["identity"]
+    assert edit["job"]["frames"]["gear1"] == native
+    assert edit["params"] == {"preserveExisting": True, "mayChange": []}
+
+
+@pytest.mark.parametrize("refusal, words", [("move", "has moved"), ("replace", "recorded occurrence"),
+                                          ("centre", "teeth make"), ("overlap", "do not meet along the axis"),
+                                          ("turnDeg", "either turnDeg or phaseTo")])
+def test_invalid_phase_attachment_sends_no_new_edit(tmp_path, monkeypatch, refusal, words):
+    rig, partner, args = phase_attach_rig(tmp_path, monkeypatch, distance_mm=70 if refusal == "centre" else 60)
+    if refusal == "move":
+        rig.world.parts[partner["name"]]["frame"]["at"][0] += 10
+    elif refusal == "replace":
+        rig.world.parts[partner["name"]]["seed"] = "same-named replacement"
+    elif refusal == "overlap":
+        args["offsetMm"] = 12
+    elif refusal == "turnDeg":
+        args["turnDeg"] = 0
+    result = rig.call("gear_attach", args)
+    assert not result["ok"] and words in result["error"]["message"], result
+    assert len(rig.sent("runExtensionJob", "assembly.edit")) == 1
+
+
+@pytest.mark.parametrize("reading, words", [("revision", "no attachment evidence"), ("frame", "frame could not be read")])
+def test_phase_attachment_requires_current_read_evidence(tmp_path, monkeypatch, reading, words):
+    rig, partner, args = phase_attach_rig(tmp_path, monkeypatch)
+    run = rig.world.run
+
+    def changed_read(data, change):
+        result = run(data, change)
+        if data["entry"] == "assembly.read":
+            if reading == "revision":
+                result["solidworks"]["revision"] = "32.5.0"
+            else:
+                del result["read"]["frames"][partner["handle"]]
+        return result
+
+    rig.world.run = changed_read
+    out = rig.call("gear_attach", args)
+    assert not out["ok"] and words in out["error"]["message"], out
+    assert len(rig.sent("runExtensionJob", "assembly.edit")) == 1
+
+
+
+@pytest.mark.parametrize("step", ["attach", "read", "selection"])
+def test_phase_attachment_requires_each_prerequisite_on_the_observed_revision(tmp_path, monkeypatch, step):
+    from dataclasses import replace
+
+    rig, _, args = phase_attach_rig(tmp_path, monkeypatch)
+    capabilities = rig.srv.live.capabilities
+    rig.srv.live.capabilities = replace(
+        capabilities, assemblies=tuple(replace(e, revisions=("32.5.0",)) if e.step == step else e
+                                       for e in capabilities.assemblies))
+    result = rig.call("gear_attach", args)
+    assert not result["ok"] and result["error"]["code"] == "not_qualified"
+    assert f"attachment evidence for {step} " in result["error"]["message"]
+    assert len(rig.sent("runExtensionJob", "assembly.edit")) == 1
+
+
+def test_phase_attachment_refuses_wrong_landed_angle_and_holds_the_box(tmp_path, monkeypatch):
+    rig, _, args = phase_attach_rig(tmp_path, monkeypatch)
+    run = rig.world.run
+
+    def slipped(data, change):
+        result = run(data, change)
+        if data["entry"] == "assembly.edit":
+            result["read"]["frames"]["gear2"] = dict(result["read"]["frames"]["gear2"],
+                                                     rotation=[1, 0, 0, 0, 1, 0, 0, 0, 1])
+        return result
+
+    rig.world.run = slipped
+    out = rig.call("gear_attach", args)
+    assert not out["ok"] and "expected 3.000000° from phaseTo P" in out["error"]["message"], out
+    assert out["hold"] and state(rig).assembly.box.placement("W") is None
 
 
 def test_attach_waits_for_pending_mutations_and_lands_only_on_its_box(tmp_path, monkeypatch):

@@ -24,6 +24,7 @@ internal sealed class FakeAssembly : IGearAssembly
         public required string Name { get; init; }
         public required string Path { get; init; }
         public required Frame Frame { get; set; }
+        public string? Identity { get; init; }
         public Frame Base { get; set; } = Frame.Identity;
         public bool Fixed { get; set; }
     }
@@ -173,6 +174,8 @@ internal sealed class FakeAssembly : IGearAssembly
             throw new SolidWorksRefusalException($"{component.Name} is not in {Title} any more.");
         if (!string.Equals(c.Path, component.Path, StringComparison.OrdinalIgnoreCase))
             throw new SolidWorksRefusalException($"{component.Name} is from {c.Path}, not {component.Path}.");
+        if (component.Identity is not null && component.Identity != c.Identity)
+            throw new SolidWorksRefusalException($"{component.Name} does not identify the recorded assembly occurrence.");
         Handles[handle] = component.Name;
     }
 

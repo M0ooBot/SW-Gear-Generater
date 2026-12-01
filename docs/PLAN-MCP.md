@@ -192,6 +192,12 @@ guessed from a title, and the tool says to make the gear again.
 | `gear_check` | Assembly; `interference`; `turn`: drive one gear by an angle | Interference: every clash with the two gears it is between and its volume. Turn: the turn test of §2.8 on demand, in any assembly, as its own change: after meshes made with `turnTest: false`, or after the user changed something | The clashes; per gear, turn measured against turn expected; what was carried along; that the assembly is now marked modified | Interference: a read-only job, UNPROVEN as one (§2.3). Turn: live assembly edit that must end with no net change (X3) |
 | `gear_discard` | A gear id or a `changeId` | Asks SW-Agent to close an unsaved document a build left, or to remove the components and mates one edit made | What was removed, what was kept and why | `sw_cleanup_change`'s route |
 
+A plain face attachment with `phaseTo` requires its own `attachPhase` evidence in the live capabilities
+record for the running SolidWorks revision, in addition to `attach`, `read` and `selection`.
+It uses the reread cylinder and planar face and checks the placed partner's exact occurrence and current frame.
+The worker checks the partner's frame again before insertion, and MCP reports the attached gear's initial angle
+from its read-back frame. This evidence covers the phase of a plain face attachment.
+
 What the server never does: choose a module, a tooth count, a shift or a position; apply a fix it offered; save over
 a file; close, save or edit a document it did not make, beyond the components and mates a tool call names.
 

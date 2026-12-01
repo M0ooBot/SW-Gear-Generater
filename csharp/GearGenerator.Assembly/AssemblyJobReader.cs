@@ -515,13 +515,16 @@ public static partial class AssemblyJobReader
         var out_ = new Dictionary<string, ComponentBinding>(StringComparer.Ordinal);
         foreach (var item in Object(data, "components"))
         {
-            Keys(item.Value, ["name", "path"], [], $"components.{item.Name}");
+            Keys(item.Value, ["name", "path"], ["identity"], $"components.{item.Name}");
             var name = Text(item.Value.GetProperty("name"), $"components.{item.Name}.name");
             var path = Text(item.Value.GetProperty("path"), $"components.{item.Name}.path");
             if (name.Length == 0)
                 throw Refuse($"components.{item.Name} has no name.");
             CheckPartPath(path, $"components.{item.Name}");
-            out_[item.Name] = new ComponentBinding(name, path);
+            var identity = item.Value.TryGetProperty("identity", out var id) ? Text(id, $"components.{item.Name}.identity") : null;
+            if (identity is not null && (identity.Length is 0 or > 8192 || !identity.StartsWith("assembly-object:document:", StringComparison.Ordinal)))
+                throw Refuse($"components.{item.Name}.identity must identify an assembly occurrence.");
+            out_[item.Name] = new ComponentBinding(name, path, identity);
         }
         return out_;
     }

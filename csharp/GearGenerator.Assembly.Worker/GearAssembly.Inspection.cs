@@ -48,7 +48,7 @@ public sealed partial class GearAssembly : IGearInspection
                 : $"{matches.Count} top-level components of {Title()} are named {name}");
         }
         var found = matches[0];
-        if (identity is not null && !MatchesInspectionIdentity(found, identity))
+        if (identity is not null && !MatchesOccurrenceIdentity(found, identity, InspectionTarget))
             return new ComponentPresence(false, false, 0, "the name does not identify the recorded assembly occurrence");
         if (path is not null && !SamePath(path, Call("GetPathName", () => found.GetPathName()) ?? ""))
             return new ComponentPresence(false, false, 0, "the part file does not match the recorded occurrence");
@@ -58,16 +58,18 @@ public sealed partial class GearAssembly : IGearInspection
         return new ComponentPresence(true, visible == InspectionFindings.ComponentVisible, suppression, "");
     }
 
-    private bool MatchesInspectionIdentity(Component2 named, string identity)
+    private bool MatchesOccurrenceIdentity(Component2 named, string identity, string? target, bool exact = false)
     {
         // SW-Agent SDK 690c698, AssemblyObjectReference.Decode and AgentAssemblySnapshot.ResolveOccurrenceReference.
         // The gate owns ctx.Document and its documentRef target. Resolution and comparison are read-only.
-        if (InspectionTarget is not { } target || !target.StartsWith("document:", StringComparison.Ordinal))
+        var fields = identity.Split(':');
+        if (fields.Length != 5 || fields[0] != "assembly-object" || fields[1] != "document" ||
+            !Guid.TryParseExact(fields[2], "N", out _) || fields[3] != "component" ||
+            (target is not null && target != $"document:{fields[2]}") || (target is null && !exact))
             return false;
-        var prefix = $"assembly-object:{target}:component:";
-        if (identity.Length > 8192 || !identity.StartsWith(prefix, StringComparison.Ordinal))
+        if (identity.Length > 8192 || fields[4].Length == 0)
             return false;
-        var token = identity[prefix.Length..];
+        var token = fields[4];
         byte[] reference;
         try { reference = Convert.FromBase64String(token); }
         catch (FormatException) { return false; }
@@ -86,7 +88,7 @@ public sealed partial class GearAssembly : IGearInspection
             return false;
         var fresh = Call("GetPersistReference3", () => extension.GetPersistReference3(component) as byte[]);
         return fresh is { Length: > 0 } && (reference.SequenceEqual(fresh) ||
-            Call("IsSamePersistentID", () => extension.IsSamePersistentID(reference, fresh)) == (int)swObjectEquality.swObjectSame);
+            !exact && Call("IsSamePersistentID", () => extension.IsSamePersistentID(reference, fresh)) == (int)swObjectEquality.swObjectSame);
     }
 
     // -- the selection --------------------------------------------------------------------------------------------

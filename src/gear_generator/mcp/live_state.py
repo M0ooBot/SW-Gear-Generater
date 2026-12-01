@@ -36,6 +36,7 @@ STATES = (BUILDING, BUILT, FAILED, SAVING, SAVED, DISCARDING, DISCARDED, GONE, L
 REUSABLE = (DISCARDED, GONE, REFUSED)
 
 MAKE, SAVE, DISCARD = "make", "save", "discard"
+ASSEMBLY_SAVE = "assembly save"
 # The assembly tools' jobs (live_assembly): the layout part's build, a placement, the read before a mesh, the mesh, the
 # selection read, and the cleanup asked for at once after a failed edit.
 LAYOUT, PLACE, READ, MESH, SELECTION, CLEANUP = "layout", "place", "read", "mesh", "selection", "cleanup"

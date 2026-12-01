@@ -77,14 +77,17 @@ STEP_ENTRIES: Dict[str, str] = {STEP_LAYOUT: ENTRY_BUILD, STEP_CREATE: "assembly
                                 STEP_SELECTION: "assembly.locators"}
 STEP_INTERFERENCE, STEP_TURN = "interference", "turn"
 STEP_ATTACH = "attach"
-STEP_ENTRIES.update({STEP_ATTACH: "assembly.edit", STEP_INTERFERENCE: "assembly.edit", STEP_TURN: "assembly.turn"})
+STEP_ATTACH_PHASE = "attachPhase"
+STEP_ENTRIES.update({STEP_ATTACH: "assembly.edit", STEP_ATTACH_PHASE: "assembly.edit", STEP_INTERFERENCE: "assembly.edit", STEP_TURN: "assembly.turn"})
 INSPECTION_STEPS = (STEP_INTERFERENCE, STEP_TURN)
 INSPECTION_EXTENSION = "gear-generator-m2-dev"
-STEPS = tuple(STEP_ENTRIES)
-STEP_WORDS = {STEP_LAYOUT: "building the layout part", STEP_CREATE: "making the assembly with its first gear",
+STEP_SAVE = "save"
+STEPS = (*STEP_ENTRIES, STEP_SAVE)
+STEP_WORDS = {STEP_SAVE: "first-saving the owned assembly", STEP_LAYOUT: "building the layout part", STEP_CREATE: "making the assembly with its first gear",
               STEP_PLACE: "placing a gear in the assembly", STEP_READ: "reading the assembly's frames",
               STEP_MESH: "meshing two gears", STEP_SELECTION: "reading the user's selected faces",
               STEP_ATTACH: "attaching a gear to cylinder and planar faces",
+              STEP_ATTACH_PHASE: "setting the initial phaseTo turn during a face attachment",
               STEP_INTERFERENCE: "checking the assembly for interference", STEP_TURN: "turning the assembly"}
 HOLDS = ("turning", "fixed")                       # jobs.assembly_plan.HOLDS
 MESHES = ("parallel", "ring", "bevel")             # jobs.assembly_plan.MESH_PARALLEL, MESH_RING, MESH_BEVEL
@@ -127,11 +130,15 @@ class AssemblyCapability:
     turn_tests: Tuple[str, ...] = ()
 
     @property
-    def entry(self) -> str:
-        return STEP_ENTRIES[self.step]
+    def entry(self) -> Optional[str]:
+        return STEP_ENTRIES.get(self.step)
 
     def as_json(self) -> Dict[str, Any]:
-        out: Dict[str, Any] = {"step": self.step, "entry": self.entry}
+        out: Dict[str, Any] = {"step": self.step}
+        if self.step == STEP_SAVE:
+            out["route"] = "first-native-save-set"
+        else:
+            out["entry"] = self.entry
         if self.step in (STEP_CREATE, STEP_PLACE):
             out["holds"] = list(self.holds)
         if self.step == STEP_MESH:
@@ -169,6 +176,11 @@ class Capabilities:
 
     def step(self, name: str) -> Optional[AssemblyCapability]:
         return next((a for a in self.assemblies if a.step == name), None)
+
+    def assembly_save(self) -> Optional[AssemblyCapability]:
+        if self.service.extension == INSPECTION_EXTENSION and self.step(STEP_CREATE) is not None:
+            return self.step(STEP_SAVE)
+        return None
 
     def assembly_tools(self) -> Tuple[str, ...]:
         """The assembly tools this record offers, in PLAN-MCP §1.2's order: the M2 tools once any M2 step is
@@ -259,6 +271,12 @@ def parse(data: Any, source: str = "") -> Capabilities:
         if service.extension != INSPECTION_EXTENSION or not {STEP_READ, STEP_SELECTION} <= {a.step for a in assemblies}:
             raise CapabilityError(f"Attach evidence requires the {INSPECTION_EXTENSION} development extension and "
                                   "qualified read and selection steps.")
+    if any(a.step == STEP_ATTACH_PHASE for a in assemblies) and not any(a.step == STEP_ATTACH for a in assemblies):
+        raise CapabilityError("phaseTo evidence requires the qualified attach step.")
+    if any(entry.step == STEP_SAVE for entry in assemblies):
+        if service.extension != INSPECTION_EXTENSION or not any(a.step == STEP_CREATE for a in assemblies):
+            raise CapabilityError(f"Assembly save evidence requires the {INSPECTION_EXTENSION} development extension "
+                                  "and qualified assembly creation.")
     return Capabilities(parts=tuple(parts), service=service, worker_entries=entries,
                         source=source or "capabilities record", assemblies=assemblies)
 
@@ -290,8 +308,8 @@ def _assemblies(raw_list: Any, entries: Sequence[str]) -> Tuple[AssemblyCapabili
         revisions = _texts(raw.get("revisions"), f"{where}.revisions")
         if not revisions:
             raise CapabilityError(f"{where}.revisions names at least one SolidWorks revision it passed on.")
-        entry = STEP_ENTRIES[step]
-        if entry not in entries:
+        entry = STEP_ENTRIES.get(step)
+        if entry is not None and entry not in entries:
             raise CapabilityError(f"{where}: {step} sends the worker entry {entry}, and workerEntries does not list "
                                   "it; a step is qualified only through an entry the installed library declares.")
         holds = meshes = turn_tests = ()
@@ -404,7 +422,8 @@ def step_coverage(capabilities: Capabilities, step: str, *, hold: Optional[str] 
     entry = capabilities.step(step)
     if entry is None:
         qualified = ", ".join(a.step for a in capabilities.assemblies) or "none"
-        return None, (f"{STEP_WORDS[step].capitalize()} is not qualified through SW-Agent: no evidence lists the "
+        words = STEP_WORDS[step]
+        return None, (f"{words[0].upper() + words[1:]} is not qualified through SW-Agent: no evidence lists the "
                       f"{step} step {where}; qualified assembly steps: {qualified}.")
     if hold is not None and hold not in entry.holds:
         return None, (f"{STEP_WORDS[step].capitalize()} held {hold} is not qualified: the {step} step's evidence "

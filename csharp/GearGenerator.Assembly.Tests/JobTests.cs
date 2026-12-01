@@ -39,6 +39,36 @@ public sealed class ReaderTests
     }
 
     [Theory]
+    [InlineData(false, false, "recorded assembly occurrence")]
+    [InlineData(true, true, "moved")]
+    public void AttachmentRejectsPhasePartnerSubstitutionOrMotionBeforeInsertion(
+        bool exactIdentity, bool moved, string words)
+    {
+        const string name = "Partner-1";
+        const string path = @"C:\Work\Partner.SLDPRT";
+        const string identity = "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGFydG5lcg==";
+        var job = JsonNode.Parse(AttachmentText())!.AsObject();
+        job["components"]!["partner"] = new JsonObject { ["name"] = name, ["path"] = path, ["identity"] = identity };
+        job["frames"]!["partner"] = job["frames"]!["gear1"]!.DeepClone();
+        var fake = new FakeAssembly { AttachmentIsCurrent = true };
+        var expected = AssemblyJobReader.Read(job.ToJsonString(), allowTestHooks: true).Frames["partner"];
+        fake.Parts[name] = new FakeAssembly.Comp
+        {
+            Name = name,
+            Path = path,
+            Identity = exactIdentity ? identity : null,
+            Frame = moved ? expected with { At = new Vec3(99, 70, 7) } : expected,
+        };
+        var result = AssemblyJobs.Run(job.ToJsonString(), fake, CancellationToken.None, allowTestHooks: true);
+        Assert.False(result.Ok);
+        Assert.Contains(words, result.FailureMessage);
+        Assert.Empty(result.CreatedComponents);
+        Assert.Empty(result.CreatedMates);
+        Assert.DoesNotContain("Kit.Batch", fake.Calls);
+        Assert.Single(fake.Parts);
+    }
+
+    [Theory]
     [InlineData("session_a_place_p.job.json", "assembly.build", 11, 0)]
     [InlineData("session_a_place_w.job.json", "assembly.edit", 7, 1)]
     [InlineData("session_a_mesh.job.json", "assembly.edit", 2, 3)]
