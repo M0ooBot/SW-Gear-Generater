@@ -1,12 +1,13 @@
 r"""How a gear job reaches SW-Agent's worker and how its answer comes back (docs/PLAN-MCP.md §2.6).
 
-One interface, whatever carries the job: ``run(job, route)`` submits it and waits for its settled result,
-``poll(id)`` reads a job or change once, ``cancel(id)`` asks SW-Agent to cancel one. ``ShimTransport`` is the one
-written so far (Option A): it starts SW-Agent's shim (``SwAgent.Shim.exe --caller windows``) as a subprocess and is an
-MCP client of it over stdio, so the job runs as ``sw_run_snippet`` with the trial's C# as ``code`` and the job as the
-one string parameter ``job``. It is the transport of phase 0 and of single-call C# probes; it changes nothing in
-SW-Agent and speaks only the shim's published tools (``src/Shared/mcp-tools.json``): ``sw_status``,
-``sw_run_snippet``, ``sw_change``, ``sw_cancel`` and, on a caller's explicit request, ``sw_cleanup_change``.
+One interface, whatever carries the job: ``run(job, route)`` submits it and waits for its settled result, ``poll(id)``
+reads a job or change once, ``cancel(id)`` asks SW-Agent to cancel one. ``ServiceTransport`` (Option B, from M1) is in
+:mod:`gear_generator.jobs.service` and is importable from here too. ``ShimTransport`` (Option A) starts SW-Agent's
+shim (``SwAgent.Shim.exe --caller windows``) as a subprocess and is an MCP client of it over stdio, so the job runs as
+``sw_run_snippet`` with the trial's C# as ``code`` and the job as the one string parameter ``job``. It is the
+transport of phase 0 and of single-call C# probes; it changes nothing in SW-Agent and speaks only the shim's published
+tools (``src/Shared/mcp-tools.json``): ``sw_status``, ``sw_run_snippet``, ``sw_change``, ``sw_cancel`` and, on a
+caller's explicit request, ``sw_cleanup_change``.
 
 What it promises, because a gear job is a write:
 
@@ -125,7 +126,20 @@ class DialogHeld(StillPending):
 
 
 class TruncatedResult(TransportError):
-    """SW-Agent cut the result and the whole of it could not be read; the cut text is never taken as the result."""
+    """SW-Agent cut the result and the whole of it could not be read; the cut text is never taken as the result.
+
+    The cut answer is still SW-Agent's receipt: ``ResultCut`` leaves out only bulk, and keeps every receipt field (the
+    error, ``changeId``, ``actDispatched``, ``retainedArtifacts``, ``artifacts``, ``document``). So ``payload`` holds
+    the cut answer as it came, ``job_id`` the job to poll, ``change_id`` the change to clean up after and
+    ``request_key`` the key it was sent under, when known; never the grant, which no answer carries."""
+
+    def __init__(self, message: str, *, job_id: Optional[str] = None, request_key: Optional[str] = None,
+                 change_id: Optional[str] = None, payload: Optional[Mapping[str, Any]] = None):
+        super().__init__(message)
+        self.job_id = job_id
+        self.request_key = request_key
+        self.change_id = change_id
+        self.payload = dict(payload) if payload is not None else None
 
 
 class DuplicateSubmission(TransportError):
@@ -243,6 +257,13 @@ class SnippetRoute:
         return arguments
 
 
+def is_tool_result(value: Any) -> bool:
+    """Whether a ``fullResultPath`` file holds a whole tool result rather than the worker's value. Every SW-Agent tool
+    result has ``ok`` and ``summary``; ``ok`` alone does not tell them apart, because a gear job's own result has
+    ``ok`` too (and no ``summary``)."""
+    return isinstance(value, Mapping) and isinstance(value.get("ok"), bool) and isinstance(value.get("summary"), str)
+
+
 @dataclass(frozen=True)
 class ToolResult:
     """One tool answer from SW-Agent: ``payload`` as it came, and ``full``, the parsed ``fullResultPath``, when cut."""
@@ -296,17 +317,19 @@ class ToolResult:
         """
         if not self.truncated:
             return self.payload
-        if isinstance(self.full, Mapping) and "ok" in self.full:
+        if is_tool_result(self.full):
             return self.full
-        raise TruncatedResult("The result was cut and its file holds a value, not the whole result; read it by field.")
+        raise TruncatedResult("The result was cut and its file holds a value, not the whole result; read it by field.",
+                              change_id=self.change_id, payload=self.payload)
 
     def value(self, name: str) -> Any:
         """A field of the result (a snippet's ``result``, a query's ``value``), whole even when the answer was cut."""
         if not self.truncated:
             return self.payload.get(name)
         if self.full is None:
-            raise TruncatedResult(f"The result was cut and its whole {name!r} was not read.")
-        if isinstance(self.full, Mapping) and "ok" in self.full:
+            raise TruncatedResult(f"The result was cut and its whole {name!r} was not read.", change_id=self.change_id,
+                                  payload=self.payload)
+        if is_tool_result(self.full):
             return self.full.get(name)
         return self.full
 
@@ -933,12 +956,27 @@ class ShimTransport:
         if not result.truncated:
             return result
         path = result.payload.get("fullResultPath")
+        job_id = result.payload.get("id") if isinstance(result.payload.get("id"), str) else None
         if not isinstance(path, str) or not path:
-            raise TruncatedResult(f"SW-Agent cut the {result.tool} result and saved no whole copy.")
+            raise TruncatedResult(f"SW-Agent cut the {result.tool} result and saved no whole copy.", job_id=job_id,
+                                  change_id=result.change_id, payload=result.payload)
         try:
             with open(self._paths(path), "rb") as handle:
                 whole = json.loads(handle.read().decode("utf-8-sig"))
         except (OSError, UnicodeDecodeError, ValueError) as error:
             raise TruncatedResult(f"SW-Agent cut the {result.tool} result and its whole copy could not be read "
-                                  f"({type(error).__name__}).") from None
+                                  f"({type(error).__name__}).", job_id=job_id, change_id=result.change_id,
+                                  payload=result.payload) from None
         return ToolResult(result.tool, result.payload, whole)
+
+
+# The service transport lives in .service, which imports this module; it is reached from here on first use only.
+_SERVICE_NAMES = frozenset({"ServiceTransport", "ExtensionRoute", "ServiceResult", "NoGrant", "GrantRefused",
+                            "RequestKeyConflict", "ServiceUnavailable", "ServiceRefused"})
+
+
+def __getattr__(name: str) -> Any:
+    if name in _SERVICE_NAMES:
+        from . import service
+        return getattr(service, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

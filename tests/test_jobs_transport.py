@@ -322,6 +322,35 @@ def test_a_cut_result_whose_whole_cannot_be_read_is_never_the_result(shim, tmp_p
     assert not ToolResult("x", cut).complete and not ToolResult("x", cut).succeeded
 
 
+def test_a_cut_result_that_cannot_be_read_carries_its_receipt(shim, tmp_path):
+    cut = {"ok": False, "summary": "cut", "changeId": C01, "truncated": True, "actDispatched": True,
+           "error": {"code": "verify_incomplete", "message": "x"}, "fullResultPath": str(tmp_path / "gone.json")}
+    transport, _ = shim({"answers": {"sw_run_snippet:edits-open-document": [cut]}})
+    with pytest.raises(TruncatedResult) as caught:
+        transport.run(None, route())
+    assert caught.value.change_id == C01 and caught.value.payload["actDispatched"] is True
+    assert caught.value.payload["error"]["code"] == "verify_incomplete"
+
+
+def test_a_value_file_with_its_own_ok_is_still_the_value(shim, tmp_path):
+    """A gear job's own result has ``ok`` and no ``summary``: the file is the job's value, not the whole answer."""
+    value = {"schema": 1, "job": "part.build", "ok": True, "done": ["new part Part1"]}
+    (tmp_path / "value.json").write_text(json.dumps(value), encoding="utf-8")
+    cut = {"ok": True, "summary": "cut", "changeId": C01, "truncated": True,
+           "fullResultPath": str(tmp_path / "value.json")}
+    transport, _ = shim({"answers": {"sw_run_snippet:edits-open-document": [cut]}})
+    result = transport.run(None, route())
+    assert result.value("result") == value
+    with pytest.raises(TruncatedResult, match="holds a value") as caught:
+        result.whole()
+    assert caught.value.change_id == C01 and caught.value.payload == cut
+
+
+def test_truncated_result_keeps_its_old_form():
+    plain = TruncatedResult("cut")
+    assert str(plain) == "cut" and plain.payload is None and plain.job_id is None and plain.change_id is None
+
+
 # --------------------------------------------------------------------------------------------------- no duplicates
 
 def test_a_lost_answer_is_never_resent_by_run_and_recover_sends_the_identical_request(shim):
