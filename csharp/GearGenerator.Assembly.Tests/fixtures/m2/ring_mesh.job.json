@@ -2,6 +2,10 @@
  "schema": 1,
  "job": "assembly.edit",
  "requestKey": "gj-m2-ring-mesh",
+ "library": {
+  "name": "gear-generator",
+  "minVersion": "0.4.0"
+ },
  "plan": {
   "kind": "assembly",
   "recipe": "",
@@ -26,10 +30,6 @@
   ]
  },
  "components": {
-  "layout": {
-   "name": "Box_Layout-1",
-   "path": "C:\\Work\\Box_Layout.SLDPRT"
-  },
   "gear1": {
    "name": "Ring-1",
    "path": "C:\\Work\\Ring.SLDPRT"
@@ -37,6 +37,10 @@
   "gear2": {
    "name": "Pin-1",
    "path": "C:\\Work\\Pin.SLDPRT"
+  },
+  "layout": {
+   "name": "Box_Layout-1",
+   "path": "C:\\Work\\Box_Layout.SLDPRT"
   }
  },
  "senses": {

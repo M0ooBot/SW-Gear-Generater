@@ -1,0 +1,78 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    GearGenerator.Assembly.DevBundle.Tests: the development bundle held to SW-Agent's own package checks, with no
+    SolidWorks and no running SW-Agent.
+      - The six worker DLLs, as this build left them, staged into a worker folder and passed through SW-Agent's
+        WorkerLibraryFiles.Capture and Resolve (SwAgent.Core, the SDK's own build): the inventory, the IL-only and
+        no-shadowing rules, and every manifest entry type found constructible in the manifest's worker assembly.
+      - The bundle's extension.json read into SW-Agent's own ExtensionManifest record, held to ExtensionJobs'
+        entry rules (mirrored: SwAgent.Bridge's are internal), and to the DLLs' versions.
+      - The production M1 manifest (csharp/GearGenerator.Worker/extension.json) still names GearGenerator.Worker.dll and
+        part.build and part.read only.
+      - The assembly worker's run-time library check (AssemblyEntryHost.LibraryMismatch) over this build.
+    Windows only (net10.0-windows, x64). Inputs, none committed:
+      SwAgentReferenceDir  a folder holding SwAgent.Extensions.dll, SwAgent.Kit.dll and SwAgent.Core.dll (a build of
+                           SW-Agent's src\SwAgent.Extensions holds all three). Copied here: a test has no SW-Agent.
+      SwInteropDir         SolidWorks 2024's api\redist (copied here; nothing reaches SolidWorks).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>GearGenerator.Assembly.DevBundle.Tests</RootNamespace>
+    <AssemblyName>GearGenerator.Assembly.DevBundle.Tests</AssemblyName>
+    <SwInteropDir Condition="'$(SwInteropDir)' == ''">C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS (2)\api\redist\</SwInteropDir>
+    <_GearInteropDir>$([MSBuild]::EnsureTrailingSlash('$(SwInteropDir)'))</_GearInteropDir>
+    <_GearSwAgentDir Condition="'$(SwAgentReferenceDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(SwAgentReferenceDir)'))</_GearSwAgentDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GearGenerator.Assembly.DevBundle\GearGenerator.Assembly.DevBundle.csproj" />
+    <ProjectReference Include="..\GearGenerator.Assembly.Worker\GearGenerator.Assembly.Worker.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="SwAgent.Extensions">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Extensions.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SwAgent.Kit">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Kit.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SwAgent.Core">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Core.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.sldworks">
+      <HintPath>$(_GearInteropDir)SolidWorks.Interop.sldworks.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.swconst">
+      <HintPath>$(_GearInteropDir)SolidWorks.Interop.swconst.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\GearGenerator.Worker\extension.json" Link="m1\extension.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

@@ -402,6 +402,26 @@ def test_a_pinion_driven_thirty_degrees_turns_its_ring_ten_the_same_way():
     assert m.turn_test.drive == "Pin" and m.turn_test.expected_deg == pytest.approx({"Pin": 30.0, "Ring": 10.0})
 
 
+@pytest.mark.parametrize("teeth", [120, 240])
+def test_turn_test_tries_a_different_drive_when_the_preferred_one_aliases(teeth):
+    box = placed_box(ring_session(ring=teeth), Pin={"phase_to": "Ring"})
+    m = ap.mesh_plan(box, "Ring", "Pin", read_frames=read(box))
+
+    assert m.turn_test.drive == "Pin"
+    assert abs(m.turn_test.step_deg) == 30.0
+    assert {gear: abs(turn) for gear, turn in m.turn_test.expected_deg.items()} == pytest.approx(
+        {"Pin": 30.0, "Ring": 30.0 * 20 / teeth})
+    with pytest.raises(ap.PlanRefused, match="final pose cannot be distinguished.*another turnTestDeg"):
+        ap.turn_test_for(m.box, "Ring")
+    assert ap.turn_test_for(m.box, "Ring", 25.0).drive == "Ring"
+
+
+def test_turn_test_refuses_the_mesh_when_no_drive_can_distinguish_the_pose():
+    box = placed_box(session_a(), W={"phase_to": "P"})
+    with pytest.raises(ap.PlanRefused, match="final pose cannot be distinguished.*another turnTestDeg"):
+        ap.mesh_plan(box, "P", "W", read_frames=read(box), turn_test_deg=0.5)
+
+
 def test_turn_test_mesh_skips_the_test_when_asked():
     box = placed_box(session_a(), W={"phase_to": "P"})
     m = ap.mesh_plan(box, "P", "W", read_frames=read(box), turn_test=False)
@@ -886,7 +906,7 @@ def test_the_job_fields_are_versioned_typed_and_the_c_sharp_fixtures_own():
         fields = plan.job_fields()
         assert fields["schema"] == plan.schema == 1
         wire = _fixture(f"{name}.job.json")
-        assert {k: v for k, v in wire.items() if k not in ("requestKey", "components", "locators")} == fields
+        assert {k: v for k, v in wire.items() if k not in ("requestKey", "library", "components", "locators")} == fields
     assert m.job_fields()["senses"] == {"P meshes W": {
         "sameSense": False, "axisA": [0.0, 0.0, 1.0], "axisB": [0.0, 0.0, 1.0], "originA": [0.0, 0.0, 0.0],
         "originB": [60.0, 0.0, 0.0], "meet": None}}

@@ -1,0 +1,101 @@
+{
+ "schema": 1,
+ "readingKeys": [
+  "schema",
+  "components",
+  "selection",
+  "interference",
+  "turn"
+ ],
+ "componentKeys": [
+  "handle",
+  "name",
+  "found",
+  "visible",
+  "suppression"
+ ],
+ "selectionKeys": [
+  "before",
+  "clearedForCheck",
+  "restored",
+  "after"
+ ],
+ "interferenceKeys": [
+  "at",
+  "scope",
+  "selectedCount",
+  "selected",
+  "optionsSet",
+  "count",
+  "items"
+ ],
+ "itemKeys": [
+  "components",
+  "volumeMm3"
+ ],
+ "turnKeys": [
+  "driveMade",
+  "driveError",
+  "startReadDeg",
+  "stepReadDeg",
+  "frames",
+  "removed"
+ ],
+ "frameKeys": [
+  "start",
+  "step",
+  "back"
+ ],
+ "removedKeys": [
+  "global",
+  "equation",
+  "mate"
+ ],
+ "scopes": [
+  "assembly",
+  "components"
+ ],
+ "positions": [
+  "static",
+  "drive-start",
+  "drive-step"
+ ],
+ "jobs": {
+  "interference": "assembly.edit",
+  "turn": "assembly.turn"
+ },
+ "interferenceOptions": [
+  [
+   "TreatCoincidenceAsInterference",
+   false
+  ],
+  [
+   "TreatSubAssembliesAsComponents",
+   true
+  ],
+  [
+   "IncludeMultibodyPartInterferences",
+   true
+  ],
+  [
+   "MakeInterferingPartsTransparent",
+   false
+  ],
+  [
+   "CreateFastenersFolder",
+   false
+  ],
+  [
+   "IgnoreHiddenBodies",
+   true
+  ],
+  [
+   "ShowIgnoredInterferences",
+   false
+  ],
+  [
+   "UseTransform",
+   false
+  ]
+ ]
+}

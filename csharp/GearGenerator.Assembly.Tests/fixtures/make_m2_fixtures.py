@@ -13,8 +13,11 @@ Everything here is produced by the repository's own Python, never typed by hand:
 * ``findings.json``: the Python findings and tolerances ``AssemblyFindings.cs`` mirrors, for a test that holds the two.
 
 The assembly job's fields come from the plans themselves (``PlacePlan.job_fields`` / ``MeshPlan.job_fields``: schema,
-job, plan, senses as ``GearMateSense``, frames, turnTest); this script adds only the request key, ``components`` and
-``locators``. Component names (``P-1`` …) stand for what an earlier change's result named.
+job, plan, senses as ``GearMateSense``, frames, turnTest); this script adds only the request key, ``library`` (PLAN-MCP
+§2.3, as the part jobs carry it), ``components`` and ``locators``. ``components`` binds exactly the handles the job
+uses and does not insert (:func:`needed_bindings`, the rule ``AssemblyJobReader.NeededBindings`` holds every job to):
+for a mesh, its two gears, the rest of their train the turn test reads, and the layout part the drive is made against.
+Component names (``P-1`` …) stand for what an earlier change's result named.
 
 Run from the repository root:  PYTHONPATH=src:tests .venv/bin/python csharp/GearGenerator.Assembly.Tests/fixtures/make_m2_fixtures.py
 """
@@ -45,6 +48,9 @@ for name, value in {**SETTLED, **fixtures.TURNED}.items():
 OUT = os.path.join(HERE, "m2")
 
 
+LIBRARY = {"name": "gear-generator", "minVersion": "0.4.0"}   # PLAN-MCP §2.3; Findings.LibraryName / LibraryVersion
+
+
 def component_names(box, layout_name: str) -> dict:
     """handle -> {name, path}: what the earlier changes' results named each component the box holds."""
     out = {layout.LAYOUT_HANDLE: {"name": layout_name, "path": box.layout_path}}
@@ -53,11 +59,52 @@ def component_names(box, layout_name: str) -> dict:
     return out
 
 
+def _ref_handle(ref: str, bare: bool) -> str:
+    """The component a mate side names (``swcom._component_ref``'s forms): a lock's bare handle, else the text before
+    ``:``; the assembly's own planes (``asm:planeN``) name none."""
+    handle = ref if bare else ref.split(":", 1)[0]
+    return "" if handle == "asm" else handle
+
+
+def needed_bindings(fields: dict) -> list:
+    """The handles a build or edit job must bind in ``components``, in order of first use: every component a step
+    uses, every handle in ``frames``, the turn test's gears and its ``against`` plane's component, less those the job
+    inserts. Mirrors ``AssemblyJobReader.NeededBindings``; the C# refuses one handle more or less."""
+    ops = fields["plan"]["ops"]
+    inserted = {op["id"] for op in ops if op["op"] == "AddComponent"}
+    used = []
+
+    def use(handle: str) -> None:
+        if handle and handle not in inserted and handle not in used:
+            used.append(handle)
+
+    for op in ops:
+        if op["op"] in ("Place", "Fix", "Unfix"):
+            use(op["component"])
+        elif op["op"] == "Mate":
+            for side in (op["a"], op["b"]):
+                use(_ref_handle(side, op["kind"] == "lock"))
+    for handle in fields["frames"]:
+        use(handle)
+    test = fields.get("turnTest")
+    if test:
+        for handle in test["handles"]:
+            use(handle)
+        use(_ref_handle(test["against"], False))
+    return used
+
+
 def job(fields: dict, key: str, components=None) -> dict:
     """A whole job from a plan's ``job_fields()`` (schema, job, plan, senses, frames, turnTest), with the request key,
-    the components earlier changes named and no locators, in the wire order."""
-    data = {"schema": fields["schema"], "job": fields["job"], "requestKey": key, "plan": fields["plan"],
-            "components": components or {}, "senses": fields["senses"], "frames": fields["frames"], "locators": []}
+    the library, exactly the components it needs of those earlier changes named, and no locators, in the wire
+    order."""
+    known = components or {}
+    needed = needed_bindings(fields)
+    missing = [h for h in needed if h not in known]
+    assert not missing, f"{key}: no earlier change named {missing}"
+    data = {"schema": fields["schema"], "job": fields["job"], "requestKey": key, "library": dict(LIBRARY),
+            "plan": fields["plan"], "components": {h: known[h] for h in needed}, "senses": fields["senses"],
+            "frames": fields["frames"], "locators": []}
     if "turnTest" in fields:
         data["turnTest"] = fields["turnTest"]
     return data

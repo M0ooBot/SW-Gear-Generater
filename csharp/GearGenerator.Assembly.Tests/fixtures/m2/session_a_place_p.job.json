@@ -2,6 +2,10 @@
  "schema": 1,
  "job": "assembly.build",
  "requestKey": "gj-m2-a-place-p",
+ "library": {
+  "name": "gear-generator",
+  "minVersion": "0.4.0"
+ },
  "plan": {
   "kind": "assembly",
   "recipe": "",

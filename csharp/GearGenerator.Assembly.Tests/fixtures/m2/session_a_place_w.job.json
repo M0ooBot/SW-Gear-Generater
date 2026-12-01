@@ -2,6 +2,10 @@
  "schema": 1,
  "job": "assembly.edit",
  "requestKey": "gj-m2-a-place-w",
+ "library": {
+  "name": "gear-generator",
+  "minVersion": "0.4.0"
+ },
  "plan": {
   "kind": "assembly",
   "recipe": "",
@@ -81,10 +85,6 @@
   "layout": {
    "name": "Box_Layout-1",
    "path": "C:\\Work\\Box_Layout.SLDPRT"
-  },
-  "gear1": {
-   "name": "P-1",
-   "path": "C:\\Work\\P.SLDPRT"
   }
  },
  "senses": {},

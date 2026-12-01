@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    GearGenerator.Assembly (docs/PLAN-MCP.md §2.2-§2.4, §2.8, phase M2): the assembly jobs' types and reader, the
+    interpreter of assembly.build / assembly.edit / assembly.read over IGearAssembly (the slice of swbuild.SolidWorks an
+    assembly job uses), and the reusable recipes it rests on: mate references (plane, axis, origin), placements and
+    frames, the AddMate5 argument rows, the gear mate's sense settled by rule H, and the turn test. Pure .NET, as
+    GearGenerator.Jobs is: no COM, no interop, no SW-Agent reference, so it builds and is tested on any machine.
+    GearGenerator.Assembly.Worker implements IGearAssembly over the SolidWorks 2024 interop and SW-Agent's Kit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- CA1716/CA1720: Python's protocol words kept so the port reads against swbuild.py and swcom.py line for line. -->
+    <NoWarn>$(NoWarn);CA1716;CA1720</NoWarn>
+    <RootNamespace>GearGenerator.Assembly</RootNamespace>
+    <AssemblyName>GearGenerator.Assembly</AssemblyName>
+    <Version>0.4.0</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GearGenerator.Assembly.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GearGenerator.Jobs\GearGenerator.Jobs.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    GearGenerator.Assembly.Tests (PLAN-MCP §2.7 guards 2 and 3, phase M2): the assembly reader, recipes, interpreter
+    and turn test held to fixtures that fixtures/make_m2_fixtures.py writes from the repository's own Python
+    (jobs.assembly_plan's place and mesh plans, swbuild.turn_between, findings.py), run against a fake assembly that
+    simulates components, mates, equations and a turning gear train. No COM, no SolidWorks, no SW-Agent. An xUnit v3
+    test executable: build it and run the exe.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>GearGenerator.Assembly.Tests</RootNamespace>
+    <AssemblyName>GearGenerator.Assembly.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GearGenerator.Assembly\GearGenerator.Assembly.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="fixtures\m2\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures\m2" />
+    <None Include="fixtures\m4\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures\m4" />
+    <None Include="fixtures\make_m2_fixtures.py" />
+    <None Include="fixtures\make_m4_fixtures.py" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    GearGenerator.Assembly.DevBundle: the DEVELOPMENT bundle's worker assembly (PLAN-MCP phase M2; SPEC/09 X2). A small
+    adapter, the one DLL its manifest (extension.json here, extension id gear-generator-m2-dev) names as worker.assembly,
+    because SW-Agent resolves every entry type in that one DLL only (WorkerLibraryFiles.RequireEntry). Its entry types
+    call the real entry bodies in the libraries staged beside it:
+      assembly.build, assembly.edit, assembly.read   GearGenerator.Assembly.Worker's AssemblyEntryHost (test hooks taken)
+      part.build, part.read                         GearGenerator.Worker's PartBuildEntry and PartReadEntry, unchanged
+      assembly.locators                             GearGenerator.Locators' LocatorEntry, unchanged
+    It does NOT replace or change the production M1 manifest (GearGenerator.Worker/extension.json, id gear-generator),
+    its staging script or its package folder: stage this bundle with stage-dev-bundle.ps1 into a folder of its own.
+    Nothing here is qualified on SolidWorks; the bundle exists so that the coordinator can run M2's live jobs.
+
+    Inputs from outside this repository, never committed (as GearGenerator.Worker):
+      SwAgentReferenceDir  a folder holding SW-Agent's SwAgent.Extensions.dll and SwAgent.Kit.dll.
+      SwInteropDir         SolidWorks 2024's api\redist (interop major 32), referenced and never embedded.
+    Nothing SW-Agent or SolidWorks ships is copied to the output (Private false): SW-Agent refuses a worker folder whose
+    DLL shadows SwAgent.* or SolidWorks.Interop.* (WorkerLibraryFiles.IsShared).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <RootNamespace>GearGenerator.Assembly.DevBundle</RootNamespace>
+    <AssemblyName>GearGenerator.Assembly.DevBundle</AssemblyName>
+    <Version>0.4.0</Version>
+    <!-- Only IL DLLs may sit in an extension's worker folder: no deps.json, no satellite folders. -->
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <SwInteropDir Condition="'$(SwInteropDir)' == ''">C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS (2)\api\redist\</SwInteropDir>
+    <_GearInteropDir>$([MSBuild]::EnsureTrailingSlash('$(SwInteropDir)'))</_GearInteropDir>
+    <_GearSwAgentDir Condition="'$(SwAgentReferenceDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(SwAgentReferenceDir)'))</_GearSwAgentDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GearGenerator.Assembly.Worker\GearGenerator.Assembly.Worker.csproj" />
+    <ProjectReference Include="..\GearGenerator.Worker\GearGenerator.Worker.csproj" />
+    <ProjectReference Include="..\GearGenerator.Locators\GearGenerator.Locators.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="SwAgent.Extensions">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Extensions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SwAgent.Kit">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Kit.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.sldworks">
+      <HintPath>$(_GearInteropDir)SolidWorks.Interop.sldworks.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.swconst">
+      <HintPath>$(_GearInteropDir)SolidWorks.Interop.swconst.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="extension.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="stage-dev-bundle.ps1" />
+    <None Include="README.md" />
+  </ItemGroup>
+
+  <Target Name="GearDevBundleCheckInputs" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(SwAgentReferenceDir)' == ''"
+           Text="Set SwAgentReferenceDir (property or environment variable) to a folder holding SW-Agent's SwAgent.Extensions.dll and SwAgent.Kit.dll." />
+    <Error Condition="'$(SwAgentReferenceDir)' != '' and (!Exists('$(_GearSwAgentDir)SwAgent.Extensions.dll') or !Exists('$(_GearSwAgentDir)SwAgent.Kit.dll'))"
+           Text="SwAgentReferenceDir '$(SwAgentReferenceDir)' does not hold SwAgent.Extensions.dll and SwAgent.Kit.dll." />
+    <Error Condition="!Exists('$(_GearInteropDir)SolidWorks.Interop.sldworks.dll') or !Exists('$(_GearInteropDir)SolidWorks.Interop.swconst.dll')"
+           Text="SolidWorks interop DLLs not found in '$(_GearInteropDir)'. Set SwInteropDir to a SolidWorks 2024 api\redist folder." />
+  </Target>
+</Project>

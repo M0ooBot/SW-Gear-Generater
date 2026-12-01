@@ -2,6 +2,10 @@
  "schema": 1,
  "job": "assembly.edit",
  "requestKey": "gj-m2-bevel-mesh1",
+ "library": {
+  "name": "gear-generator",
+  "minVersion": "0.4.0"
+ },
  "plan": {
   "kind": "assembly",
   "recipe": "",
@@ -26,10 +30,6 @@
   ]
  },
  "components": {
-  "layout": {
-   "name": "Box_Layout-1",
-   "path": "C:\\Out\\/Bevel_Reducer_Layout.SLDPRT"
-  },
   "gear1": {
    "name": "G1-1",
    "path": "C:\\Out\\/Bevel_m3_N20_M40.SLDPRT"
@@ -45,6 +45,10 @@
   "gear4": {
    "name": "G4-1",
    "path": "C:\\Out\\/Gear_m2_N51.SLDPRT"
+  },
+  "layout": {
+   "name": "Box_Layout-1",
+   "path": "C:\\Out\\/Bevel_Reducer_Layout.SLDPRT"
   }
  },
  "senses": {

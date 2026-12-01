@@ -1,0 +1,119 @@
+{
+ "job": {
+  "schema": 1,
+  "job": "assembly.turn",
+  "requestKey": "gj-m4-turn",
+  "library": {
+   "name": "gear-generator",
+   "minVersion": "0.4.0"
+  },
+  "plan": {
+   "kind": "assembly",
+   "recipe": "",
+   "ops": []
+  },
+  "components": {},
+  "senses": {},
+  "frames": {},
+  "locators": [],
+  "turnTest": {
+   "drive": "P",
+   "driveHandle": "gear1",
+   "drivePlane": "gear1:plane2",
+   "against": "layout:plane3",
+   "globalName": "Turn Test Drive",
+   "mateName": "Turn Test Drive P",
+   "startDeg": 90.0,
+   "stepDeg": 30.0,
+   "driveTurnDeg": 30.0,
+   "driveSenseMeasured": true,
+   "gears": [
+    "P",
+    "W"
+   ],
+   "handles": [
+    "gear1",
+    "gear2"
+   ],
+   "ratio": {
+    "P": 1.0,
+    "W": -0.3333333333333333
+   },
+   "expectedDeg": {
+    "P": 30.0,
+    "W": -10.0
+   },
+   "toleranceRad": 1e-05,
+   "backToleranceMm": 1e-06
+  },
+  "inspect": {
+   "schema": 1,
+   "components": [
+    {
+     "handle": "layout",
+     "name": "Box_Layout-1",
+     "gear": ""
+    },
+    {
+     "handle": "gear1",
+     "name": "P-1",
+     "gear": "P"
+    },
+    {
+     "handle": "gear2",
+     "name": "W-1",
+     "gear": "W"
+    }
+   ],
+   "interference": {
+    "scope": "assembly",
+    "at": [
+     "static",
+     "drive-start",
+     "drive-step"
+    ],
+    "components": [],
+    "restoreSelection": true,
+    "options": [
+     [
+      "TreatCoincidenceAsInterference",
+      false
+     ],
+     [
+      "TreatSubAssembliesAsComponents",
+      true
+     ],
+     [
+      "IncludeMultibodyPartInterferences",
+      true
+     ],
+     [
+      "MakeInterferingPartsTransparent",
+      false
+     ],
+     [
+      "CreateFastenersFolder",
+      false
+     ],
+     [
+      "IgnoreHiddenBodies",
+      true
+     ],
+     [
+      "ShowIgnoredInterferences",
+      false
+     ],
+     [
+      "UseTransform",
+      false
+     ]
+    ]
+   }
+  }
+ },
+ "params": {
+  "preserveExisting": true,
+  "mayChange": [],
+  "expectNoNetChange": true
+ }
+}

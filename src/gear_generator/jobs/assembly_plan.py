@@ -77,6 +77,7 @@ TURN_TOLERANCE = 1e-5           # radians on each relation of the turn test: swb
 PHASE_TOLERANCE = 0.01          # of a pitch: a tooth this far from its space is out of phase (geometry.phases)
 SPACING_TOLERANCE = 1e-12       # a component of a unit vector this near 0 is 0 (geometry.CARDINAL_SNAP)
 
+TURN_DISCRIMINATION_DEG = 1.0  # minimum separation of the expected pose from rest and from reverse
 TURN_TEST_DEG = 30.0            # PLAN-MCP §2.8 step 3, the demonstration's 90° -> 120°
 TURN_TEST_GLOBAL = "Turn Test Drive"
 # The angles a drive mate's value has been seen at: tier 8 drove 10° -> 40° (p8_motion.DRIVE_FROM, DRIVE_TO), the
@@ -736,6 +737,12 @@ def turn_test_for(box: AssemblyBox, drive: str, step_deg: float = TURN_TEST_DEG)
     return _turn_test(box, (drive,), step_deg, only=True)
 
 
+def turn_is_discriminating(expected_deg: float, margin_deg: float = TURN_DISCRIMINATION_DEG) -> bool:
+    """Two frames must distinguish the expected pose from standing still and from the reverse."""
+    return (math.isfinite(expected_deg) and abs(math.remainder(expected_deg, 360.0)) > margin_deg
+            and abs(math.remainder(expected_deg, 180.0)) > margin_deg / 2.0)
+
+
 def _turn_test(box: AssemblyBox, prefer: Sequence[str], step_deg: float, only: bool = False) -> TurnTest:
     step = _finite(step_deg, "turnTestDeg")
     if not 0.0 < abs(step) < 90.0:
@@ -761,7 +768,17 @@ def _turn_test(box: AssemblyBox, prefer: Sequence[str], step_deg: float, only: b
             continue
         own = _drive_turn(p.frame, signed)
         k = Fraction(1) / ratio[gear]
-        ratios = {g: float(ratio[g] * k) for g in order}
+        try:
+            ratios = {g: float(ratio[g] * k) for g in order}
+        except OverflowError:
+            tried.append(f"the train's ratio to {gear} is too large")
+            continue
+        expected = {g: ratios[g] * own for g in order}
+        ambiguous = [g for g in order if not turn_is_discriminating(expected[g])]
+        if ambiguous:
+            tried.append(f"driving {gear} by {_deg(signed)}° gives {ambiguous[0]} a turn whose final pose "
+                         "cannot be distinguished from standing still or turning the other way")
+            continue
         measured = axis[2] > 0 and abs(start - DRIVE_MEASURED_START_DEG) <= ANGLE_SLACK and \
             getattr(findings, "DEMONSTRATION_DRIVE_HOLDS", None) is True and \
             getattr(findings, "DEMONSTRATION_DRIVE_SENSE", None) == 1
@@ -773,11 +790,11 @@ def _turn_test(box: AssemblyBox, prefer: Sequence[str], step_deg: float, only: b
         return TurnTest(gear, p.handle, f"{p.handle}:{GEAR_TOP_PLANE}", LAYOUT_RIGHT_PLANE, TURN_TEST_GLOBAL,
                         f"{TURN_TEST_GLOBAL} {gear}", round(start, 12) + 0.0, signed, own, measured, tuple(order),
                         tuple(_placement(box, g).handle for g in order), ratios,
-                        {g: ratios[g] * own for g in order}, notes=tuple(notes))
+                        expected, notes=tuple(notes))
     raise PlanRefused("The turn test drives a gear on a Z+ or Z- shaft by an angle mate to the layout part's Right "
                       f"plane between {_deg(DRIVE_SEEN_DEG[0])}° and {_deg(DRIVE_SEEN_DEG[1])}°, the angles the "
                       f"probes drove at, and no gear of this train can be driven so ({'; '.join(tried)}); so nothing "
-                      "is made. Pass turnTest: false, and turn the train by hand to check it.")
+                      "is made. Choose another turnTestDeg if the pose is ambiguous. Pass turnTest: false to turn the train by hand.")
 
 
 def _train(box: AssemblyBox, start: str) -> Dict[str, Fraction]:
