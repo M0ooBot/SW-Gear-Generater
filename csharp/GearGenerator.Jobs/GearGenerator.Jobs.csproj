@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    GearGenerator.Jobs (docs/PLAN-MCP.md §4): the gear job and result types, the interpreter of a part job over
+    IGearSolidWorks (the slice of swbuild.SolidWorks a part build and a part read use), the verify rules, rule H and
+    Findings.cs. Pure .NET: no COM, no SolidWorks interop, no SW-Agent reference, so it builds and is tested on any
+    machine. GearGenerator.Worker implements IGearSolidWorks over the interop and is the only project that calls
+    SolidWorks.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- CA1716 (a parameter named template or end) and CA1720 (PyText.Int): the names are Python's protocol's and
+         Python's own words, kept so the port reads against swbuild.py line for line. -->
+    <NoWarn>$(NoWarn);CA1716;CA1720</NoWarn>
+    <RootNamespace>GearGenerator.Jobs</RootNamespace>
+    <AssemblyName>GearGenerator.Jobs</AssemblyName>
+    <Version>0.4.0</Version>
+  </PropertyGroup>
+
+</Project>

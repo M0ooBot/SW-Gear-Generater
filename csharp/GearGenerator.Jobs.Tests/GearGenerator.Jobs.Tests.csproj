@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    GearGenerator.Jobs.Tests (docs/PLAN-MCP.md §2.7, guards 2 and 3): the C# interpreter and rule H held to the M1
+    fixtures that probe/csharp/m1_fixtures.py writes to tests/fixtures/jobs/m1/. No COM, no SolidWorks, no SW-Agent:
+    runs on any machine with the .NET 10 SDK. From the repository root, run dotnet test with its project option
+    naming csharp/GearGenerator.Jobs.Tests (xUnit v3 with Microsoft.Testing.Platform; an XML comment cannot hold the
+    option's two dashes). The fixtures are found by walking up from the executable to the repository's
+    tests/fixtures/jobs/m1 (or at GEAR_M1_FIXTURES). ResultContractTests also holds
+    tests/fixtures/jobs/m1-results/outcomes.json to what the library makes; GEAR_WRITE_RESULTS=1 writes it afresh.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>GearGenerator.Jobs.Tests</RootNamespace>
+    <AssemblyName>GearGenerator.Jobs.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GearGenerator.Jobs\GearGenerator.Jobs.csproj" />
+  </ItemGroup>
+
+</Project>
