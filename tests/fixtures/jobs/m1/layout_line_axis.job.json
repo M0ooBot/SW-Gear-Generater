@@ -1,0 +1,160 @@
+{
+ "schema": 1,
+ "job": "part.build",
+ "requestKey": "gj-fixture-m1-layout_line_axis",
+ "plan": {
+  "kind": "layout",
+  "recipe": "",
+  "ops": [
+   {
+    "op": "NewPart",
+    "template": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "S1 X",
+    "expression": "-30",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "S1 Y",
+    "expression": "10",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "S2 Y",
+    "expression": "94.852814",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "S2 Z",
+    "expression": "8",
+    "radian_expression": ""
+   },
+   {
+    "op": "RefPlane",
+    "id": "x1",
+    "name": "S1 X Plane",
+    "plane": 3,
+    "offset": 30.0,
+    "flip": true,
+    "offset_dim": "Offset"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Offset@S1 X Plane",
+    "expression": "- \"S1 X\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "RefPlane",
+    "id": "y1",
+    "name": "S1 Y Plane",
+    "plane": 2,
+    "offset": 10.0,
+    "flip": false,
+    "offset_dim": "Offset"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Offset@S1 Y Plane",
+    "expression": "\"S1 Y\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "Axis",
+    "id": "axis1",
+    "name": "S1 Axis",
+    "planes": [
+     "y1",
+     "x1"
+    ]
+   },
+   {
+    "op": "RefPlane",
+    "id": "y2",
+    "name": "S2 Y Plane",
+    "plane": 2,
+    "offset": 94.852814,
+    "flip": false,
+    "offset_dim": "Offset"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Offset@S2 Y Plane",
+    "expression": "\"S2 Y\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "RefPlane",
+    "id": "z2",
+    "name": "S2 Z Plane",
+    "plane": 1,
+    "offset": 8.0,
+    "flip": false,
+    "offset_dim": "Offset"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Offset@S2 Z Plane",
+    "expression": "\"S2 Z\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "Axis",
+    "id": "axis2",
+    "name": "S2 Axis",
+    "planes": [
+     "y2",
+     "z2"
+    ]
+   },
+   {
+    "op": "LineAxis",
+    "id": "axis3",
+    "name": "S3 Axis",
+    "point": [
+     -110.0,
+     94.852814,
+     8.0
+    ],
+    "direction": [
+     -0.49999999999997347,
+     0.866025403784454,
+     0.0
+    ],
+    "length": 100.0
+   },
+   {
+    "op": "Rebuild"
+   }
+  ]
+ },
+ "expect": {
+  "globals": {
+   "degrees": {
+    "S1 X": -30.0,
+    "S1 Y": 10.0,
+    "S2 Y": 94.852814,
+    "S2 Z": 8.0
+   },
+   "radians": {
+    "S1 X": -30.0,
+    "S1 Y": 10.0,
+    "S2 Y": 94.852814,
+    "S2 Z": 8.0
+   }
+  },
+  "valueTolerance": 1e-06
+ },
+ "senses": {},
+ "frames": {},
+ "locators": [],
+ "library": {
+  "name": "gear-generator",
+  "minVersion": "0.4.0"
+ }
+}

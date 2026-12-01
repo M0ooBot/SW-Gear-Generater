@@ -1,0 +1,374 @@
+{
+ "format": "gear-generator/m1-job-trace",
+ "formatVersion": 1,
+ "name": "layout_line_axis",
+ "about": "A layout part of three shafts (after W6's fixture B): S1 along Z+ at x = -30 through two made planes, one flipped; S2 along X+ through two; S3 slanted on a fixed line. Covers RefPlane, an Axis through made planes, and LineAxis, which no gear plan uses.",
+ "job": "layout_line_axis.job.json",
+ "jobSha256": "f6f5c32098c762f80116dffdd66306ec7a3dff619468c12e9019cc42f3f94594",
+ "kind": "layout",
+ "recipe": "",
+ "spec": {
+  "layoutShafts": [
+   {
+    "id": "S1",
+    "mounted_on": "frame",
+    "x": "-30",
+    "y": "10",
+    "z": "0",
+    "axis": "Z+",
+    "role": "input",
+    "copies": "",
+    "speed": "1000",
+    "torque": "5",
+    "notes": "",
+    "row": 0
+   },
+   {
+    "id": "S2",
+    "mounted_on": "frame",
+    "x": "0",
+    "y": "94.852814",
+    "z": "8",
+    "axis": "X+",
+    "role": "",
+    "copies": "",
+    "speed": "",
+    "torque": "",
+    "notes": "",
+    "row": 0
+   },
+   {
+    "id": "S3",
+    "mounted_on": "frame",
+    "x": "-110",
+    "y": "94.852814",
+    "z": "8",
+    "axis": "-1, 1.732050807569, 0",
+    "role": "output",
+    "copies": "",
+    "speed": "",
+    "torque": "",
+    "notes": "",
+    "row": 0
+   }
+  ]
+ },
+ "warnings": [],
+ "generator": "probe/csharp/m1_fixtures.py",
+ "protocol": "swbuild.SolidWorks",
+ "scenarios": [
+  {
+   "name": "degrees",
+   "about": "Every step answered as SolidWorks 2026 and 2024 answered M0: a new part in degrees, every name kept, every sketch fully defined, the rebuild clean.",
+   "answers": {
+    "revision": [
+     34,
+     0,
+     0
+    ],
+    "document": {
+     "title": "Part1",
+     "path": "",
+     "docType": 1
+    },
+    "trig": "degrees",
+    "rebuild": true,
+    "renamed": {},
+    "renamedDimensions": {},
+    "sketchStatus": {
+     "default": 3
+    },
+    "equationValues": {
+     "S1 X": -30.0,
+     "S1 Y": 10.0,
+     "S2 Y": 94.852814,
+     "S2 Z": 8.0
+    },
+    "sharedPoints": "location",
+    "relationNotes": [],
+    "equationIndex": "count",
+    "refuse": []
+   },
+   "trace": [
+    {"seq": 1, "call": "begin_build", "args": {}, "result": null},
+    {"seq": 2, "call": "new_part", "args": {"template": ""}, "result": {"title": "Part1", "path": "", "docType": 1}},
+    {"seq": 3, "call": "detect_trig_units", "args": {}, "result": "degrees"},
+    {"seq": 4, "call": "set_rebuild_suppressed", "args": {"suppressed": true}, "result": null},
+    {"seq": 5, "call": "add_global_variable", "args": {"name": "S1 X", "expression": "-30"}, "result": 0},
+    {"seq": 6, "call": "add_global_variable", "args": {"name": "S1 Y", "expression": "10"}, "result": 1},
+    {"seq": 7, "call": "add_global_variable", "args": {"name": "S2 Y", "expression": "94.852814"}, "result": 2},
+    {"seq": 8, "call": "add_global_variable", "args": {"name": "S2 Z", "expression": "8"}, "result": 3},
+    {"seq": 9, "call": "ref_plane", "args": {"handle": "x1", "name": "S1 X Plane", "plane": 3, "offset": 30.0, "flip": true, "offset_dim": "Offset"}, "result": ["S1 X Plane", "Offset"]},
+    {"seq": 10, "call": "link_dimension", "args": {"dimension": "Offset@S1 X Plane", "expression": "- \"S1 X\""}, "result": 4},
+    {"seq": 11, "call": "ref_plane", "args": {"handle": "y1", "name": "S1 Y Plane", "plane": 2, "offset": 10.0, "flip": false, "offset_dim": "Offset"}, "result": ["S1 Y Plane", "Offset"]},
+    {"seq": 12, "call": "link_dimension", "args": {"dimension": "Offset@S1 Y Plane", "expression": "\"S1 Y\""}, "result": 5},
+    {"seq": 13, "call": "insert_axis", "args": {"handle": "axis1", "name": "S1 Axis", "planes": ["y1", "x1"]}, "result": "S1 Axis"},
+    {"seq": 14, "call": "ref_plane", "args": {"handle": "y2", "name": "S2 Y Plane", "plane": 2, "offset": 94.852814, "flip": false, "offset_dim": "Offset"}, "result": ["S2 Y Plane", "Offset"]},
+    {"seq": 15, "call": "link_dimension", "args": {"dimension": "Offset@S2 Y Plane", "expression": "\"S2 Y\""}, "result": 6},
+    {"seq": 16, "call": "ref_plane", "args": {"handle": "z2", "name": "S2 Z Plane", "plane": 1, "offset": 8.0, "flip": false, "offset_dim": "Offset"}, "result": ["S2 Z Plane", "Offset"]},
+    {"seq": 17, "call": "link_dimension", "args": {"dimension": "Offset@S2 Z Plane", "expression": "\"S2 Z\""}, "result": 7},
+    {"seq": 18, "call": "insert_axis", "args": {"handle": "axis2", "name": "S2 Axis", "planes": ["y2", "z2"]}, "result": "S2 Axis"},
+    {"seq": 19, "call": "line_axis", "args": {"handle": "axis3", "name": "S3 Axis", "point": [-110.0, 94.852814, 8.0], "direction": [-0.49999999999997347, 0.866025403784454, 0.0], "length": 100.0}, "result": "S3 Axis"},
+    {"seq": 20, "call": "set_rebuild_suppressed", "args": {"suppressed": false}, "result": null},
+    {"seq": 21, "call": "rebuild", "args": {"kind": "static"}, "result": true},
+    {"seq": 22, "call": "equation_values", "args": {}, "result": {"S1 X": -30.0, "S1 Y": 10.0, "S2 Y": 94.852814, "S2 Z": 8.0}},
+    {"seq": 23, "call": "end_build", "args": {}, "result": null}
+   ],
+   "result": {
+    "ok": true,
+    "kind": "layout",
+    "recipe": "",
+    "document": "Part1",
+    "trig": "degrees",
+    "done": [
+     "new part Part1",
+     "trig units measured: degrees",
+     "global \"S1 X\"",
+     "global \"S1 Y\"",
+     "global \"S2 Y\"",
+     "global \"S2 Z\"",
+     "plane S1 X Plane",
+     "link \"Offset@S1 X Plane\"",
+     "plane S1 Y Plane",
+     "link \"Offset@S1 Y Plane\"",
+     "axis S1 Axis",
+     "plane S2 Y Plane",
+     "link \"Offset@S2 Y Plane\"",
+     "plane S2 Z Plane",
+     "link \"Offset@S2 Z Plane\"",
+     "axis S2 Axis",
+     "axis S3 Axis on S3 Line",
+     "4 globals read back and match the maths"
+    ],
+    "failures": [],
+    "stoppedAt": "",
+    "features": [
+     "S1 X Plane",
+     "S1 Y Plane",
+     "S1 Axis",
+     "S2 Y Plane",
+     "S2 Z Plane",
+     "S2 Axis",
+     "S3 Axis"
+    ],
+    "dimensions": {
+     "Offset@S1 X Plane": "Offset@S1 X Plane",
+     "Offset@S1 Y Plane": "Offset@S1 Y Plane",
+     "Offset@S2 Y Plane": "Offset@S2 Y Plane",
+     "Offset@S2 Z Plane": "Offset@S2 Z Plane"
+    },
+    "manual": [],
+    "checks": [],
+    "rebuilt": true
+   }
+  },
+  {
+   "name": "radians",
+   "about": "As 'degrees', in a part whose trig units are radians: each global with a radian form is added in it, and the values read back are the radian document's.",
+   "answers": {
+    "revision": [
+     34,
+     0,
+     0
+    ],
+    "document": {
+     "title": "Part1",
+     "path": "",
+     "docType": 1
+    },
+    "trig": "radians",
+    "rebuild": true,
+    "renamed": {},
+    "renamedDimensions": {},
+    "sketchStatus": {
+     "default": 3
+    },
+    "equationValues": {
+     "S1 X": -30.0,
+     "S1 Y": 10.0,
+     "S2 Y": 94.852814,
+     "S2 Z": 8.0
+    },
+    "sharedPoints": "location",
+    "relationNotes": [],
+    "equationIndex": "count",
+    "refuse": []
+   },
+   "trace": [
+    {"seq": 1, "call": "begin_build", "args": {}, "result": null},
+    {"seq": 2, "call": "new_part", "args": {"template": ""}, "result": {"title": "Part1", "path": "", "docType": 1}},
+    {"seq": 3, "call": "detect_trig_units", "args": {}, "result": "radians"},
+    {"seq": 4, "call": "set_rebuild_suppressed", "args": {"suppressed": true}, "result": null},
+    {"seq": 5, "call": "add_global_variable", "args": {"name": "S1 X", "expression": "-30"}, "result": 0},
+    {"seq": 6, "call": "add_global_variable", "args": {"name": "S1 Y", "expression": "10"}, "result": 1},
+    {"seq": 7, "call": "add_global_variable", "args": {"name": "S2 Y", "expression": "94.852814"}, "result": 2},
+    {"seq": 8, "call": "add_global_variable", "args": {"name": "S2 Z", "expression": "8"}, "result": 3},
+    {"seq": 9, "call": "ref_plane", "args": {"handle": "x1", "name": "S1 X Plane", "plane": 3, "offset": 30.0, "flip": true, "offset_dim": "Offset"}, "result": ["S1 X Plane", "Offset"]},
+    {"seq": 10, "call": "link_dimension", "args": {"dimension": "Offset@S1 X Plane", "expression": "- \"S1 X\""}, "result": 4},
+    {"seq": 11, "call": "ref_plane", "args": {"handle": "y1", "name": "S1 Y Plane", "plane": 2, "offset": 10.0, "flip": false, "offset_dim": "Offset"}, "result": ["S1 Y Plane", "Offset"]},
+    {"seq": 12, "call": "link_dimension", "args": {"dimension": "Offset@S1 Y Plane", "expression": "\"S1 Y\""}, "result": 5},
+    {"seq": 13, "call": "insert_axis", "args": {"handle": "axis1", "name": "S1 Axis", "planes": ["y1", "x1"]}, "result": "S1 Axis"},
+    {"seq": 14, "call": "ref_plane", "args": {"handle": "y2", "name": "S2 Y Plane", "plane": 2, "offset": 94.852814, "flip": false, "offset_dim": "Offset"}, "result": ["S2 Y Plane", "Offset"]},
+    {"seq": 15, "call": "link_dimension", "args": {"dimension": "Offset@S2 Y Plane", "expression": "\"S2 Y\""}, "result": 6},
+    {"seq": 16, "call": "ref_plane", "args": {"handle": "z2", "name": "S2 Z Plane", "plane": 1, "offset": 8.0, "flip": false, "offset_dim": "Offset"}, "result": ["S2 Z Plane", "Offset"]},
+    {"seq": 17, "call": "link_dimension", "args": {"dimension": "Offset@S2 Z Plane", "expression": "\"S2 Z\""}, "result": 7},
+    {"seq": 18, "call": "insert_axis", "args": {"handle": "axis2", "name": "S2 Axis", "planes": ["y2", "z2"]}, "result": "S2 Axis"},
+    {"seq": 19, "call": "line_axis", "args": {"handle": "axis3", "name": "S3 Axis", "point": [-110.0, 94.852814, 8.0], "direction": [-0.49999999999997347, 0.866025403784454, 0.0], "length": 100.0}, "result": "S3 Axis"},
+    {"seq": 20, "call": "set_rebuild_suppressed", "args": {"suppressed": false}, "result": null},
+    {"seq": 21, "call": "rebuild", "args": {"kind": "static"}, "result": true},
+    {"seq": 22, "call": "equation_values", "args": {}, "result": {"S1 X": -30.0, "S1 Y": 10.0, "S2 Y": 94.852814, "S2 Z": 8.0}},
+    {"seq": 23, "call": "end_build", "args": {}, "result": null}
+   ],
+   "result": {
+    "ok": true,
+    "kind": "layout",
+    "recipe": "",
+    "document": "Part1",
+    "trig": "radians",
+    "done": [
+     "new part Part1",
+     "trig units measured: radians",
+     "global \"S1 X\"",
+     "global \"S1 Y\"",
+     "global \"S2 Y\"",
+     "global \"S2 Z\"",
+     "plane S1 X Plane",
+     "link \"Offset@S1 X Plane\"",
+     "plane S1 Y Plane",
+     "link \"Offset@S1 Y Plane\"",
+     "axis S1 Axis",
+     "plane S2 Y Plane",
+     "link \"Offset@S2 Y Plane\"",
+     "plane S2 Z Plane",
+     "link \"Offset@S2 Z Plane\"",
+     "axis S2 Axis",
+     "axis S3 Axis on S3 Line",
+     "4 globals read back and match the maths"
+    ],
+    "failures": [],
+    "stoppedAt": "",
+    "features": [
+     "S1 X Plane",
+     "S1 Y Plane",
+     "S1 Axis",
+     "S2 Y Plane",
+     "S2 Z Plane",
+     "S2 Axis",
+     "S3 Axis"
+    ],
+    "dimensions": {
+     "Offset@S1 X Plane": "Offset@S1 X Plane",
+     "Offset@S1 Y Plane": "Offset@S1 Y Plane",
+     "Offset@S2 Y Plane": "Offset@S2 Y Plane",
+     "Offset@S2 Z Plane": "Offset@S2 Z Plane"
+    },
+    "manual": [],
+    "checks": [],
+    "rebuilt": true
+   }
+  },
+  {
+   "name": "renamed-line-axis",
+   "about": "SolidWorks keeps the axis 'S3 Axis' as 'Axis1': the build stops at it.",
+   "answers": {
+    "revision": [
+     34,
+     0,
+     0
+    ],
+    "document": {
+     "title": "Part1",
+     "path": "",
+     "docType": 1
+    },
+    "trig": "degrees",
+    "rebuild": true,
+    "renamed": {
+     "S3 Axis": "Axis1"
+    },
+    "renamedDimensions": {},
+    "sketchStatus": {
+     "default": 3
+    },
+    "equationValues": null,
+    "sharedPoints": "location",
+    "relationNotes": [],
+    "equationIndex": "count",
+    "refuse": []
+   },
+   "trace": [
+    {"seq": 1, "call": "begin_build", "args": {}, "result": null},
+    {"seq": 2, "call": "new_part", "args": {"template": ""}, "result": {"title": "Part1", "path": "", "docType": 1}},
+    {"seq": 3, "call": "detect_trig_units", "args": {}, "result": "degrees"},
+    {"seq": 4, "call": "set_rebuild_suppressed", "args": {"suppressed": true}, "result": null},
+    {"seq": 5, "call": "add_global_variable", "args": {"name": "S1 X", "expression": "-30"}, "result": 0},
+    {"seq": 6, "call": "add_global_variable", "args": {"name": "S1 Y", "expression": "10"}, "result": 1},
+    {"seq": 7, "call": "add_global_variable", "args": {"name": "S2 Y", "expression": "94.852814"}, "result": 2},
+    {"seq": 8, "call": "add_global_variable", "args": {"name": "S2 Z", "expression": "8"}, "result": 3},
+    {"seq": 9, "call": "ref_plane", "args": {"handle": "x1", "name": "S1 X Plane", "plane": 3, "offset": 30.0, "flip": true, "offset_dim": "Offset"}, "result": ["S1 X Plane", "Offset"]},
+    {"seq": 10, "call": "link_dimension", "args": {"dimension": "Offset@S1 X Plane", "expression": "- \"S1 X\""}, "result": 4},
+    {"seq": 11, "call": "ref_plane", "args": {"handle": "y1", "name": "S1 Y Plane", "plane": 2, "offset": 10.0, "flip": false, "offset_dim": "Offset"}, "result": ["S1 Y Plane", "Offset"]},
+    {"seq": 12, "call": "link_dimension", "args": {"dimension": "Offset@S1 Y Plane", "expression": "\"S1 Y\""}, "result": 5},
+    {"seq": 13, "call": "insert_axis", "args": {"handle": "axis1", "name": "S1 Axis", "planes": ["y1", "x1"]}, "result": "S1 Axis"},
+    {"seq": 14, "call": "ref_plane", "args": {"handle": "y2", "name": "S2 Y Plane", "plane": 2, "offset": 94.852814, "flip": false, "offset_dim": "Offset"}, "result": ["S2 Y Plane", "Offset"]},
+    {"seq": 15, "call": "link_dimension", "args": {"dimension": "Offset@S2 Y Plane", "expression": "\"S2 Y\""}, "result": 6},
+    {"seq": 16, "call": "ref_plane", "args": {"handle": "z2", "name": "S2 Z Plane", "plane": 1, "offset": 8.0, "flip": false, "offset_dim": "Offset"}, "result": ["S2 Z Plane", "Offset"]},
+    {"seq": 17, "call": "link_dimension", "args": {"dimension": "Offset@S2 Z Plane", "expression": "\"S2 Z\""}, "result": 7},
+    {"seq": 18, "call": "insert_axis", "args": {"handle": "axis2", "name": "S2 Axis", "planes": ["y2", "z2"]}, "result": "S2 Axis"},
+    {"seq": 19, "call": "line_axis", "args": {"handle": "axis3", "name": "S3 Axis", "point": [-110.0, 94.852814, 8.0], "direction": [-0.49999999999997347, 0.866025403784454, 0.0], "length": 100.0}, "result": "Axis1"},
+    {"seq": 20, "call": "set_rebuild_suppressed", "args": {"suppressed": false}, "result": null},
+    {"seq": 21, "call": "rebuild", "args": {"kind": "static"}, "result": true},
+    {"seq": 22, "call": "end_build", "args": {}, "result": null}
+   ],
+   "result": {
+    "ok": false,
+    "kind": "layout",
+    "recipe": "",
+    "document": "Part1",
+    "trig": "degrees",
+    "done": [
+     "new part Part1",
+     "trig units measured: degrees",
+     "global \"S1 X\"",
+     "global \"S1 Y\"",
+     "global \"S2 Y\"",
+     "global \"S2 Z\"",
+     "plane S1 X Plane",
+     "link \"Offset@S1 X Plane\"",
+     "plane S1 Y Plane",
+     "link \"Offset@S1 Y Plane\"",
+     "axis S1 Axis",
+     "plane S2 Y Plane",
+     "link \"Offset@S2 Y Plane\"",
+     "plane S2 Z Plane",
+     "link \"Offset@S2 Z Plane\"",
+     "axis S2 Axis"
+    ],
+    "failures": [
+     [
+      "axis    'S3 Axis' on the line of 'S3 Line' from (-110, 94.852814, 8) along (-0.5, 0.866025, 0), 100 mm",
+      "SolidWorks named the axis 'Axis1' instead of 'S3 Axis', so the equations that name it would break."
+     ]
+    ],
+    "stoppedAt": "axis    'S3 Axis' on the line of 'S3 Line' from (-110, 94.852814, 8) along (-0.5, 0.866025, 0), 100 mm",
+    "features": [
+     "S1 X Plane",
+     "S1 Y Plane",
+     "S1 Axis",
+     "S2 Y Plane",
+     "S2 Z Plane",
+     "S2 Axis"
+    ],
+    "dimensions": {
+     "Offset@S1 X Plane": "Offset@S1 X Plane",
+     "Offset@S1 Y Plane": "Offset@S1 Y Plane",
+     "Offset@S2 Y Plane": "Offset@S2 Y Plane",
+     "Offset@S2 Z Plane": "Offset@S2 Z Plane"
+    },
+    "manual": [],
+    "checks": [],
+    "rebuilt": true
+   }
+  }
+ ]
+}

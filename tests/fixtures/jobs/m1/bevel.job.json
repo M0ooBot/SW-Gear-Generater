@@ -1,0 +1,1957 @@
+{
+ "schema": 1,
+ "job": "part.build",
+ "requestKey": "gj-fixture-m1-bevel",
+ "plan": {
+  "kind": "bevel",
+  "recipe": "A",
+  "ops": [
+   {
+    "op": "NewPart",
+    "template": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "No. of Teeth",
+    "expression": "20",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Module",
+    "expression": "1.5",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Bore Diameter",
+    "expression": "8",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Pressure Angle",
+    "expression": "20",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Shaft Angle",
+    "expression": "90",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Mate Teeth",
+    "expression": "40",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Pitch Cone Angle",
+    "expression": "IIF ( ( \"Mate Teeth\" / \"No. of Teeth\" + cos ( \"Shaft Angle\" ) ) > 0 , atn ( sin ( \"Shaft Angle\" ) / ( \"Mate Teeth\" / \"No. of Teeth\" + cos ( \"Shaft Angle\" ) ) ) , 180 + atn ( sin ( \"Shaft Angle\" ) / ( \"Mate Teeth\" / \"No. of Teeth\" + cos ( \"Shaft Angle\" ) ) ) )",
+    "radian_expression": "IIF ( ( \"Mate Teeth\" / \"No. of Teeth\" + cos ( \"Shaft Angle\" * pi / 180 ) ) > 0 , atn ( sin ( \"Shaft Angle\" * pi / 180 ) / ( \"Mate Teeth\" / \"No. of Teeth\" + cos ( \"Shaft Angle\" * pi / 180 ) ) ) * 180 / pi , 180 + atn ( sin ( \"Shaft Angle\" * pi / 180 ) / ( \"Mate Teeth\" / \"No. of Teeth\" + cos ( \"Shaft Angle\" * pi / 180 ) ) ) * 180 / pi )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Mate Cone Angle",
+    "expression": "\"Shaft Angle\" - \"Pitch Cone Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Addendum",
+    "expression": "IIF ( \"No. of Teeth\" >= \"Mate Teeth\" , 0.54 * \"Module\" + 0.46 * \"Module\" / ( ( \"No. of Teeth\" * cos ( \"Mate Cone Angle\" ) ) / ( \"Mate Teeth\" * cos ( \"Pitch Cone Angle\" ) ) ) , 2 * \"Module\" - ( 0.54 * \"Module\" + 0.46 * \"Module\" / ( ( \"Mate Teeth\" * cos ( \"Pitch Cone Angle\" ) ) / ( \"No. of Teeth\" * cos ( \"Mate Cone Angle\" ) ) ) ) )",
+    "radian_expression": "IIF ( \"No. of Teeth\" >= \"Mate Teeth\" , 0.54 * \"Module\" + 0.46 * \"Module\" / ( ( \"No. of Teeth\" * cos ( \"Mate Cone Angle\" * pi / 180 ) ) / ( \"Mate Teeth\" * cos ( \"Pitch Cone Angle\" * pi / 180 ) ) ) , 2 * \"Module\" - ( 0.54 * \"Module\" + 0.46 * \"Module\" / ( ( \"Mate Teeth\" * cos ( \"Pitch Cone Angle\" * pi / 180 ) ) / ( \"No. of Teeth\" * cos ( \"Mate Cone Angle\" * pi / 180 ) ) ) ) )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Outer Diameter",
+    "expression": "\"No. of Teeth\" * \"Module\" + 2 * \"Addendum\" * cos ( \"Pitch Cone Angle\" )",
+    "radian_expression": "\"No. of Teeth\" * \"Module\" + 2 * \"Addendum\" * cos ( \"Pitch Cone Angle\" * pi / 180 )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Pitch Diameter",
+    "expression": "\"No. of Teeth\" * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Backlash",
+    "expression": "0.3 * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Arc Length",
+    "expression": "( ( \"Module\" * pi ) / 2 + \"Backlash\" - 2 * ( \"Addendum\" - \"Module\" ) * tan ( \"Pressure Angle\" ) )",
+    "radian_expression": "( ( \"Module\" * pi ) / 2 + \"Backlash\" - 2 * ( \"Addendum\" - \"Module\" ) * tan ( \"Pressure Angle\" * pi / 180 ) )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Fillet Radius",
+    "expression": "0.38 * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Mate Addendum",
+    "expression": "2 * \"Module\" - \"Addendum\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Dedendum",
+    "expression": "2.188 * \"Module\" - \"Addendum\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Tooth Depth",
+    "expression": "\"Addendum\" + \"Dedendum\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Mate Dedendum",
+    "expression": "2.188 * \"Module\" - \"Mate Addendum\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Face Width",
+    "expression": "8",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Cone Distance",
+    "expression": "\"Pitch Diameter\" / ( 2 * sin ( \"Pitch Cone Angle\" ) )",
+    "radian_expression": "\"Pitch Diameter\" / ( 2 * sin ( \"Pitch Cone Angle\" * pi / 180 ) )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Dedendum Angle",
+    "expression": "atn ( \"Dedendum\" / \"Cone Distance\" )",
+    "radian_expression": "atn ( \"Dedendum\" / \"Cone Distance\" ) * 180 / pi"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Mate Dedendum Angle",
+    "expression": "atn ( \"Mate Dedendum\" / \"Cone Distance\" )",
+    "radian_expression": "atn ( \"Mate Dedendum\" / \"Cone Distance\" ) * 180 / pi"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Face Angle",
+    "expression": "\"Pitch Cone Angle\" + \"Mate Dedendum Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Root Angle",
+    "expression": "\"Pitch Cone Angle\" - \"Dedendum Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Overrun",
+    "expression": "\"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Back Cone Pitch Diameter",
+    "expression": "\"Pitch Diameter\" / cos ( \"Pitch Cone Angle\" )",
+    "radian_expression": "\"Pitch Diameter\" / cos ( \"Pitch Cone Angle\" * pi / 180 )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Back Cone Outer Diameter",
+    "expression": "\"Back Cone Pitch Diameter\" + 2 * \"Addendum\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Root Diameter",
+    "expression": "\"Back Cone Outer Diameter\" - 2 * \"Tooth Depth\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Base Diameter",
+    "expression": "\"Back Cone Pitch Diameter\" * cos ( \"Pressure Angle\" )",
+    "radian_expression": "\"Back Cone Pitch Diameter\" * cos ( \"Pressure Angle\" * pi / 180 )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Base Radius",
+    "expression": "\"Base Diameter\" / 2",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Tooth Thickness",
+    "expression": "\"Module\" * pi - \"Arc Length\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Half Space Angle",
+    "expression": "( \"Arc Length\" / \"Back Cone Pitch Diameter\" ) * 180 / pi",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Involute Fn",
+    "expression": "tan ( \"Pressure Angle\" ) - \"Pressure Angle\" * pi / 180",
+    "radian_expression": "tan ( \"Pressure Angle\" * pi / 180 ) - \"Pressure Angle\" * pi / 180"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank Offset",
+    "expression": "\"Arc Length\" / \"Back Cone Pitch Diameter\" - \"Involute Fn\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Tip Cap Diameter",
+    "expression": "\"Back Cone Outer Diameter\" + 2 * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank Start Diameter",
+    "expression": "IIF ( \"Base Diameter\" >= ( \"Root Diameter\" + 3 * \"Fillet Radius\" ) , \"Base Diameter\" , \"Root Diameter\" + 3 * \"Fillet Radius\" )",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Involute t1",
+    "expression": "( abs ( ( \"Flank Start Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Involute t2",
+    "expression": "( abs ( ( \"Tip Cap Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank Arc Radius",
+    "expression": "( \"Back Cone Pitch Diameter\" / 2 ) * sin ( \"Pressure Angle\" )",
+    "radian_expression": "( \"Back Cone Pitch Diameter\" / 2 ) * sin ( \"Pressure Angle\" * pi / 180 )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank Centre Angle",
+    "expression": "\"Half Space Angle\" + \"Pressure Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Heel Distance",
+    "expression": "\"Cone Distance\" + \"Overrun\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Toe Distance",
+    "expression": "\"Cone Distance\" - \"Face Width\" - \"Overrun\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Heel Scale",
+    "expression": "\"Heel Distance\" / \"Cone Distance\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Toe Scale",
+    "expression": "\"Toe Distance\" / \"Cone Distance\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Heel Virtual Radius",
+    "expression": "\"Heel Distance\" * tan ( \"Pitch Cone Angle\" )",
+    "radian_expression": "\"Heel Distance\" * tan ( \"Pitch Cone Angle\" * pi / 180 )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Toe Virtual Radius",
+    "expression": "\"Toe Distance\" * tan ( \"Pitch Cone Angle\" )",
+    "radian_expression": "\"Toe Distance\" * tan ( \"Pitch Cone Angle\" * pi / 180 )"
+   },
+   {
+    "op": "Axis",
+    "id": "axis",
+    "name": "Gear Axis",
+    "planes": [
+     2,
+     3
+    ]
+   },
+   {
+    "op": "OpenSketch",
+    "id": "blank",
+    "plane": 2
+   },
+   {
+    "op": "Line",
+    "id": "A",
+    "start": [
+     0.0,
+     0.0
+    ],
+    "end": [
+     0.0,
+     -33.54101966249684
+    ],
+    "construction": true
+   },
+   {
+    "op": "Line",
+    "id": "G",
+    "start": [
+     0.0,
+     0.0
+    ],
+    "end": [
+     14.999999999999998,
+     -29.999999999999996
+    ],
+    "construction": true
+   },
+   {
+    "op": "Line",
+    "id": "G2",
+    "start": [
+     0.0,
+     0.0
+    ],
+    "end": [
+     11.422291236000335,
+     -22.84458247200067
+    ],
+    "construction": true
+   },
+   {
+    "op": "Line",
+    "id": "L1",
+    "start": [
+     9.061048052980942,
+     -24.02520406351037
+    ],
+    "end": [
+     12.736238093842665,
+     -22.187609043079505
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "L2",
+    "start": [
+     12.736238093842665,
+     -22.187609043079505
+    ],
+    "end": [
+     16.804506857842327,
+     -29.097746571078833
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "L3",
+    "start": [
+     16.804506857842327,
+     -29.097746571078833
+    ],
+    "end": [
+     12.368996816980605,
+     -31.315501591509694
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "L4",
+    "start": [
+     12.368996816980605,
+     -31.315501591509694
+    ],
+    "end": [
+     4.0,
+     -31.315501591509694
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "L5",
+    "start": [
+     4.0,
+     -31.315501591509694
+    ],
+    "end": [
+     4.0,
+     -24.02520406351037
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "L6",
+    "start": [
+     4.0,
+     -24.02520406351037
+    ],
+    "end": [
+     9.061048052980942,
+     -24.02520406351037
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "Ha",
+    "start": [
+     14.999999999999998,
+     -29.999999999999996
+    ],
+    "end": [
+     16.804506857842327,
+     -29.097746571078833
+    ],
+    "construction": true
+   },
+   {
+    "op": "Line",
+    "id": "Hc",
+    "start": [
+     14.999999999999998,
+     -29.999999999999996
+    ],
+    "end": [
+     12.368996816980605,
+     -31.315501591509694
+    ],
+    "construction": true
+   },
+   {
+    "op": "Line",
+    "id": "Hf",
+    "start": [
+     11.422291236000335,
+     -22.84458247200067
+    ],
+    "end": [
+     9.061048052980942,
+     -24.02520406351037
+    ],
+    "construction": true
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "A.start",
+     "origin"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "vertical",
+    "refs": [
+     "A"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "G.start",
+     "A.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "G2.start",
+     "A.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "L1.end",
+     "L2.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "L2.end",
+     "L3.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "L3.end",
+     "L4.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "L4.end",
+     "L5.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "L5.end",
+     "L6.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "L6.end",
+     "L1.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Ha.start",
+     "G.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Hc.start",
+     "G.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Hf.start",
+     "G2.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Ha.end",
+     "L2.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Hc.end",
+     "L3.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Hf.end",
+     "L1.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "horizontal",
+    "refs": [
+     "L4"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "horizontal",
+    "refs": [
+     "L6"
+    ]
+   },
+   {
+    "op": "Dimension",
+    "name": "Axis",
+    "refs": [
+     "A"
+    ],
+    "at": [
+     -3.3541019662496847,
+     -16.77050983124842
+    ],
+    "value": 33.54101966249684,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Cone",
+    "refs": [
+     "G",
+     "A"
+    ],
+    "at": [
+     3.0824588902380468,
+     -13.05750539689693
+    ],
+    "value": 26.56505117707799,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Heel",
+    "refs": [
+     "G"
+    ],
+    "at": [
+     12.31671842700025,
+     -31.34164078649987
+    ],
+    "value": 33.54101966249684,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Toe Cone",
+    "refs": [
+     "G2",
+     "A"
+    ],
+    "at": [
+     1.7604371583648681,
+     -7.457331472950144
+    ],
+    "value": 26.56505117707799,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Toe",
+    "refs": [
+     "G2"
+    ],
+    "at": [
+     6.05572809000084,
+     -25.527864045000417
+    ],
+    "value": 25.541019662496844,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Heel Square",
+    "refs": [
+     "Ha",
+     "G"
+    ],
+    "at": [
+     15.223606797749976,
+     -29.32917960675006
+    ],
+    "value": 90.0,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Addendum",
+    "refs": [
+     "Ha"
+    ],
+    "at": [
+     17.804506857842327,
+     -31.097746571078833
+    ],
+    "value": 2.0175,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Root Square",
+    "refs": [
+     "Hc",
+     "G"
+    ],
+    "at": [
+     14.329179606750062,
+     -29.776393202250016
+    ],
+    "value": 90.0,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Heel Rim",
+    "refs": [
+     "Hc"
+    ],
+    "at": [
+     13.368996816980605,
+     -33.315501591509694
+    ],
+    "value": 2.9415509831248423,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Toe Square",
+    "refs": [
+     "Hf",
+     "G2"
+    ],
+    "at": [
+     10.751470842750399,
+     -22.62097567425069
+    ],
+    "value": 90.0,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Toe Rim",
+    "refs": [
+     "Hf"
+    ],
+    "at": [
+     10.061048052980942,
+     -22.02520406351037
+    ],
+    "value": 2.639950134319671,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Front Square",
+    "refs": [
+     "L1",
+     "G2"
+    ],
+    "at": [
+     11.645898033750314,
+     -22.173762078750734
+    ],
+    "value": 90.0,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Face",
+    "refs": [
+     "L2",
+     "G"
+    ],
+    "at": [
+     15.902253428921163,
+     -29.548873285539415
+    ],
+    "value": 3.921938204678376,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Back",
+    "refs": [
+     "L4"
+    ],
+    "at": [
+     8.184498408490303,
+     -34.315501591509694
+    ],
+    "value": 8.368996816980605,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Front",
+    "refs": [
+     "L6"
+    ],
+    "at": [
+     6.530524026490471,
+     -21.02520406351037
+    ],
+    "value": 5.061048052980942,
+    "unit": "mm"
+   },
+   {
+    "op": "CloseSketch",
+    "id": "blank",
+    "name": "Blank Sketch"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Axis@Blank Sketch",
+    "expression": "\"Cone Distance\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Cone@Blank Sketch",
+    "expression": "\"Pitch Cone Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Heel@Blank Sketch",
+    "expression": "\"Cone Distance\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Toe Cone@Blank Sketch",
+    "expression": "\"Pitch Cone Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Toe@Blank Sketch",
+    "expression": "\"Cone Distance\" - \"Face Width\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Addendum@Blank Sketch",
+    "expression": "\"Addendum\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Heel Rim@Blank Sketch",
+    "expression": "\"Dedendum\" + \"Module\" / cos ( \"Pitch Cone Angle\" )",
+    "radian_expression": "\"Dedendum\" + \"Module\" / cos ( \"Pitch Cone Angle\" * pi / 180 )"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Toe Rim@Blank Sketch",
+    "expression": "\"Dedendum\" - \"Face Width\" * tan ( \"Dedendum Angle\" ) + \"Module\" / cos ( \"Pitch Cone Angle\" )",
+    "radian_expression": "\"Dedendum\" - \"Face Width\" * tan ( \"Dedendum Angle\" * pi / 180 ) + \"Module\" / cos ( \"Pitch Cone Angle\" * pi / 180 )"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Face@Blank Sketch",
+    "expression": "\"Mate Dedendum Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Back@Blank Sketch",
+    "expression": "\"Cone Distance\" * sin ( \"Pitch Cone Angle\" ) - \"Dedendum\" * cos ( \"Pitch Cone Angle\" ) - \"Module\" - \"Bore Diameter\" / 2",
+    "radian_expression": "\"Cone Distance\" * sin ( \"Pitch Cone Angle\" * pi / 180 ) - \"Dedendum\" * cos ( \"Pitch Cone Angle\" * pi / 180 ) - \"Module\" - \"Bore Diameter\" / 2"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Front@Blank Sketch",
+    "expression": "( \"Cone Distance\" - \"Face Width\" ) * sin ( \"Pitch Cone Angle\" ) - ( \"Dedendum\" - \"Face Width\" * tan ( \"Dedendum Angle\" ) + \"Module\" / cos ( \"Pitch Cone Angle\" ) ) * cos ( \"Pitch Cone Angle\" ) - \"Bore Diameter\" / 2",
+    "radian_expression": "( \"Cone Distance\" - \"Face Width\" ) * sin ( \"Pitch Cone Angle\" * pi / 180 ) - ( \"Dedendum\" - \"Face Width\" * tan ( \"Dedendum Angle\" * pi / 180 ) + \"Module\" / cos ( \"Pitch Cone Angle\" * pi / 180 ) ) * cos ( \"Pitch Cone Angle\" * pi / 180 ) - \"Bore Diameter\" / 2"
+   },
+   {
+    "op": "Revolve",
+    "id": "blank_revolve",
+    "sketch": "blank",
+    "name": "Blank",
+    "axis": "A"
+   },
+   {
+    "op": "OpenSketch",
+    "id": "cone",
+    "plane": 2
+   },
+   {
+    "op": "Line",
+    "id": "c_V",
+    "start": [
+     0.0,
+     0.0
+    ],
+    "end": [
+     0.0,
+     -33.54101966249684
+    ],
+    "construction": true
+   },
+   {
+    "op": "Line",
+    "id": "c_Gh",
+    "start": [
+     0.0,
+     0.0
+    ],
+    "end": [
+     15.670820393249935,
+     -31.34164078649987
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "c_Gt",
+    "start": [
+     0.0,
+     0.0
+    ],
+    "end": [
+     10.751470842750399,
+     -21.502941685500797
+    ],
+    "construction": false
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "c_V.start",
+     "origin"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "vertical",
+    "refs": [
+     "c_V"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "c_Gh.start",
+     "c_V.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "c_Gt.start",
+     "c_V.start"
+    ]
+   },
+   {
+    "op": "Dimension",
+    "name": "Axis",
+    "refs": [
+     "c_V"
+    ],
+    "at": [
+     -3.3541019662496847,
+     -16.77050983124842
+    ],
+    "value": 33.54101966249684,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Heel Cone",
+    "refs": [
+     "c_Gh",
+     "c_V"
+    ],
+    "at": [
+     4.0253883032080795,
+     -17.051818488221958
+    ],
+    "value": 26.56505117707799,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Heel",
+    "refs": [
+     "c_Gh"
+    ],
+    "at": [
+     19.670820393249933,
+     -31.34164078649987
+    ],
+    "value": 35.04101966249684,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Toe Cone",
+    "refs": [
+     "c_Gt",
+     "c_V"
+    ],
+    "at": [
+     1.6570483441185555,
+     -7.019369427689665
+    ],
+    "value": 26.56505117707799,
+    "unit": "deg"
+   },
+   {
+    "op": "Dimension",
+    "name": "Toe",
+    "refs": [
+     "c_Gt"
+    ],
+    "at": [
+     14.751470842750399,
+     -17.502941685500797
+    ],
+    "value": 24.041019662496844,
+    "unit": "mm"
+   },
+   {
+    "op": "CloseSketch",
+    "id": "cone",
+    "name": "Cone Sketch"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Axis@Cone Sketch",
+    "expression": "\"Cone Distance\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Heel Cone@Cone Sketch",
+    "expression": "\"Pitch Cone Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Heel@Cone Sketch",
+    "expression": "\"Heel Distance\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Toe Cone@Cone Sketch",
+    "expression": "\"Pitch Cone Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Toe@Cone Sketch",
+    "expression": "\"Toe Distance\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "RefPlaneNormal",
+    "id": "heel",
+    "name": "Heel Plane",
+    "line": "c_Gh",
+    "point": "c_Gh.end"
+   },
+   {
+    "op": "RefPlaneNormal",
+    "id": "toe",
+    "name": "Toe Plane",
+    "line": "c_Gt",
+    "point": "c_Gt.end"
+   },
+   {
+    "op": "OpenSketch",
+    "id": "heel_space",
+    "plane": "heel"
+   },
+   {
+    "op": "Line",
+    "id": "h_Centre",
+    "start": [
+     0.0,
+     0.0
+    ],
+    "end": [
+     -17.520509831248418,
+     0.0
+    ],
+    "construction": true
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_Centre.start",
+     "origin"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "horizontal",
+    "refs": [
+     "h_Centre"
+    ]
+   },
+   {
+    "op": "EquationCurve",
+    "id": "h_I+",
+    "x": "\"Heel Scale\" * \"Base Radius\" * ( cos ( t + \"Flank Offset\" ) + t * sin ( t + \"Flank Offset\" ) ) - \"Heel Virtual Radius\"",
+    "y": "\"Heel Scale\" * \"Base Radius\" * ( sin ( t + \"Flank Offset\" ) - t * cos ( t + \"Flank Offset\" ) )",
+    "t1": "\"Involute t1\"",
+    "t2": "\"Involute t2\"",
+    "start": [
+     -0.46329890866030965,
+     1.1008301162051057
+    ],
+    "end": [
+     3.3051931790441245,
+     3.941010772190361
+    ]
+   },
+   {
+    "op": "EquationCurve",
+    "id": "h_I-",
+    "x": "\"Heel Scale\" * \"Base Radius\" * ( cos ( t + \"Flank Offset\" ) + t * sin ( t + \"Flank Offset\" ) ) - \"Heel Virtual Radius\"",
+    "y": "\"Heel Scale\" * \"Base Radius\" * ( t * cos ( t + \"Flank Offset\" ) - sin ( t + \"Flank Offset\" ) )",
+    "t1": "\"Involute t1\"",
+    "t2": "\"Involute t2\"",
+    "start": [
+     -0.46329890866030965,
+     -1.1008301162051057
+    ],
+    "end": [
+     3.3051931790441245,
+     -3.941010772190361
+    ]
+   },
+   {
+    "op": "Line",
+    "id": "h_L+",
+    "start": [
+     -0.46329890866030965,
+     1.1008301162051057
+    ],
+    "end": [
+     -0.7709647878550356,
+     1.0809741229197225
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "h_L-",
+    "start": [
+     -0.46329890866030965,
+     -1.1008301162051057
+    ],
+    "end": [
+     -0.7709647878550356,
+     -1.0809741229197225
+    ],
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "h_F+",
+    "centre": [
+     -0.7326130496243977,
+     0.4867192250768221
+    ],
+    "start": [
+     -0.7709647878550356,
+     1.0809741229197225
+    ],
+    "end": [
+     -1.3278541116773326,
+     0.46946183588597185
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "h_F-",
+    "centre": [
+     -0.7326130496243977,
+     -0.4867192250768221
+    ],
+    "start": [
+     -1.3278541116773326,
+     -0.46946183588597185
+    ],
+    "end": [
+     -0.7709647878550356,
+     -1.0809741229197225
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "h_R",
+    "centre": [
+     -17.520509831248418,
+     0.0
+    ],
+    "start": [
+     -1.3278541116773326,
+     -0.46946183588597185
+    ],
+    "end": [
+     -1.3278541116773326,
+     0.46946183588597185
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "h_T",
+    "start": [
+     3.3051931790441245,
+     3.941010772190361
+    ],
+    "end": [
+     3.3051931790441245,
+     -3.941010772190361
+    ],
+    "construction": false
+   },
+   {
+    "op": "Relation",
+    "kind": "fixed",
+    "refs": [
+     "h_I+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "fixed",
+    "refs": [
+     "h_I-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_R.centre",
+     "h_Centre.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_L+.start",
+     "h_I+.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_L-.start",
+     "h_I-.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_Centre.end",
+     "h_L+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_Centre.end",
+     "h_L-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_F+.start",
+     "h_L+.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_F-.end",
+     "h_L-.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_F+.end",
+     "h_R.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_F-.start",
+     "h_R.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "h_F+",
+     "h_L+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "h_F-",
+     "h_L-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "h_F+",
+     "h_R"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "h_F-",
+     "h_R"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "equal",
+    "refs": [
+     "h_F+",
+     "h_F-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_T.start",
+     "h_I+.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "h_T.end",
+     "h_I-.end"
+    ]
+   },
+   {
+    "op": "Dimension",
+    "name": "Root",
+    "refs": [
+     "h_R"
+    ],
+    "at": [
+     -9.420779995199691,
+     0.8099729836048727
+    ],
+    "value": 16.199459672097454,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Fillet",
+    "refs": [
+     "h_F+"
+    ],
+    "at": [
+     0.45836930026259637,
+     1.0822104000203199
+    ],
+    "value": 0.5954911749434977,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Centre",
+    "refs": [
+     "h_Centre"
+    ],
+    "at": [
+     -8.760254915624209,
+     -1.7520509831248419
+    ],
+    "value": 17.520509831248418,
+    "unit": "mm"
+   },
+   {
+    "op": "CloseSketch",
+    "id": "heel_space",
+    "name": "Heel Section Sketch"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Centre@Heel Section Sketch",
+    "expression": "\"Heel Virtual Radius\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Root@Heel Section Sketch",
+    "expression": "( \"Root Diameter\" / 2 ) * \"Heel Scale\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Fillet@Heel Section Sketch",
+    "expression": "( \"Fillet Radius\" ) * \"Heel Scale\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "OpenSketch",
+    "id": "toe_space",
+    "plane": "toe"
+   },
+   {
+    "op": "Line",
+    "id": "t_Centre",
+    "start": [
+     0.0,
+     0.0
+    ],
+    "end": [
+     -12.02050983124842,
+     0.0
+    ],
+    "construction": true
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_Centre.start",
+     "origin"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "horizontal",
+    "refs": [
+     "t_Centre"
+    ]
+   },
+   {
+    "op": "EquationCurve",
+    "id": "t_I+",
+    "x": "\"Toe Scale\" * \"Base Radius\" * ( cos ( t + \"Flank Offset\" ) + t * sin ( t + \"Flank Offset\" ) ) - \"Toe Virtual Radius\"",
+    "y": "\"Toe Scale\" * \"Base Radius\" * ( sin ( t + \"Flank Offset\" ) - t * cos ( t + \"Flank Offset\" ) )",
+    "t1": "\"Involute t1\"",
+    "t2": "\"Involute t2\"",
+    "start": [
+     -0.31786113189613374,
+     0.755259941738518
+    ],
+    "end": [
+     2.2676341890471203,
+     2.703857318562665
+    ]
+   },
+   {
+    "op": "EquationCurve",
+    "id": "t_I-",
+    "x": "\"Toe Scale\" * \"Base Radius\" * ( cos ( t + \"Flank Offset\" ) + t * sin ( t + \"Flank Offset\" ) ) - \"Toe Virtual Radius\"",
+    "y": "\"Toe Scale\" * \"Base Radius\" * ( t * cos ( t + \"Flank Offset\" ) - sin ( t + \"Flank Offset\" ) )",
+    "t1": "\"Involute t1\"",
+    "t2": "\"Involute t2\"",
+    "start": [
+     -0.31786113189613374,
+     -0.755259941738518
+    ],
+    "end": [
+     2.2676341890471203,
+     -2.703857318562665
+    ]
+   },
+   {
+    "op": "Line",
+    "id": "t_L+",
+    "start": [
+     -0.31786113189613374,
+     0.755259941738518
+    ],
+    "end": [
+     -0.528945213422336,
+     0.7416370982941761
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "t_L-",
+    "start": [
+     -0.31786113189613374,
+     -0.755259941738518
+    ],
+    "end": [
+     -0.528945213422336,
+     -0.7416370982941761
+    ],
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "t_F+",
+    "centre": [
+     -0.5026327686997156,
+     0.33392939397566995
+    ],
+    "start": [
+     -0.528945213422336,
+     0.7416370982941761
+    ],
+    "end": [
+     -0.9110170627234364,
+     0.3220894065307661
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "t_F-",
+    "centre": [
+     -0.5026327686997156,
+     -0.33392939397566995
+    ],
+    "start": [
+     -0.9110170627234364,
+     -0.3220894065307661
+    ],
+    "end": [
+     -0.528945213422336,
+     -0.7416370982941761
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "t_R",
+    "centre": [
+     -12.02050983124842,
+     0.0
+    ],
+    "start": [
+     -0.9110170627234364,
+     -0.3220894065307661
+    ],
+    "end": [
+     -0.9110170627234364,
+     0.3220894065307661
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "t_T",
+    "start": [
+     2.2676341890471203,
+     2.703857318562665
+    ],
+    "end": [
+     2.2676341890471203,
+     -2.703857318562665
+    ],
+    "construction": false
+   },
+   {
+    "op": "Relation",
+    "kind": "fixed",
+    "refs": [
+     "t_I+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "fixed",
+    "refs": [
+     "t_I-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_R.centre",
+     "t_Centre.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_L+.start",
+     "t_I+.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_L-.start",
+     "t_I-.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_Centre.end",
+     "t_L+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_Centre.end",
+     "t_L-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_F+.start",
+     "t_L+.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_F-.end",
+     "t_L-.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_F+.end",
+     "t_R.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_F-.start",
+     "t_R.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "t_F+",
+     "t_L+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "t_F-",
+     "t_L-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "t_F+",
+     "t_R"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "t_F-",
+     "t_R"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "equal",
+    "refs": [
+     "t_F+",
+     "t_F-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_T.start",
+     "t_I+.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "t_T.end",
+     "t_I-.end"
+    ]
+   },
+   {
+    "op": "Dimension",
+    "name": "Root",
+    "refs": [
+     "t_R"
+    ],
+    "at": [
+     -6.463429411646138,
+     0.5557080419602282
+    ],
+    "value": 11.114160839204564,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Fillet",
+    "refs": [
+     "t_F+"
+    ],
+    "at": [
+     0.3144790153493151,
+     0.7424852860001853
+    ],
+    "value": 0.4085558920245152,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Centre",
+    "refs": [
+     "t_Centre"
+    ],
+    "at": [
+     -6.01025491562421,
+     -1.202050983124842
+    ],
+    "value": 12.02050983124842,
+    "unit": "mm"
+   },
+   {
+    "op": "CloseSketch",
+    "id": "toe_space",
+    "name": "Toe Section Sketch"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Centre@Toe Section Sketch",
+    "expression": "\"Toe Virtual Radius\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Root@Toe Section Sketch",
+    "expression": "( \"Root Diameter\" / 2 ) * \"Toe Scale\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Fillet@Toe Section Sketch",
+    "expression": "( \"Fillet Radius\" ) * \"Toe Scale\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LoftCut",
+    "id": "space_cut",
+    "name": "Tooth Space",
+    "profiles": [
+     "heel_space",
+     "toe_space"
+    ]
+   },
+   {
+    "op": "CircularPattern",
+    "id": "teeth",
+    "name": "Teeth",
+    "axis": "axis",
+    "feature": "space_cut",
+    "count": 20,
+    "count_dim": "Count"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Count@Teeth",
+    "expression": "\"No. of Teeth\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "CustomProperty",
+    "name": "Description",
+    "value": "Straight bevel gear, involute flank"
+   },
+   {
+    "op": "CustomProperty",
+    "name": "Gear Kind",
+    "value": "bevel"
+   },
+   {
+    "op": "CustomProperty",
+    "name": "Flank",
+    "value": "involute"
+   },
+   {
+    "op": "CustomProperty",
+    "name": "Generated By",
+    "value": "Gear Generator 0.3.2"
+   },
+   {
+    "op": "ManualStep",
+    "cause": "material",
+    "text": "Assign a material to Bevel_m1.5_N20_M40; the build leaves it unset."
+   },
+   {
+    "op": "Rebuild"
+   }
+  ]
+ },
+ "expect": {
+  "globals": {
+   "degrees": {
+    "No. of Teeth": 20.0,
+    "Module": 1.5,
+    "Bore Diameter": 8.0,
+    "Pressure Angle": 20.0,
+    "Shaft Angle": 90.0,
+    "Mate Teeth": 40.0,
+    "Pitch Cone Angle": 26.56505117707799,
+    "Mate Cone Angle": 63.43494882292201,
+    "Addendum": 2.0175,
+    "Outer Diameter": 33.60901371568466,
+    "Pitch Diameter": 30.0,
+    "Backlash": 0.44999999999999996,
+    "Arc Length": 2.4294852977268255,
+    "Fillet Radius": 0.5700000000000001,
+    "Mate Addendum": 0.9824999999999999,
+    "Dedendum": 1.2645,
+    "Tooth Depth": 3.282,
+    "Mate Dedendum": 2.2995,
+    "Face Width": 8.0,
+    "Cone Distance": 33.54101966249684,
+    "Dedendum Angle": 2.1590344770295684,
+    "Mate Dedendum Angle": 3.921938204678376,
+    "Face Angle": 30.486989381756366,
+    "Root Angle": 24.406016700048422,
+    "Overrun": 1.5,
+    "Back Cone Pitch Diameter": 33.54101966249684,
+    "Back Cone Outer Diameter": 37.57601966249685,
+    "Root Diameter": 31.012019662496847,
+    "Base Diameter": 31.518248670483345,
+    "Base Radius": 15.759124335241673,
+    "Tooth Thickness": 2.282903682657864,
+    "Half Space Angle": 4.15011992329124,
+    "Involute Fn": 0.014904383867336446,
+    "Flank Offset": 0.057528873146710194,
+    "Tip Cap Diameter": 40.57601966249685,
+    "Flank Start Diameter": 32.72201966249685,
+    "Involute t1": 0.27900599324856223,
+    "Involute t2": 0.8107724066571508,
+    "Flank Arc Radius": 5.735852176128121,
+    "Flank Centre Angle": 24.15011992329124,
+    "Heel Distance": 35.04101966249684,
+    "Toe Distance": 24.041019662496844,
+    "Heel Scale": 1.0447213595499958,
+    "Toe Scale": 0.7167647228500266,
+    "Heel Virtual Radius": 17.520509831248418,
+    "Toe Virtual Radius": 12.02050983124842
+   },
+   "radians": {
+    "No. of Teeth": 20.0,
+    "Module": 1.5,
+    "Bore Diameter": 8.0,
+    "Pressure Angle": 20.0,
+    "Shaft Angle": 90.0,
+    "Mate Teeth": 40.0,
+    "Pitch Cone Angle": 26.56505117707799,
+    "Mate Cone Angle": 63.43494882292201,
+    "Addendum": 2.0175,
+    "Outer Diameter": 33.60901371568466,
+    "Pitch Diameter": 30.0,
+    "Backlash": 0.44999999999999996,
+    "Arc Length": 2.4294852977268255,
+    "Fillet Radius": 0.5700000000000001,
+    "Mate Addendum": 0.9824999999999999,
+    "Dedendum": 1.2645,
+    "Tooth Depth": 3.282,
+    "Mate Dedendum": 2.2995,
+    "Face Width": 8.0,
+    "Cone Distance": 33.54101966249684,
+    "Dedendum Angle": 2.1590344770295684,
+    "Mate Dedendum Angle": 3.9219382046783755,
+    "Face Angle": 30.486989381756366,
+    "Root Angle": 24.406016700048422,
+    "Overrun": 1.5,
+    "Back Cone Pitch Diameter": 33.54101966249684,
+    "Back Cone Outer Diameter": 37.57601966249685,
+    "Root Diameter": 31.012019662496847,
+    "Base Diameter": 31.518248670483345,
+    "Base Radius": 15.759124335241673,
+    "Tooth Thickness": 2.282903682657864,
+    "Half Space Angle": 4.15011992329124,
+    "Involute Fn": 0.014904383867336446,
+    "Flank Offset": 0.057528873146710194,
+    "Tip Cap Diameter": 40.57601966249685,
+    "Flank Start Diameter": 32.72201966249685,
+    "Involute t1": 0.27900599324856223,
+    "Involute t2": 0.8107724066571508,
+    "Flank Arc Radius": 5.735852176128121,
+    "Flank Centre Angle": 24.15011992329124,
+    "Heel Distance": 35.04101966249684,
+    "Toe Distance": 24.041019662496844,
+    "Heel Scale": 1.0447213595499958,
+    "Toe Scale": 0.7167647228500266,
+    "Heel Virtual Radius": 17.52050983124842,
+    "Toe Virtual Radius": 12.020509831248422
+   }
+  },
+  "valueTolerance": 1e-06
+ },
+ "senses": {},
+ "frames": {},
+ "locators": [],
+ "library": {
+  "name": "gear-generator",
+  "minVersion": "0.4.0"
+ }
+}

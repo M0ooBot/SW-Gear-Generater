@@ -1,0 +1,607 @@
+{
+ "format": "gear-generator/m1-job-fixtures",
+ "formatVersion": 1,
+ "generator": "probe/csharp/m1_fixtures.py",
+ "regenerate": "python probe/csharp/m1_fixtures.py (--check to compare)",
+ "traceFormat": "<name>.trace.json: {\"format\", \"formatVersion\", \"name\", \"about\", \"job\": \"<name>.job.json\", \"jobSha256\", \"kind\",\n\"recipe\", \"spec\", \"warnings\", \"generator\", \"protocol\": \"swbuild.SolidWorks\", \"scenarios\": [{\"name\", \"about\",\n\"answers\": {\"revision\", \"document\": {\"title\", \"path\", \"docType\"}, \"trig\", \"rebuild\", \"renamed\": {asked: kept},\n\"renamedDimensions\": {asked: kept}, \"sketchStatus\": {\"default\": 3, sketch: n}, \"equationValues\": {name: value} or\nnull when never asked, \"sharedPoints\": \"location\", \"relationNotes\": [{\"sketch\", \"kind\", \"refs\", \"note\"}],\n\"equationIndex\": \"count\", \"refuse\": [{\"call\", \"when\": {parameter: value}, \"raise\": {\"type\", \"message\"}}]},\n\"trace\": [{\"seq\", \"call\", \"args\": {parameter: value}, \"result\": value} or {..., \"raised\": {\"type\", \"message\"}}],\n\"result\": {\"ok\", \"kind\", \"recipe\", \"document\", \"trig\", \"done\", \"failures\": [[what, why]], \"stoppedAt\", \"features\",\n\"dimensions\", \"manual\", \"checks\", \"rebuilt\"}}]}. jobSha256 is the SHA-256 of the job as canonical JSON (keys sorted,\nno spaces, UTF-8).",
+ "partOps": [
+  "NewPart",
+  "AddGlobal",
+  "LinkDimension",
+  "Axis",
+  "LineAxis",
+  "OpenSketch",
+  "Circle",
+  "Arc",
+  "Line",
+  "Point",
+  "EquationCurve",
+  "Relation",
+  "Dimension",
+  "CloseSketch",
+  "Extrude",
+  "Cut",
+  "CircularPattern",
+  "RefPlane",
+  "SweepCut",
+  "MirrorBody",
+  "RefPlaneNormal",
+  "Revolve",
+  "LoftCut",
+  "CustomProperty",
+  "ManualStep",
+  "Rebuild"
+ ],
+ "notPartOps": [
+  "NewAssembly",
+  "SaveAs",
+  "AddComponent",
+  "Fix",
+  "Unfix",
+  "Place",
+  "Mate"
+ ],
+ "coverage": {
+  "NewPart": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat",
+   "layout_line_axis"
+  ],
+  "AddGlobal": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat",
+   "layout_line_axis"
+  ],
+  "LinkDimension": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat",
+   "layout_line_axis"
+  ],
+  "Axis": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat",
+   "layout_line_axis"
+  ],
+  "LineAxis": [
+   "layout_line_axis"
+  ],
+  "OpenSketch": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "Circle": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "printed_dflat"
+  ],
+  "Arc": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "Line": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "Point": [],
+  "EquationCurve": [
+   "spur_involute",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "printed_dflat"
+  ],
+  "Relation": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "Dimension": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "CloseSketch": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "Extrude": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "printed_dflat"
+  ],
+  "Cut": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "printed_dflat"
+  ],
+  "CircularPattern": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "RefPlane": [
+   "helical",
+   "herringbone_grooved",
+   "layout_line_axis"
+  ],
+  "SweepCut": [
+   "helical",
+   "herringbone_grooved"
+  ],
+  "MirrorBody": [
+   "herringbone_grooved"
+  ],
+  "RefPlaneNormal": [
+   "bevel",
+   "crown"
+  ],
+  "Revolve": [
+   "bevel",
+   "crown"
+  ],
+  "LoftCut": [
+   "bevel",
+   "crown"
+  ],
+  "CustomProperty": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "ManualStep": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat"
+  ],
+  "Rebuild": [
+   "spur_involute",
+   "spur_arcs",
+   "spur_shifted",
+   "helical",
+   "herringbone_grooved",
+   "ring_internal",
+   "bevel",
+   "crown",
+   "printed_dflat",
+   "layout_line_axis"
+  ]
+ },
+ "uncovered": {
+  "Point": "No plan in Gear Generator makes this op (gears/, workbook/layout.py), so no fixture holds it."
+ },
+ "fixtures": [
+  {
+   "name": "spur_involute",
+   "about": "A spur gear, recipe A (the involute): M0's gear, m 1.5 z 25, bore 10.",
+   "kind": "spur",
+   "recipe": "A",
+   "job": "spur_involute.job.json",
+   "trace": "spur_involute.trace.json",
+   "jobSha256": "572ecf82278ec37b2949c069e78b5b9c093113ea50a8618a2c89acfc699699dd",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 24,
+    "Axis": 1,
+    "OpenSketch": 3,
+    "Circle": 2,
+    "Relation": 20,
+    "Dimension": 4,
+    "CloseSketch": 3,
+    "Extrude": 1,
+    "LinkDimension": 6,
+    "EquationCurve": 2,
+    "Line": 3,
+    "Arc": 3,
+    "Cut": 2,
+    "CircularPattern": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians",
+    "renamed-feature",
+    "renamed-dimension",
+    "refused-step",
+    "under-defined-sketch",
+    "value-off",
+    "rebuild-false"
+   ]
+  },
+  {
+   "name": "spur_arcs",
+   "about": "A spur gear, recipe B (circular arcs for the flanks).",
+   "kind": "spur",
+   "recipe": "B",
+   "job": "spur_arcs.job.json",
+   "trace": "spur_arcs.trace.json",
+   "jobSha256": "c1cbde77d69f3edd77321aab42112ee89c9633c4b0815a12cc7a25f21df84798",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 24,
+    "Axis": 1,
+    "OpenSketch": 3,
+    "Circle": 5,
+    "Relation": 28,
+    "Dimension": 9,
+    "CloseSketch": 3,
+    "Extrude": 1,
+    "LinkDimension": 11,
+    "Line": 3,
+    "Arc": 5,
+    "Cut": 2,
+    "CircularPattern": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians"
+   ]
+  },
+  {
+   "name": "spur_shifted",
+   "about": "A spur pinion with a positive profile shift: m 1.5 z 14, x = +0.2, bore 6.",
+   "kind": "spur",
+   "recipe": "A",
+   "job": "spur_shifted.job.json",
+   "trace": "spur_shifted.trace.json",
+   "jobSha256": "a717f675646c15eeb1dd24b21fa908dd6f9c1c1e8870350e797fcf20589c91e0",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 25,
+    "Axis": 1,
+    "OpenSketch": 3,
+    "Circle": 2,
+    "Relation": 20,
+    "Dimension": 4,
+    "CloseSketch": 3,
+    "Extrude": 1,
+    "LinkDimension": 6,
+    "EquationCurve": 2,
+    "Line": 3,
+    "Arc": 3,
+    "Cut": 2,
+    "CircularPattern": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians"
+   ]
+  },
+  {
+   "name": "helical",
+   "about": "A helical gear: m 1.5 z 25, helix 20° right hand, swept with a twist.",
+   "kind": "helical",
+   "recipe": "A",
+   "job": "helical.job.json",
+   "trace": "helical.trace.json",
+   "jobSha256": "add9fceb9d7a4443e75a2d71c51af559c744b789be871c87ab4c602cd3818320",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 31,
+    "Axis": 1,
+    "OpenSketch": 4,
+    "Circle": 2,
+    "Relation": 24,
+    "Dimension": 6,
+    "CloseSketch": 4,
+    "Extrude": 1,
+    "LinkDimension": 10,
+    "RefPlane": 1,
+    "EquationCurve": 2,
+    "Line": 5,
+    "Arc": 3,
+    "SweepCut": 1,
+    "CircularPattern": 1,
+    "Cut": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians",
+    "renamed-twist-dimension"
+   ]
+  },
+  {
+   "name": "herringbone_grooved",
+   "about": "A herringbone gear with a 3 mm centre groove: helix 25°, left hand, face 20 mm, mirrored.",
+   "kind": "herringbone",
+   "recipe": "A",
+   "job": "herringbone_grooved.job.json",
+   "trace": "herringbone_grooved.trace.json",
+   "jobSha256": "851f2e0c9b0fe25420e85ef124c9c72ba384fd0046968459e5b0c2a24ce7eb78",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 35,
+    "Axis": 1,
+    "OpenSketch": 5,
+    "Circle": 3,
+    "Relation": 25,
+    "Dimension": 7,
+    "CloseSketch": 5,
+    "Extrude": 2,
+    "LinkDimension": 12,
+    "RefPlane": 1,
+    "EquationCurve": 2,
+    "Line": 5,
+    "Arc": 3,
+    "SweepCut": 1,
+    "CircularPattern": 1,
+    "MirrorBody": 1,
+    "Cut": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians",
+    "renamed-mirror"
+   ]
+  },
+  {
+   "name": "ring_internal",
+   "about": "An internal spur ring: m 1.5 z 60, the rim root + 6 modules, no bore.",
+   "kind": "internal spur",
+   "recipe": "A",
+   "job": "ring_internal.job.json",
+   "trace": "ring_internal.trace.json",
+   "jobSha256": "1938165d222166b685d944481bae74fd05d09c0ee214867f69f321c399d1cedc",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 25,
+    "Axis": 1,
+    "OpenSketch": 2,
+    "Circle": 3,
+    "Relation": 27,
+    "Dimension": 5,
+    "CloseSketch": 2,
+    "Extrude": 1,
+    "LinkDimension": 7,
+    "EquationCurve": 2,
+    "Line": 5,
+    "Arc": 3,
+    "Cut": 1,
+    "CircularPattern": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians"
+   ]
+  },
+  {
+   "name": "bevel",
+   "about": "A straight bevel gear, cone form: z 20 against z 40 at 90°, face 8, bore 8; revolved and lofted.",
+   "kind": "bevel",
+   "recipe": "A",
+   "job": "bevel.job.json",
+   "trace": "bevel.trace.json",
+   "jobSha256": "d1afc576cd80a27bfa75cecb42d414836231f06f14f0b3686172c96c0dab10f0",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 46,
+    "Axis": 1,
+    "OpenSketch": 4,
+    "Line": 23,
+    "Relation": 62,
+    "Dimension": 26,
+    "CloseSketch": 4,
+    "LinkDimension": 23,
+    "Revolve": 1,
+    "RefPlaneNormal": 2,
+    "EquationCurve": 4,
+    "Arc": 6,
+    "LoftCut": 1,
+    "CircularPattern": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians",
+    "refused-loft"
+   ]
+  },
+  {
+   "name": "crown",
+   "about": "A straight bevel gear, crown form (pitch cone 90°): z 40 against z 20 at 120°, face 8, bore 8.",
+   "kind": "bevel",
+   "recipe": "A",
+   "job": "crown.job.json",
+   "trace": "crown.trace.json",
+   "jobSha256": "826c59cc30702b1240be586533dda300119b1be0094497b3bea872e1f5f9536a",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 29,
+    "Axis": 1,
+    "OpenSketch": 4,
+    "Line": 29,
+    "Relation": 68,
+    "Dimension": 30,
+    "CloseSketch": 4,
+    "LinkDimension": 27,
+    "Revolve": 1,
+    "RefPlaneNormal": 2,
+    "Arc": 4,
+    "LoftCut": 1,
+    "CircularPattern": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians"
+   ]
+  },
+  {
+   "name": "printed_dflat",
+   "about": "A printed spur gear: bore 10 with the printed allowance and a D flat 8.5 mm across, nozzle 0.4.",
+   "kind": "spur",
+   "recipe": "A",
+   "job": "printed_dflat.job.json",
+   "trace": "printed_dflat.trace.json",
+   "jobSha256": "b4a9da326f6e12b433267d3cee325684ec87304988722a3cbea5fcf1ef2a8aab",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 26,
+    "Axis": 1,
+    "OpenSketch": 3,
+    "Circle": 1,
+    "Relation": 23,
+    "Dimension": 5,
+    "CloseSketch": 3,
+    "Extrude": 1,
+    "LinkDimension": 7,
+    "EquationCurve": 2,
+    "Line": 4,
+    "Arc": 4,
+    "Cut": 2,
+    "CircularPattern": 1,
+    "CustomProperty": 4,
+    "ManualStep": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians"
+   ]
+  },
+  {
+   "name": "layout_line_axis",
+   "about": "A layout part of three shafts (after W6's fixture B): S1 along Z+ at x = -30 through two made planes, one flipped; S2 along X+ through two; S3 slanted on a fixed line. Covers RefPlane, an Axis through made planes, and LineAxis, which no gear plan uses.",
+   "kind": "layout",
+   "recipe": "",
+   "job": "layout_line_axis.job.json",
+   "trace": "layout_line_axis.trace.json",
+   "jobSha256": "f6f5c32098c762f80116dffdd66306ec7a3dff619468c12e9019cc42f3f94594",
+   "ops": {
+    "NewPart": 1,
+    "AddGlobal": 4,
+    "RefPlane": 4,
+    "LinkDimension": 4,
+    "Axis": 2,
+    "LineAxis": 1,
+    "Rebuild": 1
+   },
+   "scenarios": [
+    "degrees",
+    "radians",
+    "renamed-line-axis"
+   ]
+  }
+ ],
+ "senseVectors": "sense_vectors.json"
+}

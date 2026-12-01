@@ -1,0 +1,813 @@
+{
+ "schema": 1,
+ "job": "part.build",
+ "requestKey": "gj-fixture-m1-ring_internal",
+ "plan": {
+  "kind": "internal spur",
+  "recipe": "A",
+  "ops": [
+   {
+    "op": "NewPart",
+    "template": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "No. of Teeth",
+    "expression": "60",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Module",
+    "expression": "1.5",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Pressure Angle",
+    "expression": "20",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Inner Diameter",
+    "expression": "( \"No. of Teeth\" - 2 ) * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Pitch Diameter",
+    "expression": "\"No. of Teeth\" * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Backlash",
+    "expression": "0.3 * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Arc Length",
+    "expression": "( ( \"Module\" * pi ) / 2 + \"Backlash\" )",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Fillet Radius",
+    "expression": "0.15 * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Tooth Depth",
+    "expression": "IIF ( \"Module\" <= 1.25 , \"Module\" * 2.4 , \"Module\" * 2.25 )",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Face Width",
+    "expression": "10",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Root Diameter",
+    "expression": "\"Inner Diameter\" + 2 * \"Tooth Depth\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Rim Diameter",
+    "expression": "\"Root Diameter\" + 6 * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Base Diameter",
+    "expression": "\"Pitch Diameter\" * cos ( \"Pressure Angle\" )",
+    "radian_expression": "\"Pitch Diameter\" * cos ( \"Pressure Angle\" * pi / 180 )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Base Radius",
+    "expression": "\"Base Diameter\" / 2",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Tooth Thickness",
+    "expression": "\"Module\" * pi - \"Arc Length\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Half Space Angle",
+    "expression": "( \"Arc Length\" / \"Pitch Diameter\" ) * 180 / pi",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Involute Fn",
+    "expression": "tan ( \"Pressure Angle\" ) - \"Pressure Angle\" * pi / 180",
+    "radian_expression": "tan ( \"Pressure Angle\" * pi / 180 ) - \"Pressure Angle\" * pi / 180"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank Offset",
+    "expression": "0 - \"Arc Length\" / \"Pitch Diameter\" - \"Involute Fn\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Tip Cap Diameter",
+    "expression": "\"Inner Diameter\" - 2 * \"Module\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank Start Diameter",
+    "expression": "IIF ( \"Base Diameter\" >= ( \"Inner Diameter\" - \"Module\" ) , \"Base Diameter\" , \"Inner Diameter\" - \"Module\" )",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank End Diameter",
+    "expression": "\"Root Diameter\" - 3 * \"Fillet Radius\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Involute t1",
+    "expression": "( abs ( ( \"Flank Start Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Involute t2",
+    "expression": "( abs ( ( \"Flank End Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank Arc Radius",
+    "expression": "( \"Pitch Diameter\" / 2 ) * sin ( \"Pressure Angle\" )",
+    "radian_expression": "( \"Pitch Diameter\" / 2 ) * sin ( \"Pressure Angle\" * pi / 180 )"
+   },
+   {
+    "op": "AddGlobal",
+    "name": "Flank Centre Angle",
+    "expression": "\"Half Space Angle\" - \"Pressure Angle\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "Axis",
+    "id": "axis",
+    "name": "Gear Axis",
+    "planes": [
+     2,
+     3
+    ]
+   },
+   {
+    "op": "OpenSketch",
+    "id": "blank",
+    "plane": 1
+   },
+   {
+    "op": "Circle",
+    "id": "rim",
+    "centre": [
+     0.0,
+     0.0
+    ],
+    "radius": 51.375,
+    "construction": false
+   },
+   {
+    "op": "Circle",
+    "id": "tip",
+    "centre": [
+     0.0,
+     0.0
+    ],
+    "radius": 43.5,
+    "construction": false
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "rim.centre",
+     "origin"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "tip.centre",
+     "origin"
+    ]
+   },
+   {
+    "op": "Dimension",
+    "name": "Rim",
+    "refs": [
+     "rim"
+    ],
+    "at": [
+     41.77675251597771,
+     41.776752515977705
+    ],
+    "value": 102.75,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Tip",
+    "refs": [
+     "tip"
+    ],
+    "at": [
+     18.45548698896889,
+     -18.455486988968886
+    ],
+    "value": 87.0,
+    "unit": "mm"
+   },
+   {
+    "op": "CloseSketch",
+    "id": "blank",
+    "name": "Blank Sketch"
+   },
+   {
+    "op": "Extrude",
+    "id": "blank_extrude",
+    "sketch": "blank",
+    "name": "Blank",
+    "depth": 10.0,
+    "depth_dim": "Width"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Rim@Blank Sketch",
+    "expression": "\"Rim Diameter\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Tip@Blank Sketch",
+    "expression": "\"Inner Diameter\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Width@Blank",
+    "expression": "\"Face Width\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "OpenSketch",
+    "id": "space",
+    "plane": 1
+   },
+   {
+    "op": "EquationCurve",
+    "id": "I+",
+    "x": "\"Base Radius\" * ( cos ( t + \"Flank Offset\" ) + t * sin ( t + \"Flank Offset\" ) )",
+    "y": "\"Base Radius\" * ( t * cos ( t + \"Flank Offset\" ) - sin ( t + \"Flank Offset\" ) )",
+    "t1": "\"Involute t1\"",
+    "t2": "\"Involute t2\"",
+    "start": [
+     42.70671036633186,
+     1.9233797561175066
+    ],
+    "end": [
+     46.5305341601337,
+     0.8051689404287596
+    ]
+   },
+   {
+    "op": "EquationCurve",
+    "id": "I-",
+    "x": "\"Base Radius\" * ( cos ( t + \"Flank Offset\" ) + t * sin ( t + \"Flank Offset\" ) )",
+    "y": "\"Base Radius\" * ( sin ( t + \"Flank Offset\" ) - t * cos ( t + \"Flank Offset\" ) )",
+    "t1": "\"Involute t1\"",
+    "t2": "\"Involute t2\"",
+    "start": [
+     42.70671036633186,
+     -1.9233797561175066
+    ],
+    "end": [
+     46.5305341601337,
+     -0.8051689404287596
+    ]
+   },
+   {
+    "op": "Circle",
+    "id": "cap",
+    "centre": [
+     0.0,
+     0.0
+    ],
+    "radius": 42.0,
+    "construction": true
+   },
+   {
+    "op": "Line",
+    "id": "Li+",
+    "start": [
+     42.70671036633186,
+     1.9233797561175066
+    ],
+    "end": [
+     41.9574698335892,
+     1.8896362516242171
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "Li-",
+    "start": [
+     42.70671036633186,
+     -1.9233797561175066
+    ],
+    "end": [
+     41.9574698335892,
+     -1.8896362516242171
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "T",
+    "start": [
+     41.9574698335892,
+     1.8896362516242171
+    ],
+    "end": [
+     41.9574698335892,
+     -1.8896362516242171
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "Lo+",
+    "start": [
+     46.5305341601337,
+     0.8051689404287596
+    ],
+    "end": [
+     46.64247479443685,
+     0.8071059721766138
+    ],
+    "construction": false
+   },
+   {
+    "op": "Line",
+    "id": "Lo-",
+    "start": [
+     46.5305341601337,
+     -0.8051689404287596
+    ],
+    "end": [
+     46.64247479443685,
+     -0.8071059721766138
+    ],
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "F+",
+    "centre": [
+     46.646367633794284,
+     0.5821396506932922
+    ],
+    "start": [
+     46.87135011434314,
+     0.5849473982046747
+    ],
+    "end": [
+     46.64247479443685,
+     0.8071059721766138
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "F-",
+    "centre": [
+     46.646367633794284,
+     -0.5821396506932922
+    ],
+    "start": [
+     46.64247479443685,
+     -0.8071059721766138
+    ],
+    "end": [
+     46.87135011434314,
+     -0.5849473982046747
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Arc",
+    "id": "R",
+    "centre": [
+     0.0,
+     0.0
+    ],
+    "start": [
+     46.87135011434314,
+     -0.5849473982046747
+    ],
+    "end": [
+     46.87135011434314,
+     0.5849473982046747
+    ],
+    "direction": 1,
+    "construction": false
+   },
+   {
+    "op": "Relation",
+    "kind": "fixed",
+    "refs": [
+     "I+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "fixed",
+    "refs": [
+     "I-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "R.centre",
+     "origin"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "cap.centre",
+     "origin"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Li+.start",
+     "I+.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Li-.start",
+     "I-.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "origin",
+     "Li+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "origin",
+     "Li-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Li+.end",
+     "cap"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Li-.end",
+     "cap"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "T.start",
+     "Li+.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "T.end",
+     "Li-.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Lo+.start",
+     "I+.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "Lo-.start",
+     "I-.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "origin",
+     "Lo+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "origin",
+     "Lo-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "F+.end",
+     "Lo+.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "F-.start",
+     "Lo-.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "F+.start",
+     "R.end"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "coincident",
+    "refs": [
+     "F-.end",
+     "R.start"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "F+",
+     "Lo+"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "F-",
+     "Lo-"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "F+",
+     "R"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "tangent",
+    "refs": [
+     "F-",
+     "R"
+    ]
+   },
+   {
+    "op": "Relation",
+    "kind": "equal",
+    "refs": [
+     "F+",
+     "F-"
+    ]
+   },
+   {
+    "op": "Dimension",
+    "name": "Root",
+    "refs": [
+     "R"
+    ],
+    "at": [
+     50.625,
+     2.34375
+    ],
+    "value": 46.875,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Fillet",
+    "refs": [
+     "F+"
+    ],
+    "at": [
+     47.09636763379429,
+     0.8071396506932922
+    ],
+    "value": 0.22499999999999998,
+    "unit": "mm"
+   },
+   {
+    "op": "Dimension",
+    "name": "Cap",
+    "refs": [
+     "cap"
+    ],
+    "at": [
+     21.823840175367856,
+     -12.599999999999998
+    ],
+    "value": 84.0,
+    "unit": "mm"
+   },
+   {
+    "op": "CloseSketch",
+    "id": "space",
+    "name": "Tooth Space Sketch"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Root@Tooth Space Sketch",
+    "expression": "\"Root Diameter\" / 2",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Fillet@Tooth Space Sketch",
+    "expression": "\"Fillet Radius\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Cap@Tooth Space Sketch",
+    "expression": "\"Tip Cap Diameter\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "Cut",
+    "id": "space_cut",
+    "sketch": "space",
+    "name": "Tooth Space"
+   },
+   {
+    "op": "CircularPattern",
+    "id": "teeth",
+    "name": "Teeth",
+    "axis": "axis",
+    "feature": "space_cut",
+    "count": 60,
+    "count_dim": "Count"
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "Count@Teeth",
+    "expression": "\"No. of Teeth\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "CustomProperty",
+    "name": "Description",
+    "value": "Spur ring gear, involute flank"
+   },
+   {
+    "op": "CustomProperty",
+    "name": "Gear Kind",
+    "value": "spur internal"
+   },
+   {
+    "op": "CustomProperty",
+    "name": "Flank",
+    "value": "involute"
+   },
+   {
+    "op": "CustomProperty",
+    "name": "Generated By",
+    "value": "Gear Generator 0.3.2"
+   },
+   {
+    "op": "ManualStep",
+    "cause": "material",
+    "text": "Assign a material to Ring_m1.5_N60; the build leaves it unset."
+   },
+   {
+    "op": "Rebuild"
+   }
+  ]
+ },
+ "expect": {
+  "globals": {
+   "degrees": {
+    "No. of Teeth": 60.0,
+    "Module": 1.5,
+    "Pressure Angle": 20.0,
+    "Inner Diameter": 87.0,
+    "Pitch Diameter": 90.0,
+    "Backlash": 0.44999999999999996,
+    "Arc Length": 2.806194490192345,
+    "Fillet Radius": 0.22499999999999998,
+    "Tooth Depth": 3.375,
+    "Face Width": 10.0,
+    "Root Diameter": 93.75,
+    "Rim Diameter": 102.75,
+    "Base Diameter": 84.57233587073176,
+    "Base Radius": 42.28616793536588,
+    "Tooth Thickness": 1.9061944901923447,
+    "Half Space Angle": 1.7864788975654118,
+    "Involute Fn": 0.014904383867336446,
+    "Flank Offset": -0.04608432264725139,
+    "Tip Cap Diameter": 84.0,
+    "Flank Start Diameter": 85.5,
+    "Flank End Diameter": 93.075,
+    "Involute t1": 0.14851964219319352,
+    "Involute t2": 0.4595455188627256,
+    "Flank Arc Radius": 15.390906449655093,
+    "Flank Centre Angle": -18.213521102434587
+   },
+   "radians": {
+    "No. of Teeth": 60.0,
+    "Module": 1.5,
+    "Pressure Angle": 20.0,
+    "Inner Diameter": 87.0,
+    "Pitch Diameter": 90.0,
+    "Backlash": 0.44999999999999996,
+    "Arc Length": 2.806194490192345,
+    "Fillet Radius": 0.22499999999999998,
+    "Tooth Depth": 3.375,
+    "Face Width": 10.0,
+    "Root Diameter": 93.75,
+    "Rim Diameter": 102.75,
+    "Base Diameter": 84.57233587073176,
+    "Base Radius": 42.28616793536588,
+    "Tooth Thickness": 1.9061944901923447,
+    "Half Space Angle": 1.7864788975654118,
+    "Involute Fn": 0.014904383867336446,
+    "Flank Offset": -0.04608432264725139,
+    "Tip Cap Diameter": 84.0,
+    "Flank Start Diameter": 85.5,
+    "Flank End Diameter": 93.075,
+    "Involute t1": 0.14851964219319352,
+    "Involute t2": 0.4595455188627256,
+    "Flank Arc Radius": 15.390906449655093,
+    "Flank Centre Angle": -18.213521102434587
+   }
+  },
+  "valueTolerance": 1e-06
+ },
+ "senses": {},
+ "frames": {},
+ "locators": [],
+ "library": {
+  "name": "gear-generator",
+  "minVersion": "0.4.0"
+ }
+}
