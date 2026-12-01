@@ -211,9 +211,8 @@ def test_a_plan_with_an_assembly_op_or_a_save_is_no_part_job(op, said):
 
 def test_the_jobs_are_what_jobs_parts_sends_for_the_same_gears():
     """Held to the M1 job writer as it is (jobs.parts, another package's): the fixtures go stale if it changes."""
-    parts = pytest.importorskip("gear_generator.jobs.parts")
-    if not hasattr(parts, "part_build_job"):
-        pytest.skip("jobs.parts has no part_build_job yet")
+    from gear_generator.jobs import parts
+
     for name in GEAR_NAMES:
         sent = json.loads(parts.part_build_job(_spec(name), f"gj-fixture-m1-{name}"))
         comparison = gen.Comparison()
