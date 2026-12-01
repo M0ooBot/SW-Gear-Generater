@@ -898,6 +898,12 @@ build.bat
 
 makes `dist\Gear Generator v0.3.exe`.
 
+`build.bat mcp` makes `dist\gear-generator-mcp.exe` instead: the gear tools' MCP
+server (`python -m gear_generator.mcp`) as one console file, with `--tools` and
+`--live` as the module takes them. It needs PyInstaller only, not pywin32. Point
+`GEAR_GENERATOR_MCP_EXE` at a built exe and run `python -m pytest
+tests/test_mcp_exe.py` to check it offline against this source tree.
+
 ## Development
 
 ```

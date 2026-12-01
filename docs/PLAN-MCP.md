@@ -19,6 +19,11 @@ M1 is in live qualification. The installed worker built and read the involute sp
 M5 provides five design tools over stdio. Claude Code called `gear_describe` and obtained a 37.5 mm pitch diameter
 for a 25-tooth spur with module 1.5 mm. A development registration with `--live` adds part and job tools. The
 assembly conversations in §1.4 and §1.5 and installation through SW-Agent remain to be demonstrated.
+`build.bat mcp` makes the one-file `dist\gear-generator-mcp.exe` (`mcp_main.py`; a console exe with no pywin32 and no
+Tk; plain `build.bat` still makes the desktop app). On 2026-12-01 it was built on the host from a `%TEMP%` mirror and
+passed `tests/test_mcp_exe.py` offline under Windows Python and WSL. The test covers the UTF-8 catalogue against this
+tree, stdio sessions with and without `--live`, argument refusals, and the archive contents. No SolidWorks or SW-Agent
+was involved. M6 is still unqualified: no package, manifest, release, or install through SW-Agent's tray.
 
 ## Context
 
