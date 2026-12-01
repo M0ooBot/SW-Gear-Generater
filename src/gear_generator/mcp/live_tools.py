@@ -134,6 +134,12 @@ class Live:
         self._states: Dict[int, Tuple[Any, LiveState]] = {}
         self._factory = transport_factory or default_transport
         self._transport: Any = None
+        # The assembly tools this record qualifies a step of (live_config.Capabilities.assembly_tools), listed after
+        # the part tools; fixed for the process, as an extension's tools are (SPEC/09 X5.2).
+        self.assembly_offered: Tuple[str, ...] = capabilities.assembly_tools()
+        if self.assembly_offered:
+            from . import live_assembly_schemas
+            self.tools = list(live_schemas.TOOLS) + [live_assembly_schemas.BY_NAME[n] for n in self.assembly_offered]
 
     def state_for(self, session: tools.Session) -> LiveState:
         """The live state of one agent session, kept while the session object lives (the server drops the least
@@ -151,16 +157,29 @@ class Live:
     tools = live_schemas.TOOLS
 
     def handles(self, name: str) -> bool:
-        return name in HANDLERS
+        return name in HANDLERS or name in self.assembly_offered
 
     def refusal(self, name: str) -> Optional[str]:
         """Why a SolidWorks tool this build does not offer is refused, said honestly; None for one it offers."""
-        if name in live_config.ASSEMBLY_TOOLS:
-            entries = ", ".join(self.capabilities.worker_entries)
-            return (f"{name} is not offered: it needs an assembly job, and Gear Generator's worker library declares "
-                    f"only {entries}. SW-Agent's assembly routes are not the gap; no assembly job has been written or "
-                    "qualified in this repository yet (docs/PLAN-MCP.md §5, M2 to M4). Nothing was done.")
-        return None
+        if name not in live_config.ASSEMBLY_TOOLS or name in self.assembly_offered:
+            return None
+        entries = ", ".join(self.capabilities.worker_entries)
+        declared = (f"Gear Generator's worker library is declared with the entries {entries} "
+                    f"({self.capabilities.source})")
+        if name == "gear_attach":
+            return (f"{name} is not offered: no job attaches a gear yet. Its plan (jobs.attach) is a description, not "
+                    "ops: base.Mate has no concentric kind and no ext: reference, and the C# assembly reader refuses "
+                    f"every locator (M3, docs/PLAN-MCP.md §5). {declared}. Nothing was done.")
+        if name == "gear_check":
+            return (f"{name} is not offered: neither of its checks has a job yet. Interference is no verified read "
+                    "(SW-Agent's experiment 6) and the assembly reader carries no inspection; the turn test alone "
+                    "(assembly.turn) is refused by name by the C# reader (M4, docs/PLAN-MCP.md §5). A mesh's own turn "
+                    f"test runs inside gear_mesh. {declared}. Nothing was done.")
+        step = ("the selection read" if name == "gear_selection"
+                else "an assembly step (layout, create, place, read, mesh)")
+        return (f"{name} is not offered: the capabilities record qualifies {step} nowhere, and an assembly job is sent "
+                f"only for a step its evidence covers (docs/PLAN-MCP.md §5, M2 and M3). {declared}; the assembly "
+                "entries are not in the manifest committed today. Nothing was done.")
 
     @property
     def transport(self) -> Any:
@@ -174,12 +193,16 @@ class Live:
         return tools.scrub(self._call(session, name, arguments), [session.grant])
 
     def _call(self, session: tools.Session, name: str, arguments: Mapping[str, Any]) -> Dict[str, Any]:
-        definition = live_schemas.BY_NAME[name]
+        if name in HANDLERS:
+            definition, handler = live_schemas.BY_NAME[name], HANDLERS[name]
+        else:
+            from . import live_assembly, live_assembly_schemas
+            definition, handler = live_assembly_schemas.BY_NAME[name], live_assembly.HANDLERS[name]
         problems = schemas.check(definition["inputSchema"], arguments)
         if problems:
             return tools.failed(tools.INVALID, problems[0], f"{name} was not run: {problems[0]}", problems=problems)
         try:
-            return HANDLERS[name](self, session, dict(arguments))
+            return handler(self, session, dict(arguments))
         except (InputError, JobError) as exc:
             return tools.failed(tools.INVALID, str(exc))
         except service.NoGrant:
@@ -254,7 +277,11 @@ class Live:
         job.state = "done" if result.job_id else "refused"
         job.stage = result.state or job.stage
         job.change_id = result.change_id or job.change_id
-        envelope = LANDERS[job.what](state, job, result)
+        lander = LANDERS.get(job.what)
+        if lander is None:
+            from . import live_assembly
+            lander = live_assembly.LANDERS[job.what]
+        envelope = lander(state, job, result)
         job.result = envelope
         return envelope
 
@@ -352,7 +379,8 @@ def gear_make(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict[
         summary=[f"Build gear {gear_id}: {stem}, {gear_class.words()}.",
                  "Nothing is saved; the part is left open, untitled."],
         params={"preferences": list(live_config.BUILD_PREFERENCES)})
-    row = LiveGear(id=gear_id, stem=stem, gear_class=gear_class.as_json(), request_key=key)
+    row = LiveGear(id=gear_id, stem=stem, gear_class=gear_class.as_json(), request_key=key,
+                   design=_design_args(args))
     state.gears[gear_id] = row
     job = live._new_job(state, live_state.MAKE, (gear_id,), key, describe={k: described[k] for k in
                                                                    ("sizes", "diagnostics", "rating", "span", "plan")
@@ -431,10 +459,11 @@ def _partial(built: Any) -> str:
 
 
 def _land_failed(row: LiveGear, landed: Any, built: Any, retained: List[Dict[str, Any]],
-                 reported: List[Dict[str, Any]], common: Mapping[str, Any]) -> Dict[str, Any]:
+                 reported: List[Dict[str, Any]], common: Mapping[str, Any], noun: str = "") -> Dict[str, Any]:
     """A make that SW-Agent stopped or refused, or whose job failed a step (§2.4's first two layers). What it says it
     left is only what SW-Agent's report and the job's result name. One that never reached SolidWorks and left no
     artifact is ``refused``, so its id can be made again; anything else is ``failed`` until gear_discard."""
+    noun = noun or f"Gear {row.id}"
     code = landed.error_code or tools.FAILED
     sentence = landed.sentence()
     if landed.layer == LAYER_JOB and built is None and not landed.result_cut:
@@ -449,7 +478,7 @@ def _land_failed(row: LiveGear, landed: Any, built: Any, retained: List[Dict[str
         row.state = live_state.REFUSED
         row.note = f"SW-Agent did not run the build ({code})."
         return tools.failed(code, f"{sentence} Nothing was made; the id {row.id} may be made again.",
-                            f"Gear {row.id} was not built: {sentence}", gear=row.as_json(), layer=landed.layer,
+                            f"{noun} was not built: {sentence}", gear=row.as_json(), layer=landed.layer,
                             ran=False, partial=False, retained=0, **common)
     row.state = live_state.FAILED
     extra: Dict[str, Any] = {}
@@ -463,7 +492,7 @@ def _land_failed(row: LiveGear, landed: Any, built: Any, retained: List[Dict[str
     # though the part the gate made for it is still there (``retained``).
     partial = landed.partial and not (built is not None and built.refused)
     message += _kept(retained, reported, landed.ran)
-    return tools.failed(code, message, f"Gear {row.id} was not built: {sentence}", gear=row.as_json(),
+    return tools.failed(code, message, f"{noun} was not built: {sentence}", gear=row.as_json(),
                         layer=landed.layer, ran=landed.ran, partial=partial, retained=len(retained), **extra, **common)
 
 
@@ -524,15 +553,20 @@ def verification_problems(built: Any, expect: Optional[Mapping[str, Any]]) -> Li
 
 
 def land_make(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
+    """A part.build landed: a gear's, or (``live_assembly``) the layout part's, whose job carries its own ``noun``
+    and its own judgement (``verify``: a layout part holds no solid body) in its detail."""
     row = state.gears[job.gears[0]]
     row.job_id, row.change_id = job.job_id, job.change_id
+    noun = job.detail.get("noun") or f"Gear {row.id}"
+    verify = job.detail.get("verify") or verification_problems
     described = job.detail.get("describe", {})
     entry = job.detail.get("qualification", {})
     common = {"jobId": job.job_id or None, "requestKey": job.request_key, "session": result.session_label}
     if not result.job_id:
         row.state = live_state.REFUSED
         code, message = _error(result)
-        return tools.failed(code, f"SW-Agent did not take the build of gear {row.id}: {message} Nothing was made.",
+        return tools.failed(code, f"SW-Agent did not take the build of {noun[0].lower() + noun[1:]}: {message} "
+                                  "Nothing was made.",
                             gear=row.as_json(), **common)
     outcome = _outcome(result)
     document = _document(outcome)
@@ -549,7 +583,7 @@ def land_make(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
         row.document_ref = document.get("documentRef", "")
         row.title = document.get("title", "")
         row.note = f"The job's result could not be read: {exc}"
-        return tools.failed(UNREADABLE, f"Gear {row.id}'s build finished, and its result could not be read whole: "
+        return tools.failed(UNREADABLE, f"{noun}'s build finished, and its result could not be read whole: "
                                         f"{exc} It is not taken as built." + _kept(retained, reported, None),
                             gear=row.as_json(), retained=len(retained), **common)
     built = landed.result
@@ -562,18 +596,19 @@ def land_make(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
     elif document:
         row.title, row.document_ref = document.get("title", ""), document.get("documentRef", "")
     if landed.layer != LAYER_CLEAN:
-        return _land_failed(row, landed, built, retained, reported, common)
-    problems = verification_problems(built, job.detail.get("expect"))
+        return _land_failed(row, landed, built, retained, reported, common, noun)
+    problems = verify(built, job.detail.get("expect"))
     if problems:
         # SW-Agent recorded the change as created and verified; the read-back says otherwise. The part stays open and
         # retained under the change's artifact, never offered to gear_save.
         row.state = live_state.FAILED
         row.note = f"Its verification failed: {problems[0]}"
         said = " ".join(problems)
-        return tools.failed(VERIFY_FAILED, f"Gear {row.id}'s build ran, and what it read back fails the gear: {said} "
+        what = "it" if job.detail.get("noun") else "the gear"
+        return tools.failed(VERIFY_FAILED, f"{noun}'s build ran, and what it read back fails {what}: {said} "
                                            "It is not taken as built and gear_save will not save it."
                                            + _kept(retained, reported, True),
-                            f"Gear {row.id} was not built: its verification failed ({len(problems)} "
+                            f"{noun} was not built: its verification failed ({len(problems)} "
                             f"problem{'s' if len(problems) != 1 else ''}).",
                             gear=row.as_json(), layer=LAYER_VERIFY, problems=problems, changeId=row.change_id,
                             documentRef=row.document_ref or None, title=row.title, revision=built.revision or None,
@@ -597,7 +632,7 @@ def land_make(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
                          f"({', '.join(entry.get('revisions', []))}).")
     if not row.document_ref:
         revision_note += " SW-Agent's report named no documentRef, so gear_save cannot find this part again."
-    summary = (f"Gear {row.id} built as {row.title or 'a new part'} (unsaved), change {row.change_id}"
+    summary = (f"{noun} built as {row.title or 'a new part'} (unsaved), change {row.change_id}"
                + (f"; {len(warnings)} warning{'s' if len(warnings) != 1 else ''}" if warnings else "")
                + "." + revision_note)
     return tools.ok(summary, **out)

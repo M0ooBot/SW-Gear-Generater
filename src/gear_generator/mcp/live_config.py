@@ -14,21 +14,33 @@ each qualified part form the flanks and options covered, the SolidWorks revision
   is no override: an unqualified kind is not sent.
 * A build that ran on a revision the entry does not list is reported so (``revisionQualified: false``); SW-Agent's own
   revision gate is what admitted it, and its result is not hidden.
-* **Assemblies.** No assembly job exists in Gear Generator's worker library (its manifest declares ``part.build`` and
-  ``part.read``), so ``gear_assembly``, ``gear_place``, ``gear_mesh``, ``gear_selection``, ``gear_attach`` and
-  ``gear_check`` stay refused by name whatever the file says; the file's ``workerEntries`` is only reported.
+* **Assemblies, step by step** (``assemblies``). The pure plans for every assembly step exist (``jobs.assembly_plan``,
+  ``jobs.locator_read``) and so do their routes (``jobs.assembly_service``), but a route is not a qualification: the
+  manifest committed today declares only ``part.build`` and ``part.read``, and nothing of an assembly has been run
+  through SW-Agent by the tools. So with no file, or a file with no ``assemblies``, **no assembly step is
+  qualified**: ``gear_assembly``, ``gear_place``, ``gear_mesh`` and ``gear_selection`` are not listed and are
+  refused by name. An entry names one :data:`STEPS` step and the combinations its evidence covers (the holds a
+  placement was measured with; the mesh kinds and whether the turn test ran), the revisions and the evidence, and
+  the worker entry the step sends must be in ``workerEntries``, or the file is refused. A combination no entry
+  covers is refused by the tool with the reason, nothing sent. ``gear_attach`` and ``gear_check`` have no job
+  (``jobs.attach`` plans no ops; the assembly reader refuses locators, interference and ``assembly.turn``), so no
+  file can offer them.
 
 The file (``--capabilities FILE`` or ``GEAR_GENERATOR_MCP_CAPABILITIES``)::
 
     {"schema": "gear-generator/mcp-live-capabilities", "schemaVersion": 1,
      "parts": [{"form": "spur", "flanks": ["involute"], "options": ["printed", "dflat"],
                 "revisions": ["34.0.0", "32.5.0"], "evidence": "probe/results/csharp/m1/spur_involute-..."}],
+     "assemblies": [{"step": "create", "holds": ["turning"], "revisions": ["34.0.0"], "evidence": "..."},
+                    {"step": "mesh", "meshes": ["parallel"], "turnTest": ["on"], "revisions": ["34.0.0"],
+                     "evidence": "..."}],
      "service": {"name": "gear-generator", "extension": "gear-generator", "instance": null,
                  "ownerTokenFile": "C:\\Users\\...\\gear-generator-mcp.owner", "waitSeconds": 120},
-     "workerEntries": ["part.build", "part.read"]}
+     "workerEntries": ["part.build", "part.read", "assembly.build", "assembly.edit"]}
 
 Forms: :data:`FORMS`. Flanks: ``involute``, ``arcs``. Options a gear can carry, each of which an entry must list to
-cover it: :data:`OPTIONS`. Nothing here talks to SolidWorks or SW-Agent, or imports ``swcom`` or ``swbuild``.
+cover it: :data:`OPTIONS`. Assembly steps and the entries they send: :data:`STEP_ENTRIES`. Nothing here talks to
+SolidWorks or SW-Agent, or imports ``swcom`` or ``swbuild``.
 """
 
 from __future__ import annotations
@@ -57,6 +69,25 @@ DEFAULT_WAIT = 120
 MAX_WAIT = 600
 ASSEMBLY_TOOLS = ("gear_assembly", "gear_place", "gear_mesh", "gear_selection", "gear_attach", "gear_check")
 
+# The assembly steps a capabilities record can qualify, and the worker entry each one sends (jobs.assembly_service,
+# jobs.locator_read). "layout" is the layout part, sent as a part.build job of layout.layout_plan's ops.
+STEP_LAYOUT, STEP_CREATE, STEP_PLACE, STEP_READ, STEP_MESH, STEP_SELECTION = (
+    "layout", "create", "place", "read", "mesh", "selection")
+STEP_ENTRIES: Dict[str, str] = {STEP_LAYOUT: ENTRY_BUILD, STEP_CREATE: "assembly.build", STEP_PLACE: "assembly.edit",
+                                STEP_READ: "assembly.read", STEP_MESH: "assembly.edit",
+                                STEP_SELECTION: "assembly.locators"}
+STEPS = tuple(STEP_ENTRIES)
+STEP_WORDS = {STEP_LAYOUT: "building the layout part", STEP_CREATE: "making the assembly with its first gear",
+              STEP_PLACE: "placing a gear in the assembly", STEP_READ: "reading the assembly's frames",
+              STEP_MESH: "meshing two gears", STEP_SELECTION: "reading the user's selected faces"}
+HOLDS = ("turning", "fixed")                       # jobs.assembly_plan.HOLDS
+MESHES = ("parallel", "ring", "bevel")             # jobs.assembly_plan.MESH_PARALLEL, MESH_RING, MESH_BEVEL
+TURN_TESTS = ("on", "off")
+# Which tools a qualified step offers. gear_attach and gear_check have no job yet, so nothing offers them.
+M2_STEPS = (STEP_LAYOUT, STEP_CREATE, STEP_PLACE, STEP_READ, STEP_MESH)
+M2_TOOLS = ("gear_assembly", "gear_place", "gear_mesh")
+SELECTION_TOOLS = ("gear_selection",)
+
 
 class CapabilityError(ValueError):
     """A capabilities file that does not read, said as a sentence."""
@@ -78,6 +109,32 @@ class PartCapability:
 
 
 @dataclass(frozen=True)
+class AssemblyCapability:
+    """One qualified assembly step: the combinations its evidence covers (``holds`` for a placement, ``meshes`` and
+    ``turn_tests`` for a mesh; empty where the step has none), the revisions it passed on, and the evidence."""
+
+    step: str
+    revisions: Tuple[str, ...]
+    evidence: str
+    holds: Tuple[str, ...] = ()
+    meshes: Tuple[str, ...] = ()
+    turn_tests: Tuple[str, ...] = ()
+
+    @property
+    def entry(self) -> str:
+        return STEP_ENTRIES[self.step]
+
+    def as_json(self) -> Dict[str, Any]:
+        out: Dict[str, Any] = {"step": self.step, "entry": self.entry}
+        if self.step in (STEP_CREATE, STEP_PLACE):
+            out["holds"] = list(self.holds)
+        if self.step == STEP_MESH:
+            out.update(meshes=list(self.meshes), turnTest=list(self.turn_tests))
+        out.update(revisions=list(self.revisions), evidence=self.evidence)
+        return out
+
+
+@dataclass(frozen=True)
 class ServiceSettings:
     """How the live tools reach SW-Agent's service pipe. ``owner_token_file`` keeps one owner token across processes,
     so SW-Agent's ledger dedups a request key and a restarted server can poll its jobs (``jobs.service``)."""
@@ -95,10 +152,23 @@ class Capabilities:
     service: ServiceSettings = field(default_factory=ServiceSettings)
     worker_entries: Tuple[str, ...] = DEFAULT_ENTRIES
     source: str = "built-in default: no part form qualified"
+    assemblies: Tuple[AssemblyCapability, ...] = ()
 
     def summary(self) -> Dict[str, Any]:
-        return {"source": self.source, "parts": [p.as_json() for p in self.parts],
-                "workerEntries": list(self.worker_entries)}
+        out = {"source": self.source, "parts": [p.as_json() for p in self.parts],
+               "workerEntries": list(self.worker_entries)}
+        if self.assemblies:
+            out["assemblies"] = [a.as_json() for a in self.assemblies]
+        return out
+
+    def step(self, name: str) -> Optional[AssemblyCapability]:
+        return next((a for a in self.assemblies if a.step == name), None)
+
+    def assembly_tools(self) -> Tuple[str, ...]:
+        """The assembly tools this record offers, in PLAN-MCP §1.2's order: the M2 tools once any M2 step is
+        qualified, gear_selection once the selection read is. Never gear_attach or gear_check."""
+        steps = {a.step for a in self.assemblies}
+        return (M2_TOOLS if steps & set(M2_STEPS) else ()) + (SELECTION_TOOLS if STEP_SELECTION in steps else ())
 
 
 DEFAULT = Capabilities()
@@ -124,7 +194,7 @@ def parse(data: Any, source: str = "") -> Capabilities:
     if data.get("schemaVersion") != SCHEMA_VERSION:
         raise CapabilityError(f"The capabilities file is version {data.get('schemaVersion')!r}; this server reads "
                               f"{SCHEMA_VERSION}.")
-    unknown = set(data) - {"schema", "schemaVersion", "parts", "service", "workerEntries", "notes"}
+    unknown = set(data) - {"schema", "schemaVersion", "parts", "assemblies", "service", "workerEntries", "notes"}
     if unknown:
         raise CapabilityError(f"The capabilities file has fields this server does not read: {', '.join(sorted(unknown))}.")
     parts: List[PartCapability] = []
@@ -171,8 +241,61 @@ def parse(data: Any, source: str = "") -> Capabilities:
     if ENTRY_BUILD not in entries and parts:
         raise CapabilityError("parts are qualified, but workerEntries does not list part.build, the entry that builds "
                               "them.")
+    assemblies = _assemblies(data.get("assemblies", []), entries)
     return Capabilities(parts=tuple(parts), service=service, worker_entries=entries,
-                        source=source or "capabilities record")
+                        source=source or "capabilities record", assemblies=assemblies)
+
+
+def _assemblies(raw_list: Any, entries: Sequence[str]) -> Tuple[AssemblyCapability, ...]:
+    """The ``assemblies`` section: each step once, with its evidence, revisions and the combinations it covers given
+    explicitly (no default stands for a measurement), and the worker entry it sends declared in ``workerEntries``."""
+    if not isinstance(raw_list, list):
+        raise CapabilityError("assemblies is a list of qualified assembly steps.")
+    out: List[AssemblyCapability] = []
+    for index, raw in enumerate(raw_list):
+        where = f"assemblies[{index}]"
+        if not isinstance(raw, Mapping):
+            raise CapabilityError(f"{where} is {{step, revisions, evidence, …}}.")
+        step = raw.get("step")
+        if step not in STEPS:
+            raise CapabilityError(f"{where}.step is {step!r}; it is one of {', '.join(STEPS)}.")
+        if any(a.step == step for a in out):
+            raise CapabilityError(f"{where}.step {step} is listed twice.")
+        takes = {"step", "revisions", "evidence"} | ({"holds"} if step in (STEP_CREATE, STEP_PLACE) else set()) \
+            | ({"meshes", "turnTest"} if step == STEP_MESH else set())
+        unknown = sorted(set(raw) - takes)
+        if unknown:
+            raise CapabilityError(f"{where} ({step}) takes {', '.join(sorted(takes))}, not {', '.join(unknown)}.")
+        evidence = raw.get("evidence")
+        if not isinstance(evidence, str) or not evidence.strip():
+            raise CapabilityError(f"{where}.evidence names the run that qualified {step}; a step with no evidence is "
+                                  "not qualified.")
+        revisions = _texts(raw.get("revisions"), f"{where}.revisions")
+        if not revisions:
+            raise CapabilityError(f"{where}.revisions names at least one SolidWorks revision it passed on.")
+        entry = STEP_ENTRIES[step]
+        if entry not in entries:
+            raise CapabilityError(f"{where}: {step} sends the worker entry {entry}, and workerEntries does not list "
+                                  "it; a step is qualified only through an entry the installed library declares.")
+        holds = meshes = turn_tests = ()
+        if step in (STEP_CREATE, STEP_PLACE):
+            if "holds" not in raw:
+                raise CapabilityError(f"{where}.holds names the holds ({', '.join(HOLDS)}) its evidence placed gears "
+                                      "with.")
+            holds = _texts(raw["holds"], f"{where}.holds", HOLDS)
+        if step == STEP_MESH:
+            for key in ("meshes", "turnTest"):
+                if key not in raw:
+                    raise CapabilityError(f"{where}.{key} is required: say which mesh kinds ({', '.join(MESHES)}) and "
+                                          f"turn tests ({', '.join(TURN_TESTS)}) its evidence ran.")
+            meshes = _texts(raw["meshes"], f"{where}.meshes", MESHES)
+            turn_tests = _texts(raw["turnTest"], f"{where}.turnTest", TURN_TESTS)
+        for name, value in (("holds", holds), ("meshes", meshes), ("turnTest", turn_tests)):
+            if name in raw and not value:
+                raise CapabilityError(f"{where}.{name} is empty; leave the step out instead.")
+        out.append(AssemblyCapability(step=step, revisions=revisions, evidence=evidence.strip(), holds=holds,
+                                      meshes=meshes, turn_tests=turn_tests))
+    return tuple(out)
 
 
 def load(path: Optional[str] = None, environ: Optional[Mapping[str, str]] = None) -> Capabilities:
@@ -253,4 +376,28 @@ def coverage(capabilities: Capabilities, gear: GearClass) -> Tuple[Optional[Part
     if missing:
         return None, (f"{gear.words().capitalize()} is not qualified: the {gear.form.replace('_', ' ')} form's "
                       f"evidence does not cover {', '.join(missing)} {where}.")
+    return entry, ""
+
+
+def step_coverage(capabilities: Capabilities, step: str, *, hold: Optional[str] = None, mesh: Optional[str] = None,
+                  turn_test: Optional[bool] = None) -> Tuple[Optional[AssemblyCapability], str]:
+    """``(entry, "")`` when a qualified entry covers this assembly step in this combination, else ``(None, the reason
+    as a sentence)``. ``hold`` for a placement, ``mesh`` and ``turn_test`` for a mesh."""
+    where = f"({capabilities.source})"
+    entry = capabilities.step(step)
+    if entry is None:
+        qualified = ", ".join(a.step for a in capabilities.assemblies) or "none"
+        return None, (f"{STEP_WORDS[step].capitalize()} is not qualified through SW-Agent: no evidence lists the "
+                      f"{step} step {where}; qualified assembly steps: {qualified}.")
+    if hold is not None and hold not in entry.holds:
+        return None, (f"{STEP_WORDS[step].capitalize()} held {hold} is not qualified: the {step} step's evidence "
+                      f"covers {', '.join(entry.holds)} only {where}.")
+    if mesh is not None and mesh not in entry.meshes:
+        return None, (f"A {mesh} mesh is not qualified: the mesh step's evidence covers {', '.join(entry.meshes)} "
+                      f"meshes only {where}.")
+    if turn_test is not None and ("on" if turn_test else "off") not in entry.turn_tests:
+        said = "with its turn test" if turn_test else "without its turn test (turnTest: false)"
+        return None, (f"A mesh {said} is not qualified: the mesh step's evidence ran it "
+                      f"{' and '.join('with' if t == 'on' else 'without' for t in entry.turn_tests)} the turn test "
+                      f"only {where}.")
     return entry, ""

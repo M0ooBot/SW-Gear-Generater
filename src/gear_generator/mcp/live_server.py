@@ -6,7 +6,8 @@ live tool first needs it), and sends each job under the grant the agent handed o
 
 What it offers is the design-time tools and ``gear_make``, ``gear_save``, ``gear_discard`` and ``gear_job``
 (:mod:`.live_tools`). Which gear forms ``gear_make`` may build comes from the capabilities file (:mod:`.live_config`;
-none without one). The assembly tools are refused by name: no assembly job exists in the worker library yet.
+none without one). The assembly tools (:mod:`.live_assembly`) are listed only when that file qualifies a step of
+theirs, and are otherwise refused by name; ``gear_attach`` and ``gear_check`` have no job and are always refused.
 """
 
 from __future__ import annotations
@@ -24,6 +25,18 @@ INSTRUCTIONS = (
     "the gear forms its capabilities file says are qualified; gear_save and gear_discard wait on the user's answer in "
     "SW-Agent's tray and come back pending until then: poll with gear_job. Assemblies (gear_place, gear_mesh, "
     "gear_attach …) are not offered yet.")
+ASSEMBLY_INSTRUCTIONS = (
+    " Assembly tools ({tools}) send only the steps the capabilities file says are qualified, and refuse any other "
+    "by name. Session A: gear_assembly {{action: new, shafts}}, gear_save {{gears: [\"layout\"]}}, gear_make and "
+    "gear_save each gear, gear_place each (the first makes the assembly), gear_mesh. gear_attach and gear_check are "
+    "not offered yet.")
+
+
+def instructions_for(live: Live) -> str:
+    if not live.assembly_offered:
+        return INSTRUCTIONS
+    return INSTRUCTIONS.rsplit(" Assemblies (", 1)[0] + ASSEMBLY_INSTRUCTIONS.format(
+        tools=", ".join(live.assembly_offered))
 
 
 def make(capabilities: Optional[live_config.Capabilities] = None,
@@ -32,4 +45,4 @@ def make(capabilities: Optional[live_config.Capabilities] = None,
     """A server with the live tools registered. ``capabilities`` defaults to :data:`live_config.DEFAULT` (nothing
     qualified); ``transport_factory`` to the production ``ServiceTransport`` (tests pass a fake bridge's)."""
     live = Live(capabilities or live_config.DEFAULT, transport_factory)
-    return server.Server(session=session, live=live, instructions=INSTRUCTIONS)
+    return server.Server(session=session, live=live, instructions=instructions_for(live))

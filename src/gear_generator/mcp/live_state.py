@@ -36,6 +36,15 @@ STATES = (BUILDING, BUILT, FAILED, SAVING, SAVED, DISCARDING, DISCARDED, GONE, L
 REUSABLE = (DISCARDED, GONE, REFUSED)
 
 MAKE, SAVE, DISCARD = "make", "save", "discard"
+# The assembly tools' jobs (live_assembly): the layout part's build, a placement, the read before a mesh, the mesh, the
+# selection read, and the cleanup asked for at once after a failed edit.
+LAYOUT, PLACE, READ, MESH, SELECTION, CLEANUP = "layout", "place", "read", "mesh", "selection", "cleanup"
+LAYOUT_ID = "layout"        # the layout part's row among the session's parts; gear_save and gear_discard take it so
+
+# The assembly's states.
+PLANNED = "planned"         # gear_assembly new held the shafts; no assembly document exists yet
+OPEN = "open"               # the first gear_place made the assembly: SW-Agent knows it by its documentRef
+ASSEMBLY_GONE = "gone"      # SW-Agent no longer finds the assembly by its documentRef
 
 
 @dataclass
@@ -55,6 +64,9 @@ class LiveGear:
     revision_qualified: Optional[bool] = None
     note: str = ""
     file_name: str = ""
+    # The gear_make arguments the part was built from (gear_place rebuilds the box's row from them, so what is placed
+    # is what was built); kept in memory only, never in a result.
+    design: Dict[str, Any] = field(default_factory=dict, repr=False)
 
     def as_json(self) -> Dict[str, Any]:
         out: Dict[str, Any] = {"id": self.id, "state": self.state, "stem": self.stem, "class": self.gear_class,
@@ -96,10 +108,68 @@ class LiveJob:
 
 
 @dataclass
+class LiveAssembly:
+    """The session's gearbox as the assembly tools hold it: the plan's box (``jobs.assembly_plan.AssemblyBox``: rows,
+    the saved layout part, what was placed and meshed) and the assembly as SW-Agent's last landed receipt left it
+    (``jobs.assembly_service.AssemblyRecord``: its documentRef, and each component and mate by Name2 and, where a
+    receipt gave one, SW-Agent's identity). Both move on only when a change lands clean.
+
+    ``hold``: set when a change may have left the assembly other than the record says (an edit that failed after its
+    act, or ran and was judged wrong, whatever its cleanup did; a change whose answer could not be taken). While it is
+    set no assembly change is sent; ``gear_assembly {action: reconcile}`` clears it only when SW-Agent's own
+    observation of the assembly matches the record (``live_assembly``). Its keys: ``what``, ``requestKey``, ``jobId``,
+    ``changeId``, ``why``, ``artifactRefs`` and ``cleanup`` (the cleanup asked for at once: ``requestKey``, ``jobId``,
+    ``state``), or ``unreadable`` (the answer could not be taken)."""
+
+    box: Any
+    record: Any = None
+    state: str = PLANNED
+    change_id: str = ""                         # the change that made the assembly
+    artifact_ref: str = ""                      # what SW-Agent retained the new assembly under
+    revision: str = ""
+    bundle: str = ""                            # the worker library's bundle as the last result named it
+    note: str = ""
+    hold: Optional[Dict[str, Any]] = None
+
+    def as_json(self) -> Dict[str, Any]:
+        box = self.box
+        out: Dict[str, Any] = {"state": self.state,
+                               "shafts": [s.id for s in box.spec.shafts],
+                               "layoutSaved": bool(box.layout_path),
+                               "placed": [{"gear": p.gear, "component": p.handle, "shaft": p.shaft, "hold": p.hold,
+                                           "role": p.role, "turnDeg": round(p.turn_deg, 6), "turnFrom": p.turn_from}
+                                          for p in box.placements],
+                               "meshes": [{"name": m.name, "kind": m.kind, "ratio": list(m.ratio), "mated": m.mated}
+                                          for m in box.meshes]}
+        record = self.record
+        if record is not None:
+            out["documentRef"] = record.document.document_ref
+            out["title"] = record.document.title
+            if record.document.path:
+                out["path"] = {"swPath": record.document.path}
+            out["components"] = [{"handle": c.handle, "gear": c.gear or None, "name": c.name,
+                                  "identity": c.identity, "identitySource": c.source or None}
+                                 for c in record.components]
+            out["mates"] = [{"name": m.name, "identity": m.identity} for m in record.mates]
+        for key, value in (("changeId", self.change_id), ("revision", self.revision), ("bundle", self.bundle),
+                           ("note", self.note)):
+            if value:
+                out[key] = value
+        if self.hold is not None:
+            out["hold"] = {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, (list, tuple)) else v)
+                           for k, v in self.hold.items()}
+        return out
+
+
+@dataclass
 class LiveState:
     gears: Dict[str, LiveGear] = field(default_factory=dict)
     jobs: Dict[str, LiveJob] = field(default_factory=dict)       # by request key
     folder: str = ""                                               # gear_save's folder, remembered once a save landed
+    assembly: Optional[LiveAssembly] = None
+    # The faces gear_selection located, by locator id: (jobs.locators.Locator, the read's FaceRead). Held in memory for
+    # gear_attach (M3); the face references stay here and are never put in a result.
+    locators: Dict[str, Any] = field(default_factory=dict)
 
     def job_by_id(self, job_id: str) -> Optional[LiveJob]:
         return next((job for job in self.jobs.values() if job.job_id == job_id), None)
@@ -108,8 +178,11 @@ class LiveState:
         return next((gear for gear in self.gears.values() if gear.change_id == change_id), None)
 
     def as_json(self) -> Dict[str, Any]:
-        return {"gears": [g.as_json() for g in self.gears.values()], "jobs": [j.as_json() for j in self.jobs.values()],
-                "folder": {"swPath": self.folder} if self.folder else None}
+        out = {"gears": [g.as_json() for g in self.gears.values()], "jobs": [j.as_json() for j in self.jobs.values()],
+               "folder": {"swPath": self.folder} if self.folder else None}
+        if self.assembly is not None:
+            out["assembly"] = self.assembly.as_json()
+        return out
 
     def pending(self) -> List[LiveJob]:
         return [job for job in self.jobs.values() if job.state in ("sent", "pending", "lost")]
