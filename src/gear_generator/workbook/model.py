@@ -24,6 +24,10 @@ from .schema import FRAME, NAME_PATTERN, Column, SheetDef
 from .xlsx import Book, Cell, NewSheet, Sheet, make_ref, number_text
 
 
+LOCATE_CELLS = "cells"      # GearboxSpec.locator: a diagnostic names a workbook cell (from_book, and code)
+LOCATE_NAMES = "names"      # GearboxSpec.locator: a diagnostic names the item, gear P (the MCP server's box)
+
+
 @dataclass(frozen=True)
 class Box:
     name: str = ""
@@ -224,11 +228,33 @@ class GearboxSpec:
     # Where each column was found, sheet -> key -> column number, so a later check names the right cell.
     # Not part of what the gearbox *is*: two reads with columns in another order compare equal.
     columns: Mapping[str, Mapping[str, int]] = field(default_factory=dict, compare=False, hash=False)
+    # PLAN-MCP §3: how a diagnostic points at an item. LOCATE_CELLS (a workbook, or a gearbox built in code) names a
+    # cell, as before; LOCATE_NAMES (a box an agent gave the MCP server) names the item, ``gear P``, ``shaft S2``,
+    # ``mesh P–W``. Where a diagnostic points is not what the gearbox is, so it is left out of ==, as ``columns`` is.
+    locator: str = field(default=LOCATE_CELLS, compare=False, hash=False)
 
     def cell(self, sheet: str, row: int, key: str) -> str:
-        """``Gears!F3`` for a key on a row, or ``Gears row 3`` when the column is not in the workbook."""
+        """``Gears!F3`` for a key on a row, or ``Gears row 3`` when the column is not in the workbook. A gearbox whose
+        :attr:`locator` is :data:`LOCATE_NAMES` names the item on that row instead (:meth:`item_name`)."""
+        if self.locator == LOCATE_NAMES:
+            return self.item_name(sheet, row)
         col = self.columns.get(sheet, {}).get(key)
         return f"{sheet}!{make_ref(row, col)}" if col and row else f"{sheet} row {row}"
+
+    def item_name(self, sheet: str, row: int) -> str:
+        """The item on ``row`` of ``sheet`` by name (PLAN-MCP §3): ``gear P``, ``shaft S2``, ``mesh P–W``, ``mode 2H``;
+        ``Gears row 3`` when no item of the sheet is on that row."""
+        items = {"Shafts": self.shafts, "Gears": self.gears, "Meshes": self.meshes, "Modes": self.modes}.get(sheet, ())
+        item = next((i for i in items if i.row == row), None) if row else None
+        if isinstance(item, Shaft):
+            return f"shaft {item.id}"
+        if isinstance(item, Gear):
+            return f"gear {item.id}"
+        if isinstance(item, Mesh):
+            return f"mesh {item.a}–{item.b}"
+        if isinstance(item, Mode):
+            return f"mode {item.name}"
+        return f"{sheet} row {row}"
 
     def shaft(self, name: str) -> Optional[Shaft]:
         return next((s for s in self.shafts if s.id == name), None)
@@ -243,6 +269,20 @@ class GearboxSpec:
                        gears=tuple(replace(g, row=0) for g in self.gears),
                        meshes=tuple(replace(m, row=0) for m in self.meshes),
                        modes=tuple(replace(m, row=0) for m in self.modes))
+
+
+def on_in(modes: Sequence[str], configuration: str) -> bool:
+    """Whether a mate or link whose on-set is ``modes`` is on in ``configuration`` (W8-INTERFACES.md §3: the one
+    home of "which mates are on in mode M"). ``()`` is on in every configuration (W5's mates, W7's, the splines,
+    the slides, the axis mates). Names compare ignoring case, since mode names are unique ignoring case (J6) and a
+    mode named as one of the template's configurations uses that configuration (§1.8 step 2).
+
+    Defined here, and imported by :mod:`gear_generator.swbuild` as ``swbuild.on_in``, so that reading a workbook
+    (:func:`from_book`) imports no ``swcom`` and so no pywin32 (PLAN-MCP §3: the MCP server imports no COM)."""
+    if not modes:
+        return True
+    wanted = str(configuration).casefold()
+    return any(str(mode).casefold() == wanted for mode in modes)
 
 
 _SLIDE = re.compile(r"^\s*([A-Za-z0-9_-]+)\s*=\s*([+-]?\d+(?:\.\d+)?)\s*$")
@@ -628,9 +668,8 @@ def _check_references(reader: _Reader, spec: GearboxSpec) -> None:
             reader.error(f"Modes!{make_ref(1, col)}", f"{slider} is not a gear on the Gears sheet.")
         elif not gear.slides:
             reader.error(f"Modes!{make_ref(1, col)}", f"{slider} has no Slides positions on the Gears sheet.")
-    # W8-INTERFACES §9.6 (J6): mode names compare as SolidWorks' configuration names do, through ``swbuild.on_in``
-    # (the one home of that comparison), so "2H" and "2h" are one name said twice.
-    from ..swbuild import on_in
+    # W8-INTERFACES §9.6 (J6): mode names compare as SolidWorks' configuration names do, through :func:`on_in`
+    # (``swbuild.on_in``, the one home of that comparison), so "2H" and "2h" are one name said twice.
     named: List[Mode] = []
     for mode in spec.modes:
         first = next((m for m in named if on_in((m.name,), mode.name)), None) if mode.name else None

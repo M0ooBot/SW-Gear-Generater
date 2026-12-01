@@ -12,6 +12,13 @@ The plan was reviewed and revised on 2026-11-30. The user's answers are recorded
 edition, matched the Python reference, and rebuilt cleanly after the operator changed the tooth count to 40.
 The cached 2024 build took 41.397 s against 20.6215 s in Python. The user accepted the 2.007× result and authorized M1.
 [M0 findings, timings and reproducible comparisons](FINDINGS-MCP-M0.md)
+M1 is in live qualification. The installed worker built and read the involute spur, arc spur and helical gear on
+2026. Their as-built equations, feature trees, sketch states, body counts and volumes match the desktop builds.
+[Measured 2026 comparisons](../probe/results/csharp/m1/README.md)
+
+M5 provides five design tools over stdio. Claude Code called `gear_describe` and obtained a 37.5 mm pitch diameter
+for a 25-tooth spur with module 1.5 mm. A development registration with `--live` adds part and job tools. The
+assembly conversations in §1.4 and §1.5 and installation through SW-Agent remain to be demonstrated.
 
 ## Context
 
@@ -82,7 +89,10 @@ Judgement calls (change at review if wrong):
 - Work that changes SW-Agent follows SW-Agent's `AGENTS.md`, not this file.
 - **The repository is public** (*Rules carried over*). Every log, result file and kept chat transcript this plan
   commits names a user's document as `<user document N>` and holds no other personal data. That covers M3's logs of
-  a user-like assembly and M5's transcripts.
+  a user-like assembly and M5's transcripts. **Grants and user paths are replaced as well.** Before M6 a transcript
+  holds the grant in its `gear_box {grant}` call, and it is replaced by `<grant>` even after it has expired. A path
+  under a user's folder (`C:\Users\<name>\…`, `/home/<name>/…`, `/mnt/c/Users/<name>/…`) is replaced by
+  `<user folder>\…`. The box record beside an assembly keeps the assembly's file name only, never its folder.
 
 ### Findings: what the code says that the decisions did not expect
 
@@ -156,11 +166,11 @@ guessed from a title, and the tool says to make the gear again.
 
 | Tool | Inputs | Returns | Reuses |
 |---|---|---|---|
-| `gear_describe` | One gear: `kind` (spur, helical, herringbone, bevel), `side` (external, internal), `module`, `teeth`, `pressureAngleDeg`, `faceWidthMm`, `helixAngleDeg`, `hand`, `profileShift`, `boreMm`, `boreAllowanceMm`, `drive` (round, D), `flatMm`, `flank` (involute, arcs), `process` (printed, machined), `nozzleMm`, and for a bevel `mateTeeth`, `shaftAngleDeg` | Derived sizes (pitch, outside, root and base diameters, tooth depth, tip thickness, span over k teeth), every warning and error `validate` writes, the tooth rating (printed), the plan in outline (features in order, how many globals, the manual steps) | `spec.GearSpec`, `gears.kind_for`, each kind's `derive` / `validate` / `plan`, `gears/strength.rate`, `gears/span.span`; `gears/__main__.py` is this tool as a command line already |
-| `gear_solve_pair` | `centreDistanceMm` (or `coneDistanceMm`), `ratio`, the pair's kind (parallel external, internal, crossed, bevel), `shaftAngleDeg`, optional `module`, `pressureAngleDeg`, `process`, `nozzleMm`, `hands` | The solver's candidates in its own order: module, teeth, helix angles, profile shifts, centre distance reached, ratio error, contact ratio, tip clearance, printed marks. The agent picks. | `gears/pair.solve_spec` (`pair.py:971`), `shift_for_centre`, `bevel_candidate`, `gears/crossed.py` |
+| `gear_describe` | One gear: `kind` (spur, helical, herringbone, bevel), `side` (external, internal), `module`, `teeth` (at most 1,000), `pressureAngleDeg`, `faceWidthMm`, `helixAngleDeg`, `hand`, `profileShift`, `boreMm`, `boreAllowanceMm`, `drive` (round, D; `flat` is taken as D, and the box gives it back as D), `flatMm`, `flank` (involute, arcs), `process` (printed, machined), `nozzleMm`, `allowableMpa` (more than 0), and for a bevel `mateTeeth`, `shaftAngleDeg` | Derived sizes (pitch, outside, root and base diameters, tooth depth, tip thickness, span over k teeth), every warning and error `validate` writes, the tooth rating (printed), the plan in outline (features in order, how many globals, the manual steps) | `spec.GearSpec`, `gears.kind_for`, each kind's `derive` / `validate` / `plan`, `gears/strength.rate`, `gears/span.span`; `gears/__main__.py` is this tool as a command line already |
+| `gear_solve_pair` | `centreDistanceMm` (or `coneDistanceMm`), `ratio` (a number, or figures as text: `"3:1"`), `mesh` (external, internal, crossed, bevel), `gearKind` (spur, helical, herringbone; not for bevel), `shaftAngleDeg`, optional `module`, `series`, `minTeeth` and `maxTeeth` (at most 1,000), the helix angle or its range, `pressureAngleDeg`, `faceWidthMm`, `process`, `nozzleMm`, `hands`, `maxRows` | The solver's candidates in its own order: module, teeth, helix angles, profile shifts, centre distance reached, ratio error, contact ratio, tip clearance, printed marks. The agent picks. | `gears/pair.solve_spec` (`pair.py:971`), `shift_for_centre`, `bevel_candidate`, `gears/crossed.py` |
 | `gear_box_check` | The box, or a box given inline (shafts with a point and a direction, gears on shafts, meshes) | The report: every error and warning with the gear, shaft or mesh it names; for a centre distance that is off, the fixes ("move shaft S2 to …", "profile-shift both gears by …"); needed and placed centre distance and contact ratio per mesh; each gear's turn (phase) | `workbook/checks.check` (`checks.py:108`), `workbook/fixes.py` (`move_fix`, `shift_fix`, `unshift_fix`), `geometry.layout` / `phases` / `mesh_geometry` |
 | `gear_kinematics` | The box, with an input shaft's `speedRpm` and `torqueNm` | Overall ratio; per shaft: speed, direction seen from its plus end, torque; per mesh (printed): the tooth load against what the tooth is rated to take | `workbook/kinematics.solve` (`kinematics.py:114`), `checks.overall_ratio`, `workbook/strength.mesh_strengths` |
-| `gear_box` | `get`, or `load` with a box as JSON, or `fromWorkbook` with an `.xlsx` path; until M6 also `grant` (§2.6) | The box | `workbook/model.from_book` for the workbook; `to_sheets` is not used |
+| `gear_box` | `get`, or `load` with a box as JSON, or `fromWorkbook` with an `.xlsx` path; until M6 also `grant` with the `minutes` it was minted for (blank 10), and `dropGrant` (§2.6) | The box; whether a grant is held and when it runs out, never the grant | `workbook/model.from_book` for the workbook; `to_sheets` is not used |
 
 ### 1.2 SolidWorks tools (each is one or more jobs through SW-Agent)
 

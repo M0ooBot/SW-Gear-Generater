@@ -1,0 +1,79 @@
+{
+ "source": "<temp>/gear-m1-library-gearm1dev26-spur_involute-20261201-142347/edit-receipt.json",
+ "outcome": {
+  "ok": false,
+  "summary": "preflight_failed: The sketch includes a segment type whose live geometry cannot be verified.",
+  "error": {
+   "code": "preflight_failed",
+   "message": "The sketch includes a segment type whose live geometry cannot be verified."
+  },
+  "findings": [
+   {
+    "kind": "inputHoldOff",
+    "path": null,
+    "detail": "The input hold ended with the operation."
+   },
+   {
+    "kind": "backupRetained",
+    "path": "<user folder>\\AppData\\Local\\SwAgentData-gearm1dev26\\backups\\c_01M8SHB0RVCDQRKWJZ8F7ESD1N",
+    "detail": "The work and manifest are retained for this change."
+   }
+  ],
+  "actDispatched": false,
+  "requestedWriteCompleted": false,
+  "stage": "backup",
+  "route": "live-edit",
+  "planHash": "f2d2645b1019591aa70d95fe1ddb029f7321d0296b35cbd88a97c0190a982425",
+  "writeContract": "agent-v1",
+  "recoveryPolicy": "agent-managed",
+  "recoveryGuarantee": "no-act",
+  "diagnostic": {
+   "revision": "34.0.0",
+   "release": "2026 SP0",
+   "attemptedRoute": "live-edit",
+   "kind": "request",
+   "failingPrerequisite": "The sketch includes a segment type whose live geometry cannot be verified.",
+   "affectedScope": [
+    "document:400059dd57504ffeb00683fd44e48a16"
+   ],
+   "outputFolder": null,
+   "approvalCouldProceed": false,
+   "nextStep": "Check the failing prerequisite and submit a fresh preflight if the scope changes."
+  },
+  "changeId": "c_01M8SHB0RVCDQRKWJZ8F7ESD1N",
+  "outcome": "failed",
+  "queueReceipt": {
+   "slot": "user",
+   "resource": "solidworks",
+   "queueWaitMs": 15,
+   "executionMs": 6706,
+   "workerDispatched": true,
+   "outcome": "failed",
+   "changeId": "c_01M8SHB0RVCDQRKWJZ8F7ESD1N",
+   "jobs": [
+    {
+     "slot": "user",
+     "resource": "solidworks",
+     "queueWaitMs": 9,
+     "executionMs": 356,
+     "workerDispatched": true,
+     "outcome": "succeeded",
+     "jobId": "j_01M8SHB0ST4XQ139NYX5PYTD9A",
+     "workerRunMs": 133,
+     "changeStage": "preflight"
+    },
+    {
+     "slot": "user",
+     "resource": "solidworks",
+     "queueWaitMs": 6,
+     "executionMs": 6350,
+     "workerDispatched": true,
+     "outcome": "preflight_failed",
+     "jobId": "j_01M8SHB15DH694KCS7JM0GVFWN",
+     "workerRunMs": 6339,
+     "changeStage": "act"
+    }
+   ]
+  }
+ }
+}

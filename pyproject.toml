@@ -23,6 +23,10 @@ dev = [
 [project.gui-scripts]
 gear-generator = "gear_generator.gui:main"
 
+# PLAN-MCP M5: the gear tools' MCP server on stdio, the same as `python -m gear_generator.mcp`.
+[project.scripts]
+gear-generator-mcp = "gear_generator.mcp.__main__:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

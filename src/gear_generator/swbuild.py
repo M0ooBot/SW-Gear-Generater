@@ -49,6 +49,7 @@ from .swcom import (ASSEMBLY_PAIR, ASSEMBLY_STATIC, ASSEMBLY_TRAIN, COMPONENT_FI
                     ReferenceKindError,
                     SenseUnreadable, SolidWorksError, StepExportError, Vec3, axes_parallel, entity_kind, lines_meet,
                     meets_minimum, own_axes_angle, rebuild_call, release_year, turned_refusal)
+from .workbook.model import on_in  # noqa: F401 - defined there since PLAN-MCP §3; swbuild.on_in is unchanged
 
 VALUE_TOLERANCE = 1e-6
 FULLY_DEFINED = 3
@@ -1927,15 +1928,9 @@ class CarrierLink:
     axis: Tuple[float, float, float]
 
 
-def on_in(modes: Sequence[str], configuration: str) -> bool:
-    """Whether a mate or link whose on-set is ``modes`` is on in ``configuration`` (W8-INTERFACES.md §3: the one
-    home of "which mates are on in mode M"). ``()`` is on in every configuration (W5's mates, W7's, the splines,
-    the slides, the axis mates). Names compare ignoring case, since mode names are unique ignoring case (J6) and a
-    mode named as one of the template's configurations uses that configuration (§1.8 step 2)."""
-    if not modes:
-        return True
-    wanted = str(configuration).casefold()
-    return any(str(mode).casefold() == wanted for mode in modes)
+# ``on_in`` (W8-INTERFACES.md §3, the one home of "which mates are on in mode M") is defined in ``workbook.model``, which
+# compares mode names by it as a workbook is read (J6), and is imported at the top of this module, so ``swbuild.on_in``
+# is the same function as before. It moved so that reading a workbook imports no ``swcom`` (PLAN-MCP §3).
 
 
 def links_in(links: Sequence[object], configuration: str) -> Tuple[object, ...]:
