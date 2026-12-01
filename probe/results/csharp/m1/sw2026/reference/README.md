@@ -141,7 +141,7 @@ These are kept because they are part of the measurement:
   fixture's).
 - **The edit was made through the API** by the Python session, not by hand and not by SW-Agent.
 - **The SolidWorks service pack is not recorded.** The records carry the revision, 34.0.0, and nothing finer.
-- **C# comparison.** The three historical C# builds in the [M1 progress report](../../README.md) used earlier
-  desktop references. A subsequent 2026 run of the C# involute spur matched this set before and after the 25-to-40
-  tooth edit. The full comparison returned `equivalent`. Observations before and after an independent read identified the same edited part and update stamp.
-  On the helical fixture, the C# build and the 40-tooth edit also matched the desktop geometry. The edited part had four fully defined sketches, one solid body and a volume of 30340.914265 mm³. The strict call-log check for this run remains open.
+- **C# comparison.** The three builds in the [historical progress report](../../README.md) used earlier references.
+  The [historical 2026 involute spur audit](../qualified/spur_involute.md) matched this set's geometry before and after
+  the edit, with legacy staged-package evidence. The [current 2026 helical and arc spur qualification](../../LIVE-QUALIFICATION.md)
+  passed the formal comparisons before and after the 25-to-40 tooth edits, with both strict build-log checks and both cleanups for each fixture.

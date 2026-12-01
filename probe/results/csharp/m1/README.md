@@ -1,4 +1,6 @@
-# M1 progress on SOLIDWORKS 2026: library builds and read-backs against the Python reference
+# Historical M1 progress on SOLIDWORKS 2026
+
+The [current live qualification results](LIVE-QUALIFICATION.md) cover the 2024 involute spur and the 2026 helical and arc spur gears through a 25 → 40 tooth edit, strict build-call comparison and verified cleanup. The report below records the earlier as-built runs and their remaining gaps at that time.
 
 **M1 is not complete.** Three of the nine M1 gear fixtures have been built by the C# library through SW-Agent's
 service and read back. Each matches its standalone Python reference build in every as-built measurement compared
@@ -80,7 +82,7 @@ The client’s end-to-end round trips were 45.732 s (involute spur), 53.427 s (h
 | Cleanup of the verified helical gear (Part10) | `c_01M8SHJT5F76XKQWG0YBKQ06NF` | Same preflight refusal. |
 | Cleanup of the verified arc spur (Part11) | `c_01M8SHNB7J7CKTGXS2J85VB9A4` | Same preflight refusal. |
 
-## Not shown, so M1 stays open
+## Open items in this historical record
 
 - **Post-edit parity.** The Python references made their own API edits: `spur_involute` 25 → 40 teeth (26643.13852567469
   mm³), `spur_arcs` 25 → 40 (26687.346028708624 mm³) and `helical` 25 → 26 (12151.420227916778 mm³). No C# read after

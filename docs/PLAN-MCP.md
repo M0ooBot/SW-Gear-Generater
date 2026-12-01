@@ -12,9 +12,10 @@ The plan was reviewed and revised on 2026-11-30. The user's answers are recorded
 edition, matched the Python reference, and rebuilt cleanly after the operator changed the tooth count to 40.
 The cached 2024 build took 41.397 s against 20.6215 s in Python. The user accepted the 2.007× result and authorized M1.
 [M0 findings, timings and reproducible comparisons](FINDINGS-MCP-M0.md)
-M1 is in live qualification. The installed worker built and read the involute spur, arc spur and helical gear on
-2026. Their as-built equations, feature trees, sketch states, body counts and volumes match the desktop builds.
-[Measured 2026 comparisons](../probe/results/csharp/m1/README.md)
+M1 live qualification has three passing rows with the current evidence checks. The 2024 involute spur and 2026
+helical and arc spur gears matched their Python references before and after the isolated 25-to-40 tooth edit. Each row has
+independent reads, strict build-call parity and verified cleanup. The full fixture matrix remains open.
+[Live M1 results and replay commands](../probe/results/csharp/m1/LIVE-QUALIFICATION.md)
 
 M5 provides five design tools over stdio. Claude Code called `gear_describe` and obtained a 37.5 mm pitch diameter
 for a 25-tooth spur with module 1.5 mm. A development registration with `--live` adds part and job tools. The
