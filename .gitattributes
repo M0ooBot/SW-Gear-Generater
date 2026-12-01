@@ -1,0 +1,2 @@
+# The published comparison records identify these JSON files by their exact bytes.
+probe/results/csharp/**/*.json text eol=lf
