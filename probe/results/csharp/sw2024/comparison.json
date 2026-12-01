@@ -1,21 +1,229 @@
 {
   "schema": "gear-generator/m0-comparison",
   "schemaVersion": 1,
-  "createdAt": "2026-12-01T13:42:12+00:00",
-  "verdict": "incomplete-evidence",
-  "ok": false,
+  "createdAt": "2026-12-01T19:04:24+00:00",
+  "verdict": "equivalent",
+  "ok": true,
   "stopAndAsk": true,
   "evidenceProblems": {
     "python": [],
-    "csharp": [
-      "the writer marked it incomplete: teethEdit ('No. of Teeth' 25 -> 40, read back, rebuilt, its reads) is missing or partial",
-      "problems is not an empty list",
-      "teethEdit ('No. of Teeth' 25 -> 40, read back, rebuilt, its reads) is missing or partial"
-    ],
+    "csharp": [],
     "differences": []
   },
-  "checks": [],
-  "callLog": null,
+  "checks": [
+    {
+      "id": "same-spec",
+      "ok": true,
+      "detail": "one spec"
+    },
+    {
+      "id": "same-plan",
+      "ok": true,
+      "detail": "plan d8895d4891a7"
+    },
+    {
+      "id": "same-solidworks",
+      "ok": true,
+      "detail": "SolidWorks 32.5.0"
+    },
+    {
+      "id": "same-trig",
+      "ok": true,
+      "detail": "degrees"
+    },
+    {
+      "id": "equations",
+      "ok": true,
+      "detail": "30 equations, the same texts and values in order"
+    },
+    {
+      "id": "features",
+      "ok": true,
+      "detail": "25 features, the same names and types in order"
+    },
+    {
+      "id": "feature-errors",
+      "ok": true,
+      "detail": "none in error"
+    },
+    {
+      "id": "sketches",
+      "ok": true,
+      "detail": "3 sketches, each fully defined on both"
+    },
+    {
+      "id": "bodies",
+      "ok": true,
+      "detail": "one body each"
+    },
+    {
+      "id": "volume",
+      "ok": true,
+      "detail": "9716.685393 mm³ and 9716.685393 mm³ (1.872e-16 relative)"
+    },
+    {
+      "id": "teeth-edit",
+      "ok": true,
+      "detail": "No. of Teeth 25 -> 40 on both (python api: Session.set_global_variable (put Equation(i)), then Session.rebuild, csharp by hand), rebuilt clean, the same equations and volume"
+    },
+    {
+      "id": "call-log",
+      "ok": true,
+      "detail": "2104 entries aligned, 7 differences explained"
+    }
+  ],
+  "callLog": {
+    "phase": "build",
+    "python": 2111,
+    "csharp": 2109,
+    "aligned": 2104,
+    "explained": [
+      {
+        "rule": "gate-template",
+        "python": {
+          "seq": 3,
+          "op": "invoke",
+          "member": "GetDocumentTemplate"
+        }
+      },
+      {
+        "rule": "gate-new-part",
+        "python": {
+          "seq": 4,
+          "op": "invoke",
+          "member": "NewDocument"
+        },
+        "csharp": {
+          "seq": 1,
+          "op": "kit",
+          "member": "ctx.Document"
+        }
+      },
+      {
+        "rule": "dimension-dialog-read",
+        "python": {
+          "seq": 1,
+          "op": "invoke",
+          "member": "GetUserPreferenceToggle"
+        }
+      },
+      {
+        "rule": "dimension-dialog-off",
+        "python": {
+          "seq": 2,
+          "op": "invoke",
+          "member": "SetUserPreferenceToggle"
+        },
+        "csharp": {
+          "seq": 14,
+          "op": "kit",
+          "member": "Kit.Prefs.With"
+        }
+      },
+      {
+        "rule": "dimension-dialog-restore",
+        "python": {
+          "seq": 2111,
+          "op": "invoke",
+          "member": "SetUserPreferenceToggle"
+        },
+        "csharp": {
+          "seq": 1807,
+          "op": "kit",
+          "member": "Kit.Prefs.With end"
+        }
+      },
+      {
+        "rule": "batch-on",
+        "python": {
+          "seq": 16,
+          "op": "put",
+          "member": "CommandInProgress"
+        },
+        "csharp": {
+          "seq": 13,
+          "op": "kit",
+          "member": "Kit.Batch"
+        }
+      },
+      {
+        "rule": "batch-off",
+        "python": {
+          "seq": 1809,
+          "op": "put",
+          "member": "CommandInProgress"
+        },
+        "csharp": {
+          "seq": 1808,
+          "op": "kit",
+          "member": "Kit.Batch end"
+        }
+      }
+    ],
+    "unexplained": [],
+    "rules": [
+      {
+        "id": "gate-template",
+        "count": 1,
+        "found": 1,
+        "ok": true
+      },
+      {
+        "id": "gate-new-part",
+        "count": 1,
+        "found": 1,
+        "ok": true
+      },
+      {
+        "id": "dimension-dialog-read",
+        "count": 1,
+        "found": 1,
+        "ok": true
+      },
+      {
+        "id": "dimension-dialog-off",
+        "count": 1,
+        "found": 1,
+        "ok": true
+      },
+      {
+        "id": "dimension-dialog-restore",
+        "count": 1,
+        "found": 1,
+        "ok": true
+      },
+      {
+        "id": "batch-on",
+        "count": 1,
+        "found": 1,
+        "ok": true
+      },
+      {
+        "id": "batch-off",
+        "count": 1,
+        "found": 1,
+        "ok": true
+      }
+    ],
+    "normalised": {
+      "variantsUnwrapped": 42,
+      "objectsTakenAsEqual": 884,
+      "pathsComparedByExtension": 0,
+      "numbersWithinTolerance": 0,
+      "resultsCompared": 2078,
+      "invokesWithoutResult": 0
+    },
+    "ok": true,
+    "otherPhases": {
+      "python": {
+        "readback": 404,
+        "edit": 411
+      },
+      "csharp": {
+        "readback": 610
+      }
+    }
+  },
   "timings": {
     "python": {
       "buildSeconds": 20.62148950000119,
@@ -75,7 +283,7 @@
       "revision": "32.5.0"
     },
     "csharp": {
-      "sha256": "c61b7e783125667a24f9b3362ffa18f803f7fce148f2f0398a0c09ef36c25e63",
+      "sha256": "433c20a85876d0fd4cad89329c622db08ea6ebdaa3be509b1e3ca7917632ad39",
       "side": "csharp-trial",
       "revision": "32.5.0"
     },

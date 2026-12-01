@@ -1,6 +1,6 @@
 # M0 spur trial on SOLIDWORKS 2026 and 2024
 
-The same 82-operation plan made a module 1.5 spur gear with 25 teeth, a 10 mm bore and a 10 mm face. On each edition, both C# builds matched the Python reference on all 30 equations in order, 25 top-level feature names and types, three fully defined sketches and one solid body. The manual tooth-count change remains open. The 2024 repeat also crossed the performance threshold in §5 of the plan.
+The same 82-operation plan made a module 1.5 spur gear with 25 teeth, a 10 mm bore and a 10 mm face. On each edition, both C# builds matched the Python reference on all 30 equations in order, 25 top-level feature names and types, three fully defined sketches and one solid body. Both retained repeat parts rebuilt cleanly after the operator changed the tooth count to 40. The user accepted the 2024 timing and authorized M1.
 
 | SOLIDWORKS | Python build | C# first, end to end | C# repeat, end to end | First / repeat compile | First / repeat C# build through verify | Volume at 25 teeth |
 |---|---:|---:|---:|---:|---:|---:|
@@ -29,8 +29,15 @@ python probe/csharp/compare.py \
   --differences probe/csharp/differences-34.json --out comparison-2026.json
 ```
 
-To replay the two full build traces while the manual edit is pending, run `python -m pytest -q tests/test_jobs_spur_evidence.py`. The test checks the published call counts, return values and difference rules. The comparison reports evaluate timing independently.
+To replay both full build traces and the tooth-count comparisons, run `python -m pytest -q tests/test_jobs_spur_evidence.py`. The test checks the published call counts, return values and difference rules. The comparison reports evaluate timing independently.
 
-## Remaining acceptance checks
+## Manual tooth-count acceptance
 
-Python changed its reference parts to 40 teeth and rebuilt cleanly. To finish C# equivalence, change **No. of Teeth** from 25 to 40 by hand in each retained C# test part, rebuild, and leave both parts open and unsaved. The runner's `--read-after-edit` command binds the readback to the original change and document. Use the [measured source](https://github.com/M0ooBot/SW-Gear-Generater/tree/a499a81/probe/csharp) and the same Windows Python as the original build so the reader and the reconstructed job match the trial. A live read-only check on each edition found the original 25 teeth and the original document stamp. The comparator checks the edited equations, feature errors, sketch status, body count and volume. The reports record `incomplete-evidence` until those measurements are available. M1 also requires the user's decision on the 2024 timing.
+The operator changed **No. of Teeth** from 25 to 40 in the repeat part on each edition and rebuilt. Each read-only job resolved its original document reference before and after the read and used the matching saved job hash. Both parts retained one solid body, three fully defined sketches and zero feature errors.
+
+| SOLIDWORKS | Build stamp → edited stamp | Python volume at 40 teeth | C# volume at 40 teeth |
+|---|---|---:|---:|
+| 2026 SP0 | 139 → 147 | 26,643.138526 mm³ | 26,643.138526 mm³ |
+| 2024 SP5 | 139 → 148 | 26,629.144112 mm³ | 26,629.144112 mm³ |
+
+On 2026, the hand-entered text was `"No. of Teeth" = 40` and the desktop API wrote `"No. of Teeth"= 40`. The comparator allows spaces surrounding the assignment operator in this one literal post-edit equation. It checks the numerical value and preserves the exact original strings. All as-built equation texts and all other post-edit equations matched exactly. Both reports return `equivalent`. The 2024 report retains its measured timing flag and the user accepted proceeding on December 1, 2026.

@@ -1,6 +1,6 @@
 {
   "probe": "Gear Generator M0 plain spur trial",
-  "status": "incomplete-evidence",
+  "status": "equivalent",
   "solidWorksRevision": "34.0.0",
   "agentKitVersion": "0.9.0",
   "agentRouteQualification": "verified",
@@ -21,7 +21,7 @@
   },
   "digests": {
     "publishedReferenceSha256": "0337c189f4e3a786e03c20194b1641454f0808b206be254fd896bec5fa5411bf",
-    "publishedCsharpSha256": "63d65a91363ba1242be012f148f1bf9d5134e8d2655a7831f3a7f734bc6306cf",
+    "publishedCsharpSha256": "dbe5479e30663c84b55f89f9fb09055c8fb8646e18a9ffc8c342ec17f61a4426",
     "snippetTemplateSha256": "51e89bc8f8e14671b3cf84a5d3141538b104d056c780874f410a25ddf548cf14"
   },
   "reference": {
@@ -170,9 +170,7 @@
   ],
   "timingSource": "Python buildSeconds measures the desktop build. C# snippet values are cumulative stopwatch readings. bridgeSeconds is the submission-to-result wall time for the whole gated change. compileSeconds sums SW-Agent worker stage observations.",
   "timingThresholdExceeded": false,
-  "remaining": [
-    "A manual change of No. of Teeth from 25 to 40 and its readback on the C# part are outstanding."
-  ],
+  "remaining": [],
   "host": {
     "openDocumentsBefore": 0,
     "openDocumentsAfter": 2,
@@ -189,5 +187,22 @@
     "rule": "bridgeSeconds > 2 * python buildSeconds or bridgeSeconds - python buildSeconds > 60",
     "desktopBuildSeconds": 26.907615,
     "evaluatedIndependently": true
+  },
+  "manualEdit": {
+    "changeId": "c_01M8RX36V6NKBXKDDWCVXTA15R",
+    "document": "<user document 3>",
+    "run": "repeat",
+    "fromTeeth": 25,
+    "toTeeth": 40,
+    "operatorConfirmed": true,
+    "buildStamp": 139,
+    "readStamp": 147,
+    "readJobMatchesSavedBuild": true,
+    "readSourceSha256": "d6369803fa12cada4600456a9139fd095323060413a09e6fe882676958636a6a",
+    "savedBuildReceiptSha256": "84c663fa6bf9c4917e6a873bf3a1a266dec5aade664348022bfb8584c19b22c3",
+    "jobSha256": "ba30746b5db5213da1a3d2a498e0162f8e474d794c4d01cd7fa2d7e9f2342177",
+    "featureErrors": [],
+    "bodies": 1,
+    "volumeMm3": 26643.138525674698
   }
 }

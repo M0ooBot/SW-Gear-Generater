@@ -8,10 +8,10 @@ plan says "X1" to "X7" it means that spec's phases.
 
 The plan was reviewed and revised on 2026-11-30. The user's answers are recorded in §8.
 
-**Implementation status, 2026-12-01.** The C# spur built twice on both SolidWorks 2026 SP0 and 2024 SP5. Its equations,
-feature tree, sketch constraints, body count and volume matched each version's Python reference. The manual 25-to-40
-tooth edit still needs its readback on both versions. The cached 2024 build took 41.397 s against 20.6215 s in Python,
-crossing the 2× decision threshold. M1–M6 await M0 acceptance. [M0 findings, timings and reproducible comparisons](FINDINGS-MCP-M0.md)
+**Implementation status, 2026-12-01.** M0 passed on SolidWorks 2026 SP0 and 2024 SP5. The spur built twice on each
+edition, matched the Python reference, and rebuilt cleanly after the operator changed the tooth count to 40.
+The cached 2024 build took 41.397 s against 20.6215 s in Python. The user accepted the 2.007× result and authorized M1.
+[M0 findings, timings and reproducible comparisons](FINDINGS-MCP-M0.md)
 
 ## Context
 

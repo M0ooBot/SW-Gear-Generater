@@ -1,6 +1,6 @@
 {
   "probe": "Gear Generator M0 plain spur trial",
-  "status": "incomplete-evidence",
+  "status": "equivalent",
   "solidWorksRevision": "32.5.0",
   "agentKitVersion": "0.9.0",
   "agentRouteQualification": "unverified-revision",
@@ -21,7 +21,7 @@
   },
   "digests": {
     "publishedReferenceSha256": "0692d5c5e55e9c47617457e8d394edf31244ad30f1fd7bf93ecfd6c1468d2245",
-    "publishedCsharpSha256": "c61b7e783125667a24f9b3362ffa18f803f7fce148f2f0398a0c09ef36c25e63",
+    "publishedCsharpSha256": "433c20a85876d0fd4cad89329c622db08ea6ebdaa3be509b1e3ca7917632ad39",
     "snippetTemplateSha256": "51e89bc8f8e14671b3cf84a5d3141538b104d056c780874f410a25ddf548cf14"
   },
   "reference": {
@@ -170,10 +170,7 @@
   ],
   "timingSource": "Python buildSeconds measures the desktop build. C# snippet values are cumulative stopwatch readings. bridgeSeconds is the submission-to-result wall time for the whole gated change. compileSeconds sums SW-Agent worker stage observations.",
   "timingThresholdExceeded": true,
-  "remaining": [
-    "A manual change of No. of Teeth from 25 to 40 and its readback on the C# part are outstanding.",
-    "The cached run crossed the timing gate. The comparator reports that threshold independently of the pending manual edit. A user decision is required before the next phase."
-  ],
+  "remaining": [],
   "host": {
     "openDocumentsBefore": 2,
     "openDocumentsAfter": 4,
@@ -190,5 +187,27 @@
     "rule": "bridgeSeconds > 2 * python buildSeconds or bridgeSeconds - python buildSeconds > 60",
     "desktopBuildSeconds": 20.62149,
     "evaluatedIndependently": true
+  },
+  "manualEdit": {
+    "changeId": "c_01M8RX63FEPS4KE2P3CMKVHWSZ",
+    "document": "<user document 3>",
+    "run": "repeat",
+    "fromTeeth": 25,
+    "toTeeth": 40,
+    "operatorConfirmed": true,
+    "buildStamp": 139,
+    "readStamp": 148,
+    "readJobMatchesSavedBuild": true,
+    "readSourceSha256": "d6369803fa12cada4600456a9139fd095323060413a09e6fe882676958636a6a",
+    "savedBuildReceiptSha256": "777cf146596bc02e4e15def79d047032d19f5aab87daada6c7e08e42c35cd480",
+    "jobSha256": "e31c46f4c281c6373395dd558b43a68ca6ff40d2efb27616c01b5ac15a6cc75a",
+    "featureErrors": [],
+    "bodies": 1,
+    "volumeMm3": 26629.144111984133
+  },
+  "timingDecision": {
+    "thresholdExceeded": true,
+    "userAcceptedProceeding": true,
+    "date": "2026-12-01"
   }
 }

@@ -640,12 +640,17 @@ def compare_call_logs(python: List[Dict[str, Any]], csharp: List[Dict[str, Any]]
             "ok": not unexplained and all(v["ok"] for v in verdicts)}
 
 
-def _equations_differ(a: List[Dict[str, Any]], b: List[Dict[str, Any]]) -> List[str]:
+def _equations_differ(a: List[Dict[str, Any]], b: List[Dict[str, Any]], *, after_edit: bool = False) -> List[str]:
     out: List[str] = []
     if len(a) != len(b):
         out.append(f"{len(a)} equations against {len(b)}")
     for i, (x, y) in enumerate(zip(a, b)):
-        if x["text"] != y["text"]:
+        # The Equation Manager can preserve spaces either side of '=' when the operator enters 40.
+        # Match only this literal assignment after the manual edit. Keep both original texts in evidence.
+        manual_assignment = after_edit and all(
+            re.fullmatch(rf'"{re.escape(TEETH_GLOBAL)}" *= *{TEETH_TO}', row["text"]) for row in (x, y)
+        )
+        if x["text"] != y["text"] and not manual_assignment:
             spacing = x["text"].replace(" ", "") == y["text"].replace(" ", "")
             out.append(f"equation {i + 1}: {x['text']!r} against {y['text']!r}" + (" (spacing only)" if spacing else ""))
         if not _close(float(x["value"]), float(y["value"]), VALUE_TOLERANCE):
@@ -758,7 +763,7 @@ def compare(python: Dict[str, Any], csharp: Dict[str, Any], differences: Dict[st
     edit_off = abs(ep["volumeMm3"] - ec["volumeMm3"]) / max(abs(ep["volumeMm3"]), abs(ec["volumeMm3"]), 1e-300)
     if edit_off > volume_tolerance:
         edit_problems.append(f"the volumes after the edit differ by {edit_off:.3e} relative")
-    edit_problems += [f"after the edit: {x}" for x in _equations_differ(ep["equations"], ec["equations"])]
+    edit_problems += [f"after the edit: {x}" for x in _equations_differ(ep["equations"], ec["equations"], after_edit=True)]
     check("teeth-edit", edit_problems, f"{TEETH_GLOBAL} {TEETH_FROM} -> {TEETH_TO} on both "
                                        f"(python {ep['method']}, csharp {ec['method']}), rebuilt clean, the same "
                                        "equations and volume")
