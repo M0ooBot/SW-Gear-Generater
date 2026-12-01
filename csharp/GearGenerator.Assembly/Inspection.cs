@@ -65,9 +65,10 @@ public static class InspectionFindings
 public sealed record InterferenceOption(string Name, bool Value);
 
 /// <summary>A box component the inspection may refer to: its plan <paramref name="Handle"/>, the <c>Name2</c> SW-Agent
-/// last described it by (the job finds it by this among the top-level components; Python ties the name to SW-Agent's
-/// identity through the change's receipt, never here), and the box's gear id (<c>""</c> for the layout part).</summary>
-public sealed record InspectComponent(string Handle, string Name, string Gear);
+/// last described it by, and the box's gear id (<c>""</c> for the layout part). For a selected or driven target,
+/// <paramref name="Identity"/> identifies the exact occurrence in the live assembly before any action.
+/// <paramref name="Path"/> is the expected part file when available.</summary>
+public sealed record InspectComponent(string Handle, string Name, string Gear, string? Identity, string? Path);
 
 /// <summary>The interference asked for (<c>inspection.InterferenceRequest</c>): the scope, the positions, the chosen
 /// components by handle (scope <c>components</c> only), and the options to set.</summary>
@@ -83,6 +84,18 @@ public sealed record InterferenceAsk(string Scope, IReadOnlyList<string> At, IRe
 public sealed record InspectionSpec(IReadOnlyList<InspectComponent> Components, InterferenceAsk? Interference)
 {
     public InspectComponent? Component(string handle) => Components.FirstOrDefault(c => c.Handle == handle);
+
+    public HashSet<string> Targets(TurnTestSpec? turn)
+    {
+        var targets = new HashSet<string>(Interference?.Components ?? [], StringComparer.Ordinal);
+        if (turn is not null)
+        {
+            targets.UnionWith(turn.Handles);
+            if (turn.Against.Kind != MateRefKind.AssemblyPlane)
+                targets.Add(turn.Against.Handle);
+        }
+        return targets;
+    }
 }
 
 /// <summary>
@@ -126,7 +139,13 @@ public static class InspectionReader
             throw Refuse("An assembly.edit inspection checks interference, and this one asks for none.");
         if (turn is not null)
             CheckTurn(turn, components);
-        return new InspectionSpec(components, interference);
+        var spec = new InspectionSpec(components, interference);
+        foreach (var handle in spec.Targets(turn))
+        {
+            if (string.IsNullOrWhiteSpace(spec.Component(handle)?.Identity))
+                throw Refuse($"The inspection target {handle} has no persistent occurrence identity.");
+        }
+        return spec;
     }
 
     private static List<InspectComponent> Components(JsonElement data)
@@ -137,10 +156,12 @@ public static class InspectionReader
         foreach (var (item, index) in data.EnumerateArray().Select((v, n) => (v, n)))
         {
             var where = $"inspect.components[{index}]";
-            Check(item, ComponentKeys, [], where);
+            Check(item, ComponentKeys, ["identity", "path"], where);
             var c = new InspectComponent(Text(item.GetProperty("handle"), where + ".handle"),
                                          Text(item.GetProperty("name"), where + ".name"),
-                                         Text(item.GetProperty("gear"), where + ".gear"));
+                                         Text(item.GetProperty("gear"), where + ".gear"),
+                                         item.TryGetProperty("identity", out var identity) ? Text(identity, where + ".identity") : null,
+                                         item.TryGetProperty("path", out var path) ? Text(path, where + ".path") : null);
             if (c.Handle.Trim().Length == 0 || c.Name.Trim().Length == 0)
                 throw Refuse($"{where} has no handle or no name; each component of the box needs both.");
             if (c.Name.Contains('/', StringComparison.Ordinal))

@@ -41,7 +41,8 @@ public static class AssemblyBuild
             if (!Step(result, "connect", () => Gate(sw, result)) ||
                 !Step(result, "the assembly", () => Adopt(sw, result, job)) ||
                 !Bind(job, sw, result) ||
-                !CheckFrames(job, sw, result))
+                !CheckFrames(job, sw, result) ||
+                (job.Attachment is { } attachment && !Step(result, "the attachment faces", () => sw.BindAttachment(attachment))))
                 return result;
             cancel.ThrowIfCancellationRequested();
 
@@ -209,8 +210,8 @@ public static class AssemblyBuild
                                OrderedDictionary<string, string> made, IReadOnlyDictionary<string, string> gearOf)
     {
         var bare = op.MateKind == "lock";
-        var a = MateRef.Parse(op.A, bare);
-        var b = MateRef.Parse(op.B, bare);
+        var a = MateRef.Parse(op.A, bare, allowExternal: job.Attachment is not null);
+        var b = MateRef.Parse(op.B, bare, allowExternal: job.Attachment is not null);
         var (kept, dim) = sw.AddMate(op.Id, op.MateKind, a, b, op.Value, op.Name, op.RatioA, op.RatioB, op.Flip);
         result.CreatedMates.Add(kept);
         made[op.Id] = kept;
@@ -374,7 +375,8 @@ public static class AssemblyBuild
         {
             var refs = mate.MateKind == "lock"
                 ? new[] { mate.A, mate.B }
-                : new[] { MateRef.Parse(mate.A).Handle, MateRef.Parse(mate.B).Handle };
+                : new[] { MateRef.Parse(mate.A, allowExternal: job.Attachment is not null).Handle,
+                          MateRef.Parse(mate.B, allowExternal: job.Attachment is not null).Handle };
             foreach (var handle in refs)
             {
                 var turning = last.TryGetValue(handle, out var state) ? state == "unfix"
@@ -405,6 +407,17 @@ public static class AssemblyBuild
             if (job.Components.ContainsKey(handle))
                 continue;
             var name = result.Components.GetValueOrDefault(handle) ?? handle;
+            if (job.Attachment is not null)
+            {
+                var distance = AttachmentSpec.Norm(AttachmentSpec.Sub(read.At, planned.At));
+                var tilt = AttachmentSpec.Norm(AttachmentSpec.Cross(read.Axis, planned.Axis));
+                if (!(distance <= AttachmentSpec.LengthToleranceMm) || !(tilt <= AttachmentSpec.DirectionTolerance) ||
+                    !(AttachmentSpec.Dot(read.Axis, planned.Axis) > 0))
+                {
+                    result.Fail("the frames", $"{name} does not stand on the selected cylinder at the requested offset and orientation.");
+                    return;
+                }
+            }
             var off = Math.Max(Math.Abs(read.At.X - planned.At.X), Math.Max(Math.Abs(read.At.Y - planned.At.Y), Math.Abs(read.At.Z - planned.At.Z)));
             var turn = Frames.TurnBetween(planned.Rotation, read.Rotation);
             if (!(off <= AssemblyFindings.PoseTolerance) || turn is null)

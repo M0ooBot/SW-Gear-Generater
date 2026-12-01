@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "job": "assembly.edit",
+  "requestKey": "gj-attach",
+  "library": {
+    "name": "gear-generator",
+    "minVersion": "0.4.0"
+  },
+  "plan": {
+    "kind": "assembly",
+    "recipe": "attach",
+    "ops": [
+      {
+        "op": "AddComponent",
+        "id": "gear1",
+        "path": "C:\\Work\\Pinion.SLDPRT",
+        "at": [
+          100.0,
+          70.0,
+          7.0
+        ]
+      },
+      {
+        "op": "Unfix",
+        "component": "gear1"
+      },
+      {
+        "op": "Place",
+        "component": "gear1",
+        "rotation": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "at": [
+          100.0,
+          70.0,
+          7.0
+        ]
+      },
+      {
+        "op": "Mate",
+        "id": "axis",
+        "kind": "concentric",
+        "a": "gear1:Gear Axis",
+        "b": "ext:h1",
+        "value": 0.0,
+        "name": "",
+        "ratio": [
+          1.0,
+          1.0
+        ],
+        "flip": false
+      },
+      {
+        "op": "Mate",
+        "id": "face",
+        "kind": "point distance",
+        "a": "gear1:origin",
+        "b": "ext:t1",
+        "value": 2.0,
+        "name": "",
+        "ratio": [
+          1.0,
+          1.0
+        ],
+        "flip": false
+      },
+      {
+        "op": "Rebuild"
+      }
+    ]
+  },
+  "components": {},
+  "senses": {},
+  "frames": {
+    "gear1": {
+      "rotation": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "at": [
+        100.0,
+        70.0,
+        7.0
+      ]
+    }
+  },
+  "locators": [
+    {
+      "id": "h1",
+      "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl",
+      "kind": "cylinder",
+      "geometry": {
+        "pointMm": [
+          100.0,
+          70.0,
+          0.0
+        ],
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "radiusMm": 4.0,
+        "concave": true
+      },
+      "transform": [
+        0.0,
+        1.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.1,
+        0.05,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "path": "C:\\Work\\Fixture\\Plate.SLDPRT",
+      "configuration": "Default",
+      "reference": "component-entity:aG9sZSBmYWNl",
+      "referenceProducer": "gear-generator assembly.locators r3",
+      "lengthToleranceMm": 1.0000000000000002e-06,
+      "directionTolerance": 1e-09
+    },
+    {
+      "id": "t1",
+      "component": "assembly-object:document:0123456789abcdef0123456789abcdef:component:UGxhdGUtMSBvY2N1cnJlbmNl",
+      "kind": "plane",
+      "geometry": {
+        "normal": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "distanceMm": 5.0
+      },
+      "transform": [
+        0.0,
+        1.0,
+        0.0,
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0,
+        0.1,
+        0.05,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "path": "C:\\Work\\Fixture\\Plate.SLDPRT",
+      "configuration": "Default",
+      "reference": "component-entity:dG9wIGZhY2U=",
+      "referenceProducer": "gear-generator assembly.locators r1",
+      "lengthToleranceMm": 1.0000000000000002e-06,
+      "directionTolerance": 1e-09
+    }
+  ]
+}

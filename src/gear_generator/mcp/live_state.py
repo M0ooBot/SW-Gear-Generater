@@ -39,6 +39,10 @@ MAKE, SAVE, DISCARD = "make", "save", "discard"
 # The assembly tools' jobs (live_assembly): the layout part's build, a placement, the read before a mesh, the mesh, the
 # selection read, and the cleanup asked for at once after a failed edit.
 LAYOUT, PLACE, READ, MESH, SELECTION, CLEANUP = "layout", "place", "read", "mesh", "selection", "cleanup"
+CHECK = "check"
+ATTACH = "attach"
+ATTACH_READ = "attach_read"
+USE = "assembly use"
 LAYOUT_ID = "layout"        # the layout part's row among the session's parts; gear_save and gear_discard take it so
 
 # The assembly's states.
@@ -131,6 +135,8 @@ class LiveAssembly:
     note: str = ""
     hold: Optional[Dict[str, Any]] = None
 
+    external_baseline: Any = None
+
     def as_json(self) -> Dict[str, Any]:
         box = self.box
         out: Dict[str, Any] = {"state": self.state,
@@ -167,7 +173,7 @@ class LiveState:
     jobs: Dict[str, LiveJob] = field(default_factory=dict)       # by request key
     folder: str = ""                                               # gear_save's folder, remembered once a save landed
     assembly: Optional[LiveAssembly] = None
-    # The faces gear_selection located, by locator id: (jobs.locators.Locator, the read's FaceRead). Held in memory for
+    # The faces gear_selection located, by locator id: (locator, the read's FaceRead, assembly configuration). Held in memory for
     # gear_attach (M3); the face references stay here and are never put in a result.
     locators: Dict[str, Any] = field(default_factory=dict)
 

@@ -137,7 +137,7 @@ IDENTITY_CORROBORATED = "occurrences"      # SW-Agent's receipt: the one occurre
 
 # The C# result's readings (AssemblyBuild.ReadMates / ReadFrames, AssemblyRead.Run).
 READ_KEYS_EDIT = ("mateStatuses", "constrained", "frames", "turnedSincePlacedDeg")
-READ_KEYS_READ = ("frames", "constrained", "occurrences")
+READ_KEYS_READ = ("frames", "constrained", "occurrences", "configuration")
 OCCURRENCE_READ_KEYS = ("name", "path", "fixed", "suppression", "frame")
 # The turn test's report (TurnTestRun.Run): always these; the optional ones once reached (startDeg, back, gears), when
 # the test was stopped by an exception (interrupted), and putBack unless ResultFit.Failure left it out (notCarried).
@@ -234,6 +234,7 @@ class AssemblyDocument:
     title: str
     path: str = ""
     change_id: str = ""
+    configuration: Optional[str] = None
 
     @property
     def read_target(self) -> str:
@@ -495,7 +496,9 @@ def described_document(described: Any, document_ref: str) -> AssemblyDocument:
         raise AssemblyServiceError("The description has no title, or a path that is not text.")
     if path and not path.lower().endswith(".sldasm"):
         raise AssemblyServiceError(f"{document_ref} is saved as {path!r}, which is not an assembly file.")
-    return AssemblyDocument(document_ref, title, path)
+    configuration = described.get("configuration")
+    return AssemblyDocument(document_ref, title, path,
+                            configuration=configuration if isinstance(configuration, str) else None)
 
 
 # -- the jobs -------------------------------------------------------------------------------------------------------
@@ -950,9 +953,11 @@ def edit_request(plan: Union[PlacePlan, MeshPlan], record: AssemblyRecord, descr
 
 def read_request(record: AssemblyRecord, described: Any, request_key: str, *, extension: str,
                  gear_of: Mapping[str, str] = (), purpose: Optional[str] = None,
-                 timeout_minutes: Optional[int] = None, interference: bool = False) -> AssemblyRequest:
-    """``assembly.read`` of the box's assembly, to ``extension`` (:func:`check_extension`): every component it holds,
-    by Name2 and file; targeted by the path or untitled title a fresh description of its documentRef gives.
+                 timeout_minutes: Optional[int] = None, interference: bool = False,
+                 bind_handles: Optional[Sequence[str]] = None) -> AssemblyRequest:
+    """Read the assembly inventory and bind the requested handles by Name2 and file. By default bind every
+    recorded component. An empty handle list requests the inventory alone.
+    Targeted by the path or untitled title a fresh description of its documentRef gives.
     ``interference`` is refused (M4). A read changes nothing, so a row an earlier receipt did not resolve is read
     too, by its name, and said to be unproven (its frame is not the box's gear's until a receipt resolves it)."""
     check_extension(extension)
@@ -962,13 +967,18 @@ def read_request(record: AssemblyRecord, described: Any, request_key: str, *, ex
         raise AssemblyServiceError("There is no assembly to read yet.")
     check_record(record)
     document = described_document(described, record.document.document_ref)
+    wanted = set(bind_handles) if bind_handles is not None else {c.handle for c in record.components}
+    missing = wanted - {c.handle for c in record.components}
+    if missing:
+        raise AssemblyServiceError(f"The read cannot bind unrecorded components: {_and(sorted(missing))}.")
     fields = {"schema": SCHEMA, "job": ENTRY_READ, "plan": {"kind": PLAN_KIND, "recipe": "", "ops": []},
               "senses": {}, "frames": {}}
-    job = assemble_job(fields, request_key, {c.handle: (c.name, c.path) for c in record.components})
+    job = assemble_job(fields, request_key, {c.handle: (c.name, c.path) for c in record.components
+                                             if c.handle in wanted})
     route = read_route(document.read_target, extension=extension, purpose=purpose, timeout_minutes=timeout_minutes)
     gears = dict(gear_of) or {c.handle: c.gear for c in record.components}
     notes: Tuple[str, ...] = (UNSUPPORTED["read-document-ref"],)
-    unresolved = record.unresolved()
+    unresolved = [handle for handle in record.unresolved() if handle in wanted]
     if unresolved:
         notes += (f"{_and(list(unresolved))} {'is' if len(unresolved) == 1 else 'are'} read by name only and not "
                   "proven to be the box's: an earlier receipt did not list the identity the box holds, so no frame "
@@ -1413,7 +1423,19 @@ def _readings(request: AssemblyRequest, result: JobResult) -> Tuple[Dict[str, Fr
             if key not in read:
                 problems.append(f"The job ran clean and its result holds no {key} reading, so the mate check cannot "
                                 "be made.")
-        problems += mate_problems(_status_map(read.get("mateStatuses") or {}, "mate statuses"), result.mates)
+        statuses = _status_map(read.get("mateStatuses") or {}, "mate statuses")
+        states = result.mates
+        if request.job.get("locators"):
+            # The edit receipt checks that existing mates are preserved. Judge only the two mates made here.
+            created = set(result.created.mates)
+            states = tuple(mate for mate in states if mate.name in created)
+            if set(statuses) != created or len(states) != len(created):
+                problems.append("The worker did not read each new attachment mate exactly once.")
+            warnings = [mate for mate in states if mate.code and mate.warning]
+            for mate in warnings:
+                problems.append(f"The new mate {mate.name} has a SolidWorks warning (code {mate.code}).")
+            states = tuple(replace(mate, code=0) if mate in warnings else mate for mate in states)
+        problems += mate_problems(statuses, states)
         problems += free_to_turn(constrained, lambda h: gear.get(h) or result.components.get(h) or h)
     return frames, constrained, problems
 
@@ -1650,6 +1672,11 @@ def _land_clean(request: AssemblyRequest, outcome: JobOutcome, whole: Mapping[st
         if document.get("documentRef") != doc_ref:
             raise AssemblyServiceError(f"SW-Agent's receipt is for {document.get('documentRef')!r}, not the box's "
                                        f"assembly {doc_ref}; nothing is kept.")
+        wanted_configuration = request.route.active_configuration
+        same_configuration = wanted_configuration is None or document.get("configuration") == wanted_configuration
+        if not same_configuration:
+            problems.append(f"SW-Agent's receipt does not identify the requested assembly configuration "
+                            f"{wanted_configuration!r}.")
         if result.document.title and document.get("title") and result.document.title != document.get("title"):
             problems.append(f"The job edited {result.document.title!r} and SW-Agent's receipt is for "
                             f"{document.get('title')!r}.")
@@ -1664,6 +1691,12 @@ def _land_clean(request: AssemblyRequest, outcome: JobOutcome, whole: Mapping[st
         created, created_problems = _bind_created(request, result, receipt, change_id or "")
         mates, mate_notes = _bind_mates(result, receipt, change_id or "")
         problems += bound_problems + created_problems
+        if request.job.get("locators"):
+            if len(mates) != 2 or any(mate.identity is None for mate in mates):
+                problems.append("The attach receipt does not identify both new mates.")
+            for mate in whole["created"]["mates"]:
+                if type(mate["error"]) is not int or mate["error"] != 0 or mate["suppressed"] is not False:
+                    problems.append(f"SW-Agent did not confirm that the new mate {mate['name']} is active and clean.")
         notes += bound_notes + mate_notes
         now = replace(request.record.document, title=document.get("title") or request.record.document.title,
                       path=document.get("path") or "")
@@ -1674,6 +1707,8 @@ def _land_clean(request: AssemblyRequest, outcome: JobOutcome, whole: Mapping[st
         kept = AssemblyRecord(now, tuple(after if before.identity else before
                                          for before, after in zip(request.record.components, bound)),
                               request.record.mates)
+        if not same_configuration:
+            kept = request.record
     else:
         described = request.document
         read_doc = result.document

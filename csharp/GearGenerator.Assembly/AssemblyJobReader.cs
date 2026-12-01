@@ -101,10 +101,8 @@ public static partial class AssemblyJobReader
         var locators = data.GetProperty("locators");
         if (locators.ValueKind != JsonValueKind.Array)
             throw Refuse("locators is not an array.");
-        if (locators.GetArrayLength() != 0)
-            throw Refuse("The job names a user's entity by a locator, and locators come with M3 (PLAN-MCP §5), so nothing is made.");
-
         var plan = Plan(data.GetProperty("plan"));
+        var attachment = locators.GetArrayLength() == 0 ? null : AttachmentSpec.Read(locators, kind, plan, allowTestHooks);
         var components = Components(data.GetProperty("components"));
         var senses = Senses(data.GetProperty("senses"));
         var frames = FramesOf(data.GetProperty("frames"));
@@ -123,6 +121,8 @@ public static partial class AssemblyJobReader
         }
         if (inspecting)
         {
+            if (attachment is not null)
+                throw Refuse("An inspection cannot attach a gear.");
             if (hooks is not null)
                 throw Refuse("An inspection carries no testHooks: it makes nothing to leave wrong.");
             if (kind is not (AssemblyFindings.JobAssemblyEdit or AssemblyFindings.JobAssemblyTurn))
@@ -135,7 +135,9 @@ public static partial class AssemblyJobReader
             CheckInspection(inspect);
             return inspect;
         }
-        var job = new AssemblyJob(kind, key, plan, components, senses, frames, turnTest, hooks, minVersion);
+        var job = new AssemblyJob(kind, key, plan, components, senses, frames, turnTest, hooks, minVersion, Attachment: attachment);
+        if (attachment is not null)
+            attachment.Check(job);
         Check(job);
         return job;
     }
@@ -331,8 +333,8 @@ public static partial class AssemblyJobReader
                     var bare = mate.MateKind == "lock";
                     foreach (var side in new[] { mate.A, mate.B })
                     {
-                        var reference = MateRef.Parse(side, bare);
-                        if (reference.Kind != MateRefKind.AssemblyPlane)
+                        var reference = MateRef.Parse(side, bare, allowExternal: true);
+                        if (reference.Kind != MateRefKind.AssemblyPlane && reference.Kind != MateRefKind.ExternalFace)
                             Use(reference.Handle);
                     }
                     break;
@@ -385,13 +387,13 @@ public static partial class AssemblyJobReader
 
     private static void CheckMate(AssemblyJob job, MateOp mate, HashSet<string> known, HashSet<string> names)
     {
-        if (!AssemblyFindings.MateTypes.ContainsKey(mate.MateKind))
+        if (!AssemblyFindings.MateTypes.ContainsKey(mate.MateKind) && !(job.Attachment is not null && mate.MateKind == "concentric"))
             throw Refuse($"There is no verified mate type for {PyText.Repr(mate.MateKind)}.");
         var bare = mate.MateKind == "lock";
         foreach (var side in new[] { mate.A, mate.B })
         {
-            var reference = MateRef.Parse(side, bare);
-            if (reference.Kind != MateRefKind.AssemblyPlane)
+            var reference = MateRef.Parse(side, bare, allowExternal: job.Attachment is not null);
+            if (reference.Kind is not (MateRefKind.AssemblyPlane or MateRefKind.ExternalFace))
                 Uses(job, known, reference.Handle, mate);
         }
         if (mate.MateKind == "gear")

@@ -12,6 +12,9 @@ import pytest
 
 from gear_generator.jobs import locator_read as lr
 from gear_generator.jobs import locators as lc
+from gear_generator.jobs.assembly_service import AssemblyDocument, AssemblyRecord, AssemblyServiceError, DEV_EXTENSION
+from gear_generator.jobs.attach import plan_attach
+from gear_generator.jobs.attach_service import attach_request
 from gear_generator.jobs.locators import LocatorError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +36,57 @@ def _references(result=None):
 
 def _close(a, b, tol=1e-9):
     return len(a) == len(b) and all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+def _attachment():
+    selection = _selection()
+    axis = lr.locator_from_read("h1", selection.item(1))
+    face = lr.locator_from_read("t1", selection.item(2))
+    plan = plan_attach("P", "gear1", axis, face, 2, document_ref=DOC, box_components=[])
+    document = AssemblyDocument(DOC, DESCRIBED["title"], DESCRIBED["path"])
+    return plan, AssemblyRecord(document), dict(DESCRIBED, type=2)
+
+
+def _attachment_read(plan):
+    read = _references()
+    top = replace(_selection().item(2), key="t1", identity_match=lr.MATCH_EXACT, entity_match=lr.MATCH_EXACT,
+                  requested_reference=(plan.locators[1].component.text, plan.locators[1].reference.text))
+    return replace(read, items=(read.item("h1"), top))
+
+
+def test_attachment_binds_the_live_document_and_declares_only_its_part():
+    plan, record, described = _attachment()
+    read = _attachment_read(plan)
+    # A changed token is still proved equivalent by SolidWorks after a component rename.
+    renamed = tuple(replace(item, occurrence=replace(item.occurrence, name="Renamed-1"),
+                            identity_match=lr.MATCH_SAME_PERSISTENT_ID)
+                    if item.occurrence else item for item in read.items)
+    part = r"C:\Work\Pinion.SLDPRT"
+    request = attach_request(plan, part, record, described, replace(read, items=renamed), "gj-attach",
+                             extension=DEV_EXTENSION)
+    wire = request.input()
+    assert wire["targets"] == [DOC, part]
+    assert wire["activeConfiguration"] == read.configuration
+    assert wire["params"] == {"preserveExisting": True, "mayChange": []}
+    assert [op["op"] for op in request.job["plan"]["ops"]] == [
+        "AddComponent", "Unfix", "Place", "Mate", "Mate", "Rebuild"]
+    assert [op["b"] for op in request.job["plan"]["ops"] if op["op"] == "Mate"] == ["ext:h1", "ext:t1"]
+    assert request.job["locators"] == [lc.job_locator(locator) for locator in plan.locators]
+    fixture = ROOT / "tests/fixtures/jobs/locators/attach.job.json"
+    assert request.job == json.loads(fixture.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("change, explanation", [
+    (lambda item: replace(item, top_level=False), "top-level"),
+    (lambda item: replace(item, occurrence=replace(
+        item.occurrence, transform=(*item.occurrence.transform[:9], 0.5, *item.occurrence.transform[10:]))), "moved"),
+])
+def test_attachment_blocks_nested_or_moved_faces_before_a_write(change, explanation):
+    plan, record, described = _attachment()
+    read = _references()
+    read = replace(read, items=(change(read.item("h1")), *read.items[1:]))
+    with pytest.raises(AssemblyServiceError, match=explanation):
+        attach_request(plan, r"C:\Work\Pinion.SLDPRT", record, described, read, "gj-attach", extension=DEV_EXTENSION)
 
 
 # -- the job and its route ------------------------------------------------------------------------------------------

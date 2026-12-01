@@ -52,17 +52,20 @@
     {
      "handle": "layout",
      "name": "Box_Layout-1",
-     "gear": ""
+     "gear": "",
+     "identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:bGF5b3V0"
     },
     {
      "handle": "gear1",
      "name": "P-1",
-     "gear": "P"
+     "gear": "P",
+     "identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:Z2Vhci1Q"
     },
     {
      "handle": "gear2",
      "name": "W-1",
-     "gear": "W"
+     "gear": "W",
+     "identity": "assembly-object:document:0123456789abcdef0123456789abcdef:component:Z2Vhci1X"
     }
    ]
   }

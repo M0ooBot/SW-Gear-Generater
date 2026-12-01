@@ -139,6 +139,7 @@ public sealed partial class GearAssembly : IGearAssembly
         origins.Clear();
         mates.Clear();
         statuses.Clear();
+        attachmentFaces.Clear();
     }
 
     /// <summary>end_build: the registry is forgotten. COM objects are dropped, not ReleaseComObject'd (the part
@@ -147,6 +148,7 @@ public sealed partial class GearAssembly : IGearAssembly
     {
         Log.Step = "end";
         components.Clear();
+        attachmentFaces.Clear();
         if (batch is not null)
         {
             // A batch left open by a fault: SW-Agent's act fails "The Kit.Batch scope must finish inside the
@@ -178,6 +180,12 @@ public sealed partial class GearAssembly : IGearAssembly
         if (type == Jobs.Findings.DocAssembly && created)
             Millimetres(title);
         return new DocumentInfo(title, path, type);
+    }
+
+    public string? ReadActiveConfiguration()
+    {
+        var configuration = Call("GetActiveConfiguration", () => Doc.GetActiveConfiguration() as Configuration);
+        return configuration is null ? null : Call("Configuration.Name", () => configuration.Name);
     }
 
     /// <summary>swcom._set_millimetres, as the part worker proved it in C# for a part (M0, M1); for an assembly
@@ -405,7 +413,7 @@ public sealed partial class GearAssembly : IGearAssembly
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
         Log.Step = $"mate {name}";
-        var recipe = MateRecipe.For(kind, value, ratioA, ratioB, flip);
+        var recipe = MateRecipe.For(kind, value, ratioA, ratioB, flip, b.Kind == MateRefKind.ExternalFace);
         var before = MateNames();
         if (kind == "lock")
         {
@@ -707,6 +715,9 @@ public sealed partial class GearAssembly : IGearAssembly
     {
         switch (reference.Kind)
         {
+            case MateRefKind.ExternalFace:
+                SelectAttachmentFace(reference, append);
+                return;
             case MateRefKind.AssemblyPlane:
             {
                 var planes = Planes(Doc);

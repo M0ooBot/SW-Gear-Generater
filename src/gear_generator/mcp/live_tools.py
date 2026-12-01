@@ -167,14 +167,12 @@ class Live:
         declared = (f"Gear Generator's worker library is declared with the entries {entries} "
                     f"({self.capabilities.source})")
         if name == "gear_attach":
-            return (f"{name} is not offered: no job attaches a gear yet. Its plan (jobs.attach) is a description, not "
-                    "ops: base.Mate has no concentric kind and no ext: reference, and the C# assembly reader refuses "
-                    f"every locator (M3, docs/PLAN-MCP.md §5). {declared}. Nothing was done.")
+            return (f"{name} is not offered: the capabilities record must qualify face attachment, assembly read, "
+                    f"and locator reads through {live_config.INSPECTION_EXTENSION}. {declared}. Nothing was done.")
         if name == "gear_check":
-            return (f"{name} is not offered: neither of its checks has a job yet. Interference is no verified read "
-                    "(SW-Agent's experiment 6) and the assembly reader carries no inspection; the turn test alone "
-                    "(assembly.turn) is refused by name by the C# reader (M4, docs/PLAN-MCP.md §5). A mesh's own turn "
-                    f"test runs inside gear_mesh. {declared}. Nothing was done.")
+            return (f"{name} is not offered: the capabilities record must qualify the assembly read and at least "
+                    f"one of interference or turn through {live_config.INSPECTION_EXTENSION}. "
+                    f"{declared}. Nothing was done.")
         step = ("the selection read" if name == "gear_selection"
                 else "an assembly step (layout, create, place, read, mesh)")
         return (f"{name} is not offered: the capabilities record qualifies {step} nowhere, and an assembly job is sent "

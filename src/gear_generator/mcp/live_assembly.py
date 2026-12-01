@@ -1,5 +1,5 @@
-r"""The assembly tools (PLAN-MCP §1.2, M5 over M2 and M3's plans): ``gear_assembly``, ``gear_place``, ``gear_mesh``
-and ``gear_selection``, through SW-Agent's service pipe under the agent's grant, as :mod:`.live_tools` sends the part
+r"""The assembly tools (PLAN-MCP §1.2, M5 over M2 through M4): ``gear_assembly``, ``gear_place``, ``gear_mesh``,
+``gear_selection`` and ``gear_check``, through SW-Agent's service pipe under the agent's grant, as :mod:`.live_tools` sends the part
 tools.
 
 **Nothing here plans.** What each change holds is ``jobs.assembly_plan``'s (``layout_part_plan``, ``place_plan``,
@@ -22,6 +22,7 @@ What each tool sends, by which route:
   description gives), the checks on the frames read, then ``assembly.edit`` with the gear mate and the turn test,
   letting the turn test's train move by identity.
 * ``gear_selection``: ``assembly.locators`` (read-only), the user's selected faces.
+* ``gear_check``: ``assembly.read``, then the inspection service's whole-change no-net-change edit.
 
 **Where the jobs go.** Every job is sent to the extension the capabilities record names
 (``capabilities.service.extension``): the layout part's ``part.build``, the assembly jobs (``assembly_service``'s
@@ -57,6 +58,7 @@ from __future__ import annotations
 import json
 import math
 import ntpath
+from collections import Counter
 import weakref
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -64,6 +66,10 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 from ..gears import base
 from ..jobs import assembly_plan as ap
 from ..jobs import assembly_service as asv
+from ..jobs import attach as att
+from ..jobs import attach_service as ats
+from ..jobs import inspection as ins
+from ..jobs import inspection_service as isv
 from ..jobs import locator_read as lr
 from ..jobs import locators as lc
 from ..jobs import parts as part_jobs
@@ -75,11 +81,11 @@ from ..jobs.transport import AcknowledgementLost, StillPending, TransportError, 
 from ..spec import sanitize_stem
 from ..store import same_path
 from ..workbook import layout
-from ..workbook.model import Gear
+from ..workbook.model import Gear, Shaft
 from . import box as boxes
 from . import live_config, live_state, paths, tools
-from .live_config import (STEP_CREATE, STEP_LAYOUT, STEP_MESH, STEP_PLACE, STEP_READ, STEP_SELECTION,
-                          AssemblyCapability)
+from .live_config import (STEP_CREATE, STEP_INTERFERENCE, STEP_LAYOUT, STEP_MESH, STEP_PLACE, STEP_READ,
+                          STEP_SELECTION, STEP_TURN, AssemblyCapability)
 from .live_state import LiveAssembly, LiveGear, LiveJob, LiveState
 from .live_tools import (DESCRIBE_WAIT, LOST, NOT_OFFERED, NOT_QUALIFIED, UNAVAILABLE, UNREADABLE, VERIFY_FAILED, Live,
                          _artifacts, _error, _outcome, _stale, land_make, pending, preference_problems)
@@ -139,7 +145,7 @@ def _guarded(handler: Callable[[Live, tools.Session, Dict[str, Any]], Dict[str, 
             if exc.fixes:
                 fields["fixes"] = [_fix(f) for f in exc.fixes]
             return tools.failed(tools.INVALID, f"{exc} Nothing was sent.", **fields)
-        except (asv.AssemblyServiceError, lc.LocatorError) as exc:
+        except (asv.AssemblyServiceError, ins.InspectionError, lc.LocatorError) as exc:
             return tools.failed(tools.INVALID, f"{exc} Nothing was sent.")
     run.__name__ = handler.__name__
     run.__doc__ = handler.__doc__
@@ -220,28 +226,34 @@ def _hold_how(hold: Mapping[str, Any]) -> str:
     """What releases a hold, as a sentence: what is still to settle first, then the reconcile."""
     change = hold.get("changeId") or "not named"
     cleanup = hold.get("cleanup") or {}
-    reconcile = "then gear_assembly {action: reconcile} observes the assembly through SW-Agent and releases it"
+    if hold.get("what") == live_state.CHECK:
+        reconcile = f"then review change {change} with sw_change for restoration evidence"
+    else:
+        reconcile = "then use gear_assembly {action: reconcile} to verify and release the hold"
     if cleanup.get("state") in ("sent", "pending"):
         return (f"SW-Agent's cleanup of change {change} is not finished (job {cleanup.get('jobId') or 'not named'}; "
-                f"the user answers it in SW-Agent's tray): poll it with gear_job, {reconcile} once it matches.")
+                f"the user answers it in SW-Agent's tray): poll it with gear_job, {reconcile}.")
     if cleanup.get("state") == "lost":
         return (f"The answer to the cleanup of change {change} never came: gear_job {{action: recover, requestKey: "
-                f"\"{cleanup.get('requestKey')}\"}}, {reconcile} once it matches.")
+                f"\"{cleanup.get('requestKey')}\"}}, {reconcile}.")
+    if hold.get("what") == live_state.CHECK:
+        return (f"Review change {change} with sw_change for restoration evidence. Reconcile can reread an "
+                "incomplete receipt.")
     if hold.get("unreadable"):
         return (f"Look at change {change} with sw_change, and remove what it made with sw_cleanup_change if it made "
-                f"anything; {reconcile} (it reads the change's answer again first) once it matches.")
+                f"anything; {reconcile} (it reads the change's answer again first).")
     if cleanup.get("state") == "done":
-        return f"SW-Agent removed what change {change} created, and moves nothing back; {reconcile} once it matches."
+        return f"SW-Agent removed what change {change} created, and moves nothing back; {reconcile}."
     refs = hold.get("artifactRefs") or []
     named = f", artifactRefs: [\"{refs[0]}\"]" if refs else ""
     return (f"Remove what change {change} made (sw_cleanup_change {{changeId: \"{change}\"{named}}}, or by hand); "
-            f"{reconcile} once it matches.")
+            f"{reconcile}.")
 
 
 def _held_refusal(hold: Mapping[str, Any], held: LiveAssembly) -> Refusal:
-    return _refuse(HELD, f"The assembly is held: {hold.get('why') or 'a change may have left it other than recorded.'} "
-                         "No assembly change is sent until SW-Agent's observation of it matches what this session "
-                         f"holds. {_hold_how(hold)} Nothing was sent.", hold=dict(hold), assembly=held.as_json())
+    why = hold.get("why") or "a change may have left it other than recorded."
+    return _refuse(HELD, f"The assembly is held: {why} {_hold_how(hold)} Nothing was sent.",
+                   hold=dict(hold), assembly=held.as_json())
 
 
 def _settled(state: LiveState) -> None:
@@ -252,9 +264,9 @@ def _settled(state: LiveState) -> None:
     if held is not None and held.hold is not None:
         raise _held_refusal(held.hold, held)
     open_jobs = [j for j in state.jobs.values()
-                 if (j.what in (live_state.PLACE, live_state.MESH) and j.state in ("sent", "pending", "lost",
+                 if (j.what in (live_state.PLACE, live_state.MESH, live_state.CHECK, live_state.ATTACH) and j.state in ("sent", "pending", "lost",
                                                                                  "unreadable"))
-                 or (j.what == live_state.MAKE and j.gears == (live_state.LAYOUT_ID,)
+                 or ((j.what == live_state.USE or (j.what == live_state.MAKE and j.gears == (live_state.LAYOUT_ID,)))
                      and j.state in ("sent", "pending", "lost"))]
     if open_jobs:
         job = open_jobs[0]
@@ -355,7 +367,7 @@ _NEWER_BOX = " The active gear_box design changed while SW-Agent was working and
 # -- gear_assembly --------------------------------------------------------------------------------------------------
 
 
-ASSEMBLY_ACTIONS = {"get": (), "new": ("shafts", "waitSeconds"), "use": ("assembly",), "reconcile": ("waitSeconds",)}
+ASSEMBLY_ACTIONS = {"get": (), "new": ("shafts", "waitSeconds"), "use": ("assembly", "waitSeconds"), "reconcile": ("waitSeconds",)}
 
 
 @_guarded
@@ -380,13 +392,55 @@ def gear_assembly(live: Live, session: tools.Session, args: Dict[str, Any]) -> D
     if action == "reconcile":
         return _reconcile(live, session, state, args)
     if action == "use":
-        return tools.failed(NOT_OFFERED, "gear_assembly use (the user's own assembly) is not offered yet: the only "
-                                         "assembly read this server has (assembly.read) reads the box's own "
-                                         "components by name, a user's assembly has none, and gear_attach, which "
-                                         "places a gear in it, has no job (docs/PLAN-MCP.md §5, M3). gear_selection "
-                                         "reads a user's assembly by its documentRef. Nothing was done.")
+        return _assembly_use(live, session, state, args)
     return _assembly_new(live, session, state, args)
 
+
+
+def _assembly_use(live: Live, session: tools.Session, state: LiveState, args: Mapping[str, Any]) -> Dict[str, Any]:
+    if "gear_attach" not in live.assembly_offered:
+        raise _refuse(NOT_OFFERED, "gear_assembly use requires qualified face attachment. Nothing was sent.")
+    _settled(state)
+    if state.assembly is not None:
+        raise _refuse(tools.INVALID, "This session already holds an assembly. Nothing was sent.")
+    document_ref = args.get("assembly")
+    if not document_ref:
+        raise _refuse(tools.INVALID, "gear_assembly use needs the open assembly's documentRef in assembly.")
+    expected = session.box
+    box = ap.new_box(expected if expected is not None else boxes.spec_from_box({"schema": boxes.SCHEMA}))
+    transport = live._granted(session)
+    described = _describe_assembly(live, transport, state, document_ref, ours=False)
+    document = asv.described_document(described, document_ref)
+    key = new_request_key()
+    wait = _wait(live, args)
+    entry = _qualified(live, STEP_READ)
+    request = asv.read_request(asv.AssemblyRecord(document), described, key, extension=_extension(live))
+    job = _new_job(live, state, live_state.USE, (), key, session, wait, request=request, box=box,
+                   expectedSpec=expected, qualification=entry.as_json())
+    result = live._send(job, lambda: transport.run(request.job, request.route, request_key=key, wait_seconds=wait))
+    return live.unsettled(job) if result is None else live.land(state, job, result)
+
+
+def land_use(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
+    out = land_read(state, job, result)
+    if not out.get("ok"):
+        return out
+    session = job.detail["session"]()
+    if state.assembly is not None or session is None or session.box is not job.detail["expectedSpec"]:
+        return tools.failed(tools.INVALID, "The active design or assembly changed while the assembly was read.")
+    landing = job.detail["landing"]
+    box = job.detail["box"]
+    components = []
+    for row in landing.occurrences:
+        frame = row["frame"]
+        components.append({"name": row["name"], "path": paths.sw_path(row["path"]) if row["path"] else None,
+                           "fixed": row["fixed"], "suppression": row["suppression"],
+                           "frame": _frame(asv.frame_from_data(frame, row["name"])) if frame is not None else None})
+    state.assembly = LiveAssembly(box, record=landing.record, state=live_state.OPEN,
+                                  external_baseline=(landing.occurrences, tuple(landing.result.mates)))
+    session.box = box.spec
+    return tools.ok(f"Using {landing.record.document.title} for face attachment.", assembly=state.assembly.as_json(),
+                    observedComponents=components)
 
 def _spec_for(session: tools.Session, shafts: Optional[List[Any]]) -> Any:
     record: Dict[str, Any] = boxes.box_from_spec(session.box) if session.box is not None else {"schema": boxes.SCHEMA}
@@ -619,7 +673,7 @@ def _differs(row_spec: Any, built_spec: Any) -> List[str]:
     return out
 
 
-def _with_gear_row(box: Any, row: LiveGear, args: Mapping[str, Any]) -> Any:
+def _with_gear_row(box: Any, row: LiveGear, args: Mapping[str, Any], *, attach: bool = False) -> Any:
     """The box with a row for the built gear: the box's own, held to the part as built, or one made from the
     arguments the part was built with (so what is placed is what was built)."""
     design = dict(row.design)
@@ -641,7 +695,7 @@ def _with_gear_row(box: Any, row: LiveGear, args: Mapping[str, Any]) -> Any:
                                      f"{spec.box.process or 'printed'}; a box's gears share one process. Nothing was "
                                      "sent.")
     shaft = args.get("onShaft", "")
-    if not shaft and "atPointMm" not in args:
+    if not shaft and "atPointMm" not in args and not attach:
         raise _refuse(tools.INVALID, f"The box has no row for {row.id}, so say where it goes: onShaft (with atMm), or "
                                      "atPointMm with axis. Nothing was sent.")
     values = {field: boxes.typed(design[key]) for key, field in boxes.GEAR_KEYS.items() if key in design}
@@ -667,6 +721,8 @@ def gear_place(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict
     state = live.state_for(session)
     held = _assembly(state)
     gear_id = args["gear"]
+    if held.external_baseline is not None:
+        raise _refuse(NOT_QUALIFIED, "gear_place needs a layout assembly. Use gear_attach on this assembly.")
     _settled(state)
     expected_box = held.box
     _require_active_box(session, state, held, expected_box)
@@ -760,6 +816,136 @@ def land_place(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
                     f"(change {landing.change_id}). {plan.summary}" + ("" if box_active else _NEWER_BOX),
                     boxActive=box_active, **out)
 
+
+
+@_guarded
+def gear_attach(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    for option in ("phaseTo", "meshWith", "turnTest", "turnTestDeg"):
+        if option in args:
+            raise _refuse(NOT_QUALIFIED, f"gear_attach {option} is unavailable. No assembly edit was sent.")
+    entry = _qualified(live, live_config.STEP_ATTACH)
+    state = live.state_for(session)
+    _settled(state)
+    held = _assembly(state)
+    expected_box = held.box
+    _require_active_box(session, state, held, expected_box)
+    if held.state != live_state.OPEN or held.record is None:
+        raise _refuse(tools.INVALID, "gear_attach needs an open assembly held by this session.")
+    record = held.record
+    document_ref = record.document.document_ref
+    if args.get("assembly", document_ref) != document_ref:
+        raise _refuse(tools.INVALID, "The requested assembly differs from the session's active assembly.")
+    locators = []
+    configurations = set()
+    for key in ("axis", "face"):
+        locator_id = args[key]
+        selected = state.locators.get(locator_id)
+        if selected is None:
+            raise _refuse(tools.INVALID, f"Unknown {key} locator {locator_id}. Use gear_selection.")
+        locator, item, configuration = selected
+        configurations.add(configuration)
+        if isinstance(locator, lr.EdgeLocator):
+            raise _refuse(NOT_QUALIFIED, f"{key} locator {locator_id} is a circular edge. "
+                                        "Circular-edge attachment is unavailable.")
+        if item.top_level is not True:
+            raise _refuse(tools.INVALID, f"{key} locator {locator_id} belongs to a nested component.")
+        locators.append(locator)
+    gear = args["gear"]
+    row = state.gears.get(gear)
+    if row is None or row.gear_class.get("form") == LAYOUT_FORM or row.state != live_state.SAVED or not row.path:
+        raise _refuse(tools.INVALID, f"Gear {gear} must be saved with gear_save before attachment.")
+    if expected_box.placement(gear) is not None:
+        raise _refuse(tools.INVALID, f"Gear {gear} is already placed.")
+    box = _with_gear_row(expected_box, row, {}, attach=True)
+    handle = f"{layout.GEAR_HANDLE}{[g.id for g in box.spec.gears].index(gear) + 1}"
+    turn = args.get("turnDeg", 0.0)
+    plan = att.plan_attach(gear, handle, *locators, args.get("offsetMm", 0.0), document_ref=document_ref,
+                           box_components=record.identities(), turn_deg=turn,
+                           bevel=tools.gear_spec(row.design).kind == "bevel")
+    shaft_id = f"{gear}-attach"
+    if box.spec.shaft(shaft_id) is not None:
+        raise _refuse(tools.INVALID, f"Shaft {shaft_id} already exists in the design.")
+    shaft = Shaft(shaft_id, "", *(repr(v) for v in plan.origin), ", ".join(repr(v) for v in plan.axis))
+    gears = tuple(replace(g, shaft=shaft_id, at="0") if g.id == gear else g for g in box.spec.gears)
+    spec = replace(box.spec, shafts=box.spec.shafts + (shaft,), gears=gears)
+    placement = ap.Placement(gear, handle, shaft_id, ap.HOLD_TURNING, ap.ROLE_ANCHOR,
+                             math.radians(turn), turn, "turnDeg" if "turnDeg" in args else "default",
+                             plan.frame, row.path, point=plan.origin)
+    box = replace(box, spec=spec, placements=box.placements + (placement,))
+    wait = _wait(live, args)
+    extension = _extension(live)
+    transport = live._granted(session)
+    described = _describe_assembly(live, transport, state, document_ref, ours=True)
+    read_key = lr.new_locator_request_key()
+    read_data = lr.locator_read_job(document_ref, request_key=read_key, references=plan.locators)
+    read_route = lr.locator_read_route(asv.described_document(described, document_ref).read_target, extension=extension)
+    read_job = _new_job(live, state, live_state.ATTACH_READ, (gear,), read_key, session, wait, job=read_data,
+                        described=described)
+    result = live._send(read_job, lambda: transport.run(read_data, read_route, request_key=read_key,
+                                                       wait_seconds=wait))
+    if result is None:
+        return dict(live.unsettled(read_job), editSent=False)
+    checked = live.land(state, read_job, result)
+    if not checked.get("ok"):
+        return checked
+    read = read_job.detail["read"]
+    if configurations != {read.configuration}:
+        raise _refuse(tools.INVALID, "A locator was selected in a different assembly configuration. Use gear_selection.")
+    key = new_request_key()
+    if held.record is not record:
+        raise _refuse(tools.INVALID, "The active assembly record changed during the locator recheck.")
+    request = ats.attach_request(plan, row.path, record, described, read, key, extension=extension)
+    _require_active_box(session, state, held, expected_box)
+    _settled(state)
+    job = _new_job(live, state, live_state.ATTACH, (gear,), key, session, wait, request=request, plan=plan,
+                   box=box, assembly=held, expectedBox=expected_box, qualification=entry.as_json(), turnDeg=args.get("turnDeg"))
+    return _send_job(live, state, job, lambda: transport.run(request.job, request.route, request_key=key,
+                                                            wait_seconds=wait))
+
+
+def land_attach_read(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
+    common = {"jobId": job.job_id or None, "requestKey": job.request_key, "editSent": False}
+    if not result.succeeded:
+        code, message = _error(result)
+        return tools.failed(code, f"The locator recheck failed: {message}", **common)
+    try:
+        job.detail["read"] = lr.parse_locator_read(result.job_value(), job.detail["job"],
+                                                  described=job.detail["described"])
+    except (lc.LocatorError, TransportError, TruncatedResult, ValueError) as exc:
+        return tools.failed(UNREADABLE, f"The locator recheck could not be read: {exc}", **common)
+    return tools.ok("The locator recheck was read. An attachment edit requires a fresh gear_attach call.", **common)
+
+
+def land_attach(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
+    request, plan = job.detail["request"], job.detail["plan"]
+    held = job.detail["assembly"]
+    common = {"jobId": job.job_id or None, "changeId": job.change_id or None, "requestKey": job.request_key,
+              "gear": plan.gear}
+    landing, refusal = _landing(request, result, job, common, state)
+    if refusal is not None:
+        return refusal
+    read = landing.frames.get(plan.handle)
+    if landing.ok:
+        problems = (att.check_attached(plan, read, turn_deg=job.detail["turnDeg"]) if read is not None
+                    else ["The attached gear frame was not read."])
+        if plan.handle not in landing.constrained:
+            problems.append("The attached gear's freedom to turn was not read.")
+        if problems:
+            landing = replace(landing, ok=False, problems=tuple(problems), record=request.record)
+    if not landing.ok:
+        return _failed_change(state, job, landing, f"{plan.gear} was not attached", common)
+    _release(held, job)
+    active = _land_box(state, job, held, job.detail["box"])
+    held.record = landing.record
+    held.revision = getattr(landing.result, "revision", "") or held.revision
+    held.bundle = _bundle(landing.result) or held.bundle
+    component = held.record.component(plan.handle)
+    entry = job.detail["qualification"]
+    return tools.ok(f"Attached {plan.gear} as {component.name}." + ("" if active else _NEWER_BOX),
+                    boxActive=active, component={"handle": component.handle, "name": component.name,
+                                                 "identity": component.identity},
+                    mates=[m.name for m in held.record.mates[len(request.record.mates):]], frameRead=_frame(read),
+                    assembly=held.as_json(), qualification=entry, **_revision(entry, landing.result), **common)
 
 def _landing(request: Any, result: Any, job: LiveJob, common: Mapping[str, Any],
              state: Optional[LiveState] = None) -> Tuple[Any, Optional[Dict]]:
@@ -1119,7 +1305,12 @@ def observed_differences(held: LiveAssembly, landing: Any) -> List[str]:
                        f"where the record holds {ntpath.basename(row.path)}.")
     recorded = {row.name for row in record.components}
     extra = [n for n in names if n not in recorded]
-    if extra:
+    if held.external_baseline is not None:
+        baseline_occurrences, baseline_mates = held.external_baseline
+        external = {o["name"]: o for o in occurrences if o["name"] not in recorded}
+        if len(external) != len(extra) or external != {o["name"]: o for o in baseline_occurrences}:
+            out.append("The existing components differ from the adopted assembly's baseline.")
+    elif extra:
         out.append(f"The assembly holds component(s) the record does not: {', '.join(extra)}.")
     result = landing.result
     if result is None:
@@ -1130,6 +1321,11 @@ def observed_differences(held: LiveAssembly, landing: Any) -> List[str]:
         twice = sorted({n for n in observed if observed.count(n) > 1})
         missing = [n for n in wanted if n not in observed]
         more = [n for n in dict.fromkeys(observed) if n not in wanted]
+        if held.external_baseline is not None:
+            remaining = [m for m in result.mates if m.name not in wanted]
+            if Counter(remaining) != Counter(baseline_mates):
+                out.append("The existing mates differ from the adopted assembly's baseline.")
+            more = []
         if twice:
             out.append(f"The mate name(s) {', '.join(twice)} are observed more than once.")
         if missing:
@@ -1137,6 +1333,8 @@ def observed_differences(held: LiveAssembly, landing: Any) -> List[str]:
         if more:
             out.append(f"The assembly holds mate(s) the record does not: {', '.join(more)}.")
         for mate in result.mates:
+            if held.external_baseline is not None and mate.name not in wanted:
+                continue
             if mate.suppressed:
                 out.append(f"The mate {mate.name} is suppressed.")
             elif mate.code and not mate.warning:
@@ -1186,6 +1384,9 @@ def _reconcile(live: Live, session: tools.Session, state: LiveState, args: Mappi
     cleanup = hold.get("cleanup") or {}
     if cleanup.get("state") in _CLEANUP_OPEN:
         raise _held_refusal(hold, held)
+    if hold.get("what") == live_state.CHECK:
+        raise _refuse(HELD, "The inspection receipt has not confirmed restoration. Assembly readback covers frames "
+                            "and mates only. The assembly stays held.", hold=dict(hold), assembly=held.as_json())
     if held.record is None:
         raise _refuse(HELD, "The assembly's creation could not be read, so no documentRef here names the assembly it "
                             "may have made, and nothing can be observed. Look at change "
@@ -1330,7 +1531,7 @@ def land_selection(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any
         lid = _next_locator_id(state)
         locator = (lr.edge_locator_from_read(lid, item) if item.kind == lr.KIND_EDGE
                    else lr.locator_from_read(lid, item))
-        state.locators[lid] = (locator, item)
+        state.locators[lid] = (locator, item, read.configuration)
         entity = {"item": item.key, "usable": True, "locator": lid, "component": item.occurrence.name,
                   **_surface_json(located)}
         if item.witness:
@@ -1352,7 +1553,183 @@ def land_selection(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any
     return tools.ok(summary, document={"title": read.title, "path": paths.sw_path(read.path) if read.path else None,
                                        "configuration": read.configuration},
                     entities=entities, axisPairs=pairs,
-                    note="gear_attach, which will use these locators, is not offered yet.", **common)
+                    **common)
+
+
+# -- gear_check -----------------------------------------------------------------------------------------------------
+
+
+@_guarded
+def gear_check(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict[str, Any]:
+    interference = ins.InterferenceRequest() if args.get("interference") else None
+    turn_args = args.get("turn")
+    if interference is None and turn_args is None:
+        raise _refuse(tools.INVALID, "Request interference: true, a turn, or both. Nothing was sent.")
+    read_entry = _qualified(live, STEP_READ)
+    qualifications = [read_entry]
+    if interference is not None:
+        qualifications.append(_qualified(live, STEP_INTERFERENCE))
+    if turn_args is not None:
+        qualifications.append(_qualified(live, STEP_TURN))
+    extension = _extension(live)
+    state = live.state_for(session)
+    _settled(state)
+    held = _assembly(state)
+    expected_box = held.box
+    _require_active_box(session, state, held, expected_box)
+    if held.state != live_state.OPEN or held.record is None:
+        raise _refuse(tools.INVALID, "The first gear_place makes the assembly to check. Nothing was sent.")
+    record = held.record
+    document_ref = record.document.document_ref
+    if args.get("assembly", document_ref) != document_ref:
+        raise _refuse(tools.INVALID, "Name the recorded assembly by its documentRef to use this tool. Nothing was sent.")
+    drive = turn_args["drive"] if turn_args is not None else None
+    if drive is not None:
+        if held.external_baseline is not None:
+            raise _refuse(NOT_QUALIFIED, "gear_check turn requires a qualified assembly-owned drive plane. "
+                                         "That plane is unavailable in an adopted assembly. Nothing was sent.")
+        placement = expected_box.placement(drive)
+        if placement is None:
+            raise _refuse(tools.INVALID, f"{drive} is not placed in the assembly. Nothing was sent.")
+        if placement.hold == ap.HOLD_FIXED:
+            raise _refuse(tools.INVALID, f"{drive} was placed fixed. Choose a gear that can turn. Nothing was sent.")
+
+    transport = live._granted(session)
+    wait = _wait(live, args)
+    described = _describe_assembly(live, transport, state, document_ref, ours=True)
+    key = new_request_key()
+    bindings = ap.turn_bindings(expected_box, drive) if drive is not None else ()
+    read = asv.read_request(record, described, key, extension=extension, bind_handles=bindings)
+    _require_active_box(session, state, held, expected_box)
+    label = (drive,) if drive is not None else ("the assembly",)
+    read_job = _new_job(live, state, live_state.READ, label, key, session, wait, request=read,
+                        qualification=read_entry.as_json())
+    answer = live._send(read_job, lambda: transport.run(read.job, read.route, request_key=key, wait_seconds=wait))
+    if answer is None:
+        read_out = live.unsettled(read_job)
+        return tools.failed(tools.FAILED, f"The read before the inspection is unfinished. {read_out['summary']} "
+                                          "Call gear_check again after the read settles.", read=read_out)
+    read_out = live.land(state, read_job, answer)
+    observed = read_job.detail.get("landing")
+    if not read_out["ok"] or observed is None:
+        return tools.failed(read_out.get("error", {}).get("code", tools.FAILED),
+                            f"The read before the inspection failed. {read_out['summary']}", read=read_out)
+
+    turn = None
+    if turn_args is not None:
+        drive_row = record.component(placement.handle)
+        if drive_row is not None and any(o["name"] == drive_row.name and o["fixed"] is True
+                                         for o in observed.occurrences):
+            raise _refuse(tools.INVALID, f"SolidWorks reports that {drive} is fixed. Choose a gear that can turn.")
+        missing = [handle for handle in bindings if handle not in observed.frames]
+        if missing:
+            raise _refuse(VERIFY_FAILED, f"The inspection read returned no frame for {', '.join(missing)}.")
+        placements = tuple(replace(p, frame=observed.frames[p.handle]) if p.handle in bindings else p
+                           for p in expected_box.placements)
+        turn = ap.turn_test_for(replace(expected_box, placements=placements), drive,
+                                turn_args.get("angleDeg", ap.TURN_TEST_DEG))
+    key = new_request_key()
+    request = isv.build_request(record, described, key, extension=extension,
+                                interference=interference, turn=turn, observed=observed)
+    _require_active_box(session, state, held, expected_box)
+    _settled(state)
+    if held.record is not record:
+        raise _refuse(tools.INVALID, "The assembly record changed during the read. Call gear_check again.")
+    job = _new_job(live, state, live_state.CHECK, label, key, session, wait, request=request,
+                   qualification=[entry.as_json() for entry in qualifications], readJob=read_job.job_id,
+                   assembly=held, expectedBox=expected_box)
+    return _send_job(live, state, job, lambda: transport.run(request.job, request.route, request_key=key,
+                                                             wait_seconds=wait))
+
+
+def _inspection_interference(report: ins.InterferenceVerdict) -> Dict[str, Any]:
+    return {"at": report.at, "scope": report.scope, "clear": report.clear, "usable": report.usable,
+            "regionCount": report.count, "unchecked": list(report.unchecked), "problems": list(report.refused),
+            "notes": list(report.notes), "pairs": [
+                {"components": list(pair.components), "gears": [gear or None for gear in pair.gears],
+                 "regions": pair.regions, "volumeMm3": pair.volume_mm3, "kind": pair.kind}
+                for pair in report.pairs]}
+
+
+def _inspection_turn(report: ins.TurnVerdict, test: ap.TurnTest) -> Dict[str, Any]:
+    return {"ok": report.ok, "drive": report.drive, "stepDeg": test.step_deg, "driveDeg": report.drive_deg,
+            "problems": list(report.problems), "notes": list(report.notes), "gears": [
+                {"gear": gear.gear, "component": gear.handle, "ratio": gear.ratio,
+                 "expectedDeg": gear.expected_deg, "measuredDeg": gear.measured_deg,
+                 "status": gear.status, "restored": gear.back}
+                for gear in report.gears]}
+
+
+def land_check(state: LiveState, job: LiveJob, result: Any) -> Dict[str, Any]:
+    request = job.detail["request"]
+    held = job.detail["assembly"]
+    session = job.detail["session"]()
+    expected_box = job.detail["expectedBox"]
+    active = (session is not None and state.assembly is held and held.box is expected_box
+              and session.box is expected_box.spec and held.record is request.record)
+    common = {"jobId": job.job_id or None, "requestKey": job.request_key, "job": request.kind,
+              "changeId": job.change_id or None, "readJob": job.detail["readJob"], "boxActive": active,
+              "qualification": job.detail["qualification"]}
+    if not result.job_id and result.outcome is None:
+        code, message = _error(result)
+        return tools.failed(code, f"SW-Agent did not accept the inspection: {message}", **common)
+    landing = isv.land(request, result)
+    common.update(changeId=landing.change_id or job.change_id or None, layer=landing.layer,
+                  checks=landing.lines(), problems=list(landing.problems), notes=list(landing.notes),
+                  selectionRestored=landing.selection_restored, equationsRestored=landing.equations_restored,
+                  saveFlagSet=landing.save_flag_set,
+                  dirtyComponents=(list(landing.dirty_components) if landing.dirty_components is not None else None),
+                  unprotectedComponents=(list(landing.unprotected_components)
+                                         if landing.unprotected_components is not None else None))
+    if landing.verdict is not None:
+        _release(held, job)
+        verdict, change = landing.verdict, landing.no_net_change
+        modified = landing.save_flag_set
+        common.update(interference=[_inspection_interference(report) for report in verdict.interference],
+                      turn=_inspection_turn(verdict.turn, request.inspection.turn) if verdict.turn else None,
+                      selectionRestored=verdict.selection.ok, carried=list(change.carried),
+                      unclassified=list(change.unclassified), saveFlagSet=modified)
+        sentences = [report.summary() for report in verdict.interference]
+        if verdict.turn is not None:
+            sentences.append("The turn test passed." if verdict.turn.ok else "The turn test failed.")
+        if modified is True:
+            sentences.append("SolidWorks marked the assembly modified.")
+        if not active:
+            sentences.append("This result is for the assembly and design submitted with the job.")
+        message = " ".join(sentences)
+        if landing.ok:
+            return tools.ok(message, **common)
+        return tools.failed(VERIFY_FAILED, message, **common)
+
+    code = result.error_code or (VERIFY_FAILED if landing.layer == LAYER_CLEAN else UNREADABLE)
+    message = " ".join(landing.problems) or "SW-Agent did not confirm the inspection result."
+    failed = landing.failed_change
+    same_request = not result.request_key or result.request_key == job.request_key
+    artifacts = list(dict.fromkeys(a["artifactRef"] for a in _artifacts(_outcome(result)))) if same_request else []
+    ran = not same_request or bool(artifacts) or result.act_dispatched is not False
+    if failed is not None:
+        common.update(differenceKnown=failed.known,
+                      createdComponents=[{"identity": identity, "name": name}
+                                         for identity, name in failed.created_components],
+                      createdMates=[{"identity": identity, "name": name} for identity, name in failed.created_mates])
+    restored = (failed is not None and failed.left_nothing and not artifacts
+                and landing.selection_restored is True and landing.equations_restored is True
+                and landing.dirty_components == () and landing.unprotected_components == ())
+    if not ran or restored:
+        _release(held, job)
+    else:
+        unreadable = not artifacts and (not same_request or not result.complete or result.outcome is None)
+        if unreadable:
+            job.state = "unreadable"
+        hold = _hold(state, job, message, artifacts=artifacts, unreadable=unreadable)
+        if artifacts and landing.change_id:
+            cleanup = _cleanup_at_once(state, job, landing.change_id, artifacts)
+            common["cleanup"] = cleanup
+            message += " " + cleanup["said"]
+        if hold is not None:
+            common["hold"] = dict(hold)
+            message += f" The assembly is held. {_hold_how(hold)}"
+    return tools.failed(code, message, **common)
 
 
 HANDLERS: Dict[str, Callable[[Live, tools.Session, Dict[str, Any]], Dict[str, Any]]] = {
@@ -1360,9 +1737,13 @@ HANDLERS: Dict[str, Callable[[Live, tools.Session, Dict[str, Any]], Dict[str, An
     "gear_place": gear_place,
     "gear_mesh": gear_mesh,
     "gear_selection": gear_selection,
+    "gear_attach": gear_attach,
+    "gear_check": gear_check,
 }
 LANDERS = {live_state.LAYOUT: land_make, live_state.PLACE: land_place, live_state.READ: land_read,
-           live_state.MESH: land_mesh, live_state.SELECTION: land_selection, live_state.CLEANUP: land_cleanup}
+           live_state.MESH: land_mesh, live_state.SELECTION: land_selection, live_state.CHECK: land_check,
+           live_state.CLEANUP: land_cleanup, live_state.USE: land_use,
+           live_state.ATTACH: land_attach, live_state.ATTACH_READ: land_attach_read}
 
 __all__ = ["HANDLERS", "LANDERS", "LayoutGeometry", "layout_geometry", "layout_job", "layout_problems",
            "observed_differences"]

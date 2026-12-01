@@ -847,7 +847,8 @@ def edge_locator_from_read(locator_id: str, item: FaceRead) -> EdgeLocator:
                        path=occurrence.path)
 
 
-def recheck_locator(locator: Union[lc.Locator, EdgeLocator], read: LocatorRead) -> lc.LocatorStatus:
+def recheck_locator(locator: Union[lc.Locator, EdgeLocator], read: LocatorRead, *,
+                    allow_equivalent_component: bool = False) -> lc.LocatorStatus:
     """Whether ``locator`` (a face's or a circular edge's) still holds, by a references read that included it.
 
     A refused item is :data:`~.locators.GONE` only when SolidWorks itself said the entity or its component is not
@@ -918,7 +919,7 @@ def recheck_locator(locator: Union[lc.Locator, EdgeLocator], read: LocatorRead) 
         judged = lc.locator_status(locator, read.document_ref, [item.occurrence], reading=item.reading)
     if judged.state != lc.CURRENT:
         return judged
-    if item.identity_match != MATCH_EXACT:
+    if item.identity_match != MATCH_EXACT and not (allow_equivalent_component and item.identity_match == MATCH_SAME_PERSISTENT_ID):
         return lc.LocatorStatus(lc.UNCONFIRMED, f"SolidWorks found {item.occurrence.name} again only as the same "
                                 "persistent object (IsSamePersistentID), not by the identity text the locator holds; "
                                 f"read {what[4:]} again from the selection before it is used.", item.occurrence,

@@ -49,6 +49,7 @@ internal sealed class FakeAssembly : IGearAssembly
     public List<FakeMate> Mates { get; } = [];
     public List<string> EquationTexts { get; } = [];
     public string Title { get; set; } = "Assem1";
+    public Func<string> ActiveConfiguration { get; set; } = () => "Default";
     public int DocType { get; set; } = Jobs.Findings.DocAssembly;
 
     // -- knobs ------------------------------------------------------------------------------------------------------
@@ -61,6 +62,7 @@ internal sealed class FakeAssembly : IGearAssembly
     public bool DriveOverDefines { get; set; }
     public string? StuckAfterDrive { get; set; }
     public bool BatchEndThrows { get; set; }
+    public bool AttachmentIsCurrent { get; set; }
     public int BatchDepth { get; private set; }
     public int RestoringScopes { get; private set; }
 
@@ -137,6 +139,8 @@ internal sealed class FakeAssembly : IGearAssembly
         return new DocumentInfo(Title, "", DocType);
     }
 
+    public string ReadActiveConfiguration() => ActiveConfiguration();
+
     public void WithBatch(Action ops)
     {
         Enter("Kit.Batch");
@@ -162,6 +166,13 @@ internal sealed class FakeAssembly : IGearAssembly
         if (!string.Equals(c.Path, component.Path, StringComparison.OrdinalIgnoreCase))
             throw new SolidWorksRefusalException($"{component.Name} is from {c.Path}, not {component.Path}.");
         Handles[handle] = component.Name;
+    }
+
+    public void BindAttachment(AttachmentSpec attachment)
+    {
+        Enter($"resolve attachment {attachment.Axis.Id}, {attachment.Face.Id}");
+        if (!AttachmentIsCurrent)
+            throw new SolidWorksRefusalException("The attachment faces changed.");
     }
 
     public Comp Add(string handle, string name, string path, Frame frame, bool fixedNow = false)
@@ -216,7 +227,7 @@ internal sealed class FakeAssembly : IGearAssembly
             throw new MateRefusedException($"AddMate5 would not make a {kind} mate between {a.Text} and {b.Text}.");
         foreach (var r in new[] { a, b })
         {
-            if (r.Kind != MateRefKind.AssemblyPlane)
+            if (r.Kind is not (MateRefKind.AssemblyPlane or MateRefKind.ExternalFace))
                 _ = Of(r.Handle);
         }
         counter++;

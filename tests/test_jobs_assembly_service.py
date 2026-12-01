@@ -133,6 +133,7 @@ class World:
             result["components"][handle] = bound["name"]
         if kind == asv.ENTRY_READ:
             result["read"] = {
+                "configuration": self.document()["configuration"],
                 "frames": {h: self.parts[b["name"]]["frame"] for h, b in job["components"].items()},
                 "constrained": {h: self.constrained for h in job["components"]},
                 "occurrences": [{"name": n, "path": p["path"], "fixed": False, "suppression": 2, "frame": p["frame"]}

@@ -568,7 +568,7 @@ internal sealed class LocatorReader(ISldWorks app, LocatorJob job, CancellationT
     // -- measuring a face ------------------------------------------------------------------------------------------
 
     /// <summary>The face as a Kit.Read.Faces record (FaceRecords), from KitReader.Faces' own reads.</summary>
-    private static Dictionary<string, object?> Measure(Face2 face)
+    internal static Dictionary<string, object?> Measure(Face2 face)
     {
         if (face.GetSurface() is not Surface surface)
             throw new LocatorRefusalException("SolidWorks returned invalid surface for the face.");

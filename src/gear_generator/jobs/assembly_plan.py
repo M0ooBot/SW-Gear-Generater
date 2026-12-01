@@ -737,6 +737,13 @@ def turn_test_for(box: AssemblyBox, drive: str, step_deg: float = TURN_TEST_DEG)
     return _turn_test(box, (drive,), step_deg, only=True)
 
 
+def turn_bindings(box: AssemblyBox, drive: str) -> Tuple[str, ...]:
+    """The train's handles and component used as its drive reference."""
+    _placement(box, drive)
+    train = _train(box, drive)
+    return tuple(p.handle for p in box.placements if p.gear in train) + (LAYOUT_RIGHT_PLANE.partition(":")[0],)
+
+
 def turn_is_discriminating(expected_deg: float, margin_deg: float = TURN_DISCRIMINATION_DEG) -> bool:
     """Two frames must distinguish the expected pose from standing still and from the reverse."""
     return (math.isfinite(expected_deg) and abs(math.remainder(expected_deg, 360.0)) > margin_deg

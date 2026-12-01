@@ -41,13 +41,13 @@ below:
    whether it could. The save flag cannot be put back, and the result says so. PLAN-MCP M4's demonstrable asks for
    "every open document, save flag and selection as before the read". The save flag part cannot be met as written.
 
-**Names, not identities, inside the job.** SW-Agent's component identity (``assembly-object:…``) is minted and
-resolved by ``AssemblyObjectReference``, which is internal to ``SwAgent.Host`` at 690c698. ``Kit`` exposes no way
-for an extension to make or resolve one. So the worker finds the box's components by the ``Name2`` the request
-carries, and names an interference's components by ``Name2``. Python ties a name to a gear only through SW-Agent's
-own receipt for the same change (its ``occurrences``: identity and name together), never by a name alone
-(:func:`names_from_receipt`), and sets a clash aside as the user's own only when that receipt confirmed every box
-gear's name (:func:`judge_interference`).
+**Occurrence identity before targeted checks.** The worker finds top-level components by ``Name2``. Before taking
+the selection or making a drive, it checks each selected or driven target and the drive-reference component against
+its SW-Agent occurrence identity. The resolver follows the pinned host's reference format and SolidWorks persistent
+reference comparison at 690c698. A replacement with the same name and file fails that comparison. Python verifies
+the same identity, name and expected file from the change's receipt. Interferences themselves carry ``Name2``;
+Python uses the receipt to attribute names to gears and treats a clash as the user's own only when that receipt
+confirmed every box gear's name (:func:`judge_interference`).
 
 **A failed job's readings are never judged.** :func:`reading_from_result` takes a reading only from a result that ran
 clean, for the request's ``requestKey`` and job kind, in its assembly, and only when it answers what was asked
@@ -73,6 +73,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .. import findings
+from ..store import same_path
 from . import locators
 from .assembly_plan import FRAME_TOLERANCE, TURN_DISCRIMINATION_DEG, TurnTest, turn_is_discriminating
 from .locators import COMPONENT, LocatorError, frame_from_transform, parse_identity
@@ -112,9 +113,8 @@ MAX_BACK_TOLERANCE_MM = FRAME_TOLERANCE
 
 #: The C# assembly job reader's envelope (``AssemblyJobReader.RequiredKeys``; ``JobReader.PlanKeys``), which an
 #: inspection job keeps so that one reader reads both, and which ``assembly_service`` sends for M2's changes.
-#: ``inspect`` is the one key it adds: the reader does not know it yet (:data:`WORKER_NEEDS` ``job-reader``), and until
-#: it does it refuses the job, so nothing runs. Of the reader's optional keys an inspection sends ``turnTest`` only:
-#: ``testHooks`` is the development bundle's deliberate fault for a mesh, never an inspection's.
+#: An inspection adds ``inspect`` and includes ``turnTest`` when asked. ``testHooks`` is the development bundle's
+#: deliberate fault for a mesh.
 JOB_KEYS = ("schema", "job", "requestKey", "library", "plan", "components", "senses", "frames", "locators")
 JOB_OPTIONAL_KEYS = ("turnTest", "inspect")
 #: §2.3's ``library``, as the part job (``parts``) and ``assembly_service`` send it and ``AssemblyJobReader.Library``
@@ -203,13 +203,14 @@ def clash_line(pair: Pair) -> str:
 class BoxComponent:
     """One component of the box in the assembly: ``handle`` as the box's plans name it (``gear1``, ``layout``),
     ``identity`` SW-Agent's (``assembly-object:<documentRef>:component:<token>``), ``name`` its Name2 as SW-Agent last
-    described it (the worker finds it by this, see the module's docstring), ``gear`` the box's gear id (``""`` for
-    the layout part)."""
+    described it, and ``gear`` the box's gear id (``""`` for the layout part). ``path`` is the expected part file.
+    Targeted checks send the identity and path to the worker for verification."""
 
     handle: str
-    identity: str
+    identity: Optional[str]
     name: str
     gear: str = ""
+    path: str = ""
 
 
 @dataclass(frozen=True)
@@ -250,7 +251,7 @@ class InspectionRequest:
     def params(self) -> Dict[str, Any]:
         """SW-Agent's ``params`` for the change: the whole change under no net change (SPEC/09 X3.2); nothing may
         move for good, the box's gears included, so ``mayChange`` is empty."""
-        identities = [c.identity for c in self.components]
+        identities = [c.identity for c in self.components if c.identity]
         try:
             return locators.live_edit_params(self.document_ref, [], identities, expect_no_net_change=True)
         except LocatorError as exc:
@@ -261,8 +262,7 @@ class InspectionRequest:
         requires, ``library`` as :data:`LIBRARY`, the plan with no ops (an inspection makes nothing), no component bindings, senses, frames or
         locators; ``turnTest`` exactly as ``TurnTest.to_data`` writes it for a mesh's job, so the reader's own
         ``TurnTest`` reads it; and ``inspect``, the one key it adds (the box's components by Name2, and the
-        interference asked for). The reader refuses ``assembly.turn`` and an unknown key today, so until it reads
-        ``inspect`` (:data:`WORKER_NEEDS` ``job-reader``) the job is refused before anything runs."""
+        interference asked for)."""
         data: Dict[str, Any] = {
             "schema": SCHEMA, "job": self.job, "requestKey": self.request_key, "library": dict(LIBRARY),
             "plan": {"kind": PLAN_KIND, "recipe": "", "ops": []},
@@ -270,10 +270,16 @@ class InspectionRequest:
         }
         if self.turn is not None:
             data["turnTest"] = turn_data(self.turn)
-        inspect: Dict[str, Any] = {
-            "schema": INSPECTION_SCHEMA,
-            "components": [{"handle": c.handle, "name": c.name, "gear": c.gear} for c in self.components],
-        }
+        targets = set(target_handles(self.interference, self.turn))
+        rows = []
+        for c in self.components:
+            row = {"handle": c.handle, "name": c.name, "gear": c.gear}
+            if c.handle in targets:
+                row["identity"] = c.identity
+                if c.path:
+                    row["path"] = c.path
+            rows.append(row)
+        inspect: Dict[str, Any] = {"schema": INSPECTION_SCHEMA, "components": rows}
         if self.interference is not None:
             i = self.interference
             inspect["interference"] = {
@@ -313,7 +319,7 @@ def inspection_request(request_key: str, document_ref: str, components: Sequence
                               "neither.")
     components = tuple(components)
     for what, values in (("handle", [c.handle for c in components]), ("name", [c.name for c in components]),
-                         ("identity", [c.identity for c in components])):
+                         ("identity", [c.identity for c in components if c.identity is not None])):
         blank = [v for v in values if not str(v).strip()]
         if blank:
             raise InspectionError(f"A component of the box has no {what}; each needs one.")
@@ -324,7 +330,12 @@ def inspection_request(request_key: str, document_ref: str, components: Sequence
         if "/" in c.name:
             raise InspectionError(f"{c.handle} is given as {c.name!r}, the Name2 of a component inside a "
                                   "subassembly; the job finds the box's components among the top-level ones.")
+    targets = set(target_handles(interference, turn))
     for c in components:
+        if c.identity is None:
+            if c.handle in targets:
+                raise InspectionError(f"{c.handle} has no resolved SW-Agent identity for a targeted check.")
+            continue
         try:
             parse_identity(c.identity, document_ref, COMPONENT)
         except LocatorError as exc:
@@ -611,16 +622,7 @@ def reading_from_data(data: Any) -> InspectionRead:
     twice = sorted({h for h in handles if handles.count(h) > 1})
     if twice:
         raise InspectionError(f"The inspection reading reports {twice[0]} twice, so which row holds is not known.")
-    selection = None
-    if data["selection"] is not None:
-        s = _strict(data["selection"], SELECTION_KEYS, "The inspection reading's selection")
-        selection = SelectionRead(_whole(s["before"], "The selection before"),
-                                  bool(_flag(s["clearedForCheck"], "The selection's clearedForCheck")),
-                                  _flag(s["restored"], "The selection's restored", nullable=True),
-                                  _whole(s["after"], "The selection after"))
-        if selection.restored is True and selection.after != selection.before:
-            raise InspectionError(f"The job says it put the selection back, and counted {selection.before} object(s) "
-                                  f"selected before and {selection.after} after; the reading contradicts itself.")
+    selection = selection_from_data(data["selection"])
     if not isinstance(data["interference"], list):
         raise InspectionError("The inspection reading's interference is not a list.")
     checks = []
@@ -690,6 +692,21 @@ def reading_from_data(data: Any) -> InspectionRead:
     return InspectionRead(tuple(components), selection, tuple(checks), turn)
 
 
+def selection_from_data(data: Any) -> Optional[SelectionRead]:
+    """Read independently reported selection restoration, including from a failed inspection."""
+    if data is None:
+        return None
+    s = _strict(data, SELECTION_KEYS, "The inspection reading's selection")
+    selection = SelectionRead(_whole(s["before"], "The selection before"),
+                              bool(_flag(s["clearedForCheck"], "The selection's clearedForCheck")),
+                              _flag(s["restored"], "The selection's restored", nullable=True),
+                              _whole(s["after"], "The selection after"))
+    if selection.restored is True and selection.after != selection.before:
+        raise InspectionError(f"The job says it put the selection back, and counted {selection.before} object(s) "
+                              f"selected before and {selection.after} after; the reading contradicts itself.")
+    return selection
+
+
 def reading_from_result(result: Any, request: InspectionRequest) -> InspectionRead:
     """The reading inside a landed ``jobs.result.JobResult`` (its ``read["inspection"]``), taken only from a job that
     ran clean, for this request, in this assembly.
@@ -745,43 +762,79 @@ def check_reading(request: InspectionRequest, reading: InspectionRead) -> None:
     if request.interference is None and reading.interference:
         raise InspectionError("The reading holds interference checks, and this inspection asked for none; it is not "
                               "a reading of this request.")
+    targets = target_handles(request.interference, request.turn)
+    if targets:
+        problems = _row_problems(request, reading)
+        found = {row.handle for row in reading.components if row.found}
+        problems.extend(f"The job did not find the requested component {handle}." for handle in targets
+                        if handle not in found)
+        if problems:
+            raise InspectionError(" ".join(problems))
 
 
 # -- names to gears, through SW-Agent's receipt -----------------------------------------------------------------------
 
 
-def names_from_receipt(request: InspectionRequest, receipt: Mapping[str, Any]) -> Tuple[Dict[str, str], List[str]]:
-    """Each box gear's Name2 -> gear id, confirmed by SW-Agent's receipt for the same change: its ``occurrences``
+def _confirm_components(request: InspectionRequest, receipt: Mapping[str, Any],
+                        components: Sequence[BoxComponent]) -> Tuple[Tuple[BoxComponent, ...], List[str]]:
+    """Components confirmed by SW-Agent's receipt for the same change. Its ``occurrences``
     publish identity and Name2 together, after the act. A gear whose identity is not there word for word, or is there
     under another name than the request gave, or whose name another occurrence also bears, is left out, with a
     sentence. Python compares identity texts exactly; anything else is SW-Agent's to resolve (``locators``)."""
     occurrences = receipt.get("occurrences") if isinstance(receipt, Mapping) else None
     if not isinstance(occurrences, list):
-        return {}, ["SW-Agent's receipt lists no occurrences, so no interfering component can be tied to a gear."]
+        return (), ["SW-Agent's receipt lists no occurrences, so no component can be tied to the box."]
     try:
         read = [locators.occurrence_from_data(o, request.document_ref) for o in occurrences]
     except LocatorError as exc:
         raise InspectionError(f"SW-Agent's receipt has an occurrence that cannot be read: {exc}") from None
-    by_identity = {o.identity.text: o for o in read}
     names = [o.name for o in read]
-    out: Dict[str, str] = {}
+    out: List[BoxComponent] = []
     notes: List[str] = []
-    for c in request.components:
-        if not c.gear:
-            continue
-        o = by_identity.get(parse_identity(c.identity, request.document_ref, COMPONENT).text)
-        if o is None:
-            notes.append(f"{c.gear}'s component is not in SW-Agent's receipt under the identity the box holds, so "
-                         "a clash cannot be laid to it by name.")
-        elif o.name != c.name:
-            notes.append(f"{c.gear}'s component is named {o.name}, not {c.name} as the box had it (renamed since); "
-                         "the check found components by the old name, so it is not laid to it.")
-        elif names.count(o.name) > 1:
-            notes.append(f"{c.gear}'s component name {o.name} is borne by another component too, so a clash cannot "
-                         "be laid to it by name.")
+    for c in components:
+        label = f"{c.gear}'s component" if c.gear else c.handle
+        matching = [o for o in read if o.identity.text == c.identity]
+        if not matching:
+            notes.append(f"{label} is not in SW-Agent's receipt under the identity the box holds.")
+        elif len(matching) > 1:
+            notes.append(f"SW-Agent's receipt repeats the identity of {label}.")
+        elif matching[0].name != c.name:
+            notes.append(f"{label} is named {matching[0].name} in SW-Agent's receipt (renamed since). "
+                         f"The job was sent with {c.name}.")
+        elif names.count(c.name) > 1:
+            notes.append(f"The name {c.name} of {label} is borne by another component too.")
+        elif c.path and not same_path(matching[0].path, c.path):
+            notes.append(f"SW-Agent's receipt lists {label} under {c.name} from a different part file.")
         else:
-            out[o.name] = c.gear
-    return out, notes
+            out.append(c)
+    return tuple(out), notes
+
+
+def names_from_receipt(request: InspectionRequest, receipt: Mapping[str, Any]) -> Tuple[Dict[str, str], List[str]]:
+    """Map only names whose gear identities the same change's receipt corroborates."""
+    confirmed, notes = _confirm_components(request, receipt, [c for c in request.components if c.gear])
+    return {c.name: c.gear for c in confirmed}, notes
+
+
+def target_handles(interference: Optional[InterferenceRequest], turn: Optional[TurnTest]) -> Tuple[str, ...]:
+    """The components the worker explicitly acts on, including a component used as the drive reference."""
+    handles = list(interference.components) if interference is not None else []
+    if turn is not None:
+        handles.extend(turn.handles)
+        reference = turn.against.partition(":")[0]
+        if reference != "asm":
+            handles.append(reference)
+    return tuple(dict.fromkeys(handles))
+
+
+def target_problems(request: InspectionRequest, receipt: Mapping[str, Any]) -> Tuple[str, ...]:
+    """Verify every named target against the same live edit's receipt before judging its readings."""
+    targets = set(target_handles(request.interference, request.turn))
+    if not targets:
+        return ()
+    selected = [c for c in request.components if c.handle in targets]
+    _, problems = _confirm_components(request, receipt, selected)
+    return tuple(problems)
 
 
 # -- interference: the judgement ----------------------------------------------------------------------------------
@@ -947,7 +1000,8 @@ def judge_interference(request: InspectionRequest, reading: InspectionRead, chec
     names = request.gear_of_name()
     given = dict(gear_of_name) if gear_of_name is not None else None
     confirmed = bool(names) and given == names
-    pairs = () if refused else tuple(merge(check.items, names))
+    proven_names = {name: gear for name, gear in names.items() if given and given.get(name) == gear}
+    pairs = () if refused else tuple(merge(check.items, proven_names))
     if pairs and not confirmed:
         if given is None:
             notes.append("The components' names were not confirmed by SW-Agent's receipt, so every interference is "
@@ -1437,14 +1491,25 @@ def judge_no_net_change(request: InspectionRequest, receipt: Mapping[str, Any]) 
     Raises :class:`InspectionError` for a receipt that is not one."""
     try:
         edit = locators.judge_edit_receipt(receipt, request.document_ref, request.params(),
-                                           [c.identity for c in request.components])
+                                           [c.identity for c in request.components if c.identity])
     except LocatorError as exc:
         raise InspectionError(f"SW-Agent's receipt for the inspection cannot be read: {exc}") from None
-    problems = list(edit.problems)
+    problems = [*edit.problems, *target_problems(request, receipt)]
+    if receipt["dirtyComponents"]:
+        problems.append("The inspection marked these component documents modified: "
+                        + _and(receipt["dirtyComponents"]) + ".")
+    if receipt["unprotected"]:
+        problems.append("SW-Agent could not verify that these previously modified component documents "
+                        "stayed unchanged: " + _and(receipt["unprotected"]) + ".")
     for o in edit.created_components:
         problems.append(f"The inspection left a component behind, {o.name}; it was to change nothing.")
     for _, name in edit.created_mates:
         problems.append(f"The inspection left a mate behind, {name}; it was to change nothing.")
+    if edit.carried and any(c.identity is None for c in request.components):
+        notes = tuple(note for note in edit.notes if not note.startswith("Carried round by the turn test"))
+        notes += ("These components returned to their prior positions but could include unresolved box components: "
+                  + _and(edit.carried) + ".",)
+        return NoNetChange((), edit.unclassified + edit.carried, tuple(problems), notes)
     return NoNetChange(edit.carried, edit.unclassified, tuple(problems), edit.notes)
 
 
@@ -1464,6 +1529,7 @@ class FailedChange:
     created_mates: Tuple[Tuple[str, str], ...]
     problems: Tuple[str, ...]
     notes: Tuple[str, ...]
+    equations_restored: Optional[bool] = None
 
     @property
     def clear(self) -> bool:
@@ -1515,7 +1581,7 @@ def judge_failed_change(request: InspectionRequest, findings_rows: Any, failure:
         notes.append("SW-Agent can be asked to remove what the change left made (sw_cleanup_change); cleanup moves "
                      "nothing back.")
     return FailedChange(failure.strip(), True, tuple((o.identity.text, o.name) for o in outcome.created_components),
-                        tuple(outcome.created_mates), tuple(problems), tuple(notes))
+                        tuple(outcome.created_mates), tuple(problems), tuple(notes), not difference.equations)
 
 
 # -- what has been measured: the references M4's demonstrable is compared with -----------------------------------------
@@ -1720,9 +1786,9 @@ WORKER_NEEDS = (
                ("interference[].at",), UNPROVEN,
                "gear_pairs_check counted after an assembly-plane drive, never inside SW-Agent's scope"),
     WorkerNeed("job-reader", "AssemblyJobReader: read assembly.turn, and the inspect key on an assembly.edit or "
-               "assembly.turn with no ops; today it refuses both, so an inspection job is refused before it runs",
+               "assembly.turn with no ops",
                ("AssemblyJobReader.RequiredKeys / OptionalKeys", "AssemblyJobReader.Check"), (), UNPROVEN,
-               "AssemblyJobReader accepts inspect on assembly.read and assembly.turn; inspection components are "
+               "AssemblyJobReader accepts inspect on assembly.edit and assembly.turn; inspection components are "
                "carried in inspect, outside the top-level NeededBindings rule for assembly changes"),
     WorkerNeed("turn-rule", "TurnTestRun.Judge: fail a turn two frames cannot tell (inspection.turn_status's "
                "NOT_TOLD), so the job and Python agree", ("TurnTestRun.Judge",), (), MEASURED_PY,

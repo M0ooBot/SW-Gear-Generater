@@ -18,6 +18,7 @@ public static class AssemblyRead
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(sw);
         var result = new AssemblyResult(job.Job, job.RequestKey);
+        string? configuration = null;
         started?.Invoke(result);
         sw.BeginJob();
         try
@@ -28,6 +29,7 @@ public static class AssemblyRead
                     result.Document = sw.UseAssembly(false);
                     if (result.Document.DocType != Jobs.Findings.DocAssembly)
                         throw new SolidWorksRefusalException($"{result.Document.Title} is not an assembly, so it cannot be read as one.");
+                    configuration = sw.ReadActiveConfiguration();
                     result.Done.Add($"assembly {result.Document.Title}");
                 }) ||
                 !AssemblyBuild.Bind(job, sw, result))
@@ -58,6 +60,10 @@ public static class AssemblyRead
                     });
                 }
                 result.Read["occurrences"] = occurrences;
+                if (configuration != sw.ReadActiveConfiguration())
+                    throw new SolidWorksRefusalException("The active assembly configuration changed during the read.");
+                if (configuration is not null)
+                    result.Read["configuration"] = configuration;
                 result.Done.Add($"read {job.Components.Count} named component(s), {occurrences.Count} occurrence(s), {result.Mates.Count} mate(s)");
             });
             return result;

@@ -167,9 +167,9 @@ def test_a_turn_with_moving_interference_is_one_assembly_turn_job_under_no_net_c
     assert data["job"] == ins.JOB_TURN == "assembly.turn" and data["requestKey"] == KEY
     assert data["plan"] == {"kind": "assembly", "recipe": "", "ops": []}
     assert (data["components"], data["senses"], data["frames"], data["locators"]) == ({}, {}, {}, [])
-    assert data["inspect"]["components"] == [{"handle": "layout", "name": "Box_Layout-1", "gear": ""},
-                                             {"handle": "gear1", "name": "P-1", "gear": "P"},
-                                             {"handle": "gear2", "name": "W-1", "gear": "W"}]
+    assert data["inspect"]["components"] == [
+        {"handle": c.handle, "name": c.name, "gear": c.gear, "identity": c.identity} for c in BOX
+    ]
     assert data["inspect"]["interference"] == {
         "scope": "assembly", "at": ["static", "drive-step"], "components": [], "restoreSelection": True,
         "options": [[n, v] for n, v in findings.INTERFERENCE_OPTIONS]}
@@ -417,7 +417,7 @@ def test_a_receipt_with_no_occurrences_confirms_nothing_and_a_gear_clash_is_not_
     read = reading([check(items=[(("P-1", "W-1"), 147.6)])])
     v = ins.judge_interference(r, read, read.interference[0], names)
     assert not v.names_confirmed and not v.clear and v.gear_clashes == v.pairs
-    assert v.pairs[0].kind == "gears" and v.pairs[0].gears == ("P", "W")
+    assert v.pairs[0].gears == ("", "")
     assert "did not confirm the name of P and W" in " ".join(v.notes)
     assert v.lines()[0].startswith("CHECK   1 interference region")
 
@@ -433,7 +433,7 @@ def test_a_gear_the_receipt_did_not_confirm_makes_every_name_unconfirmed():
     assert not v.names_confirmed and not v.clear and v.gear_clashes == v.pairs
     assert "did not confirm the name of W," in " ".join(v.notes)
     assert v.lines() == ["CHECK   1 interference region in 1 pair",
-                         "CHECK   W and Cover-1 interfere, 3.000 mm³; look where they meet"]
+                         "CHECK   W-1 and Cover-1 interfere, 3.000 mm³; look where they meet"]
     # the same with a renamed W: the user's-own pair is not set aside on the old name either
     names, _ = ins.names_from_receipt(r, {"occurrences": [_occ(P), _occ(W, "Wheel-1")]})
     read = reading([check(items=[(("Housing-1", "Cover-1"), 2.0)])])
@@ -613,6 +613,196 @@ def test_a_clean_turn_names_what_it_carried_and_that_the_flag_is_set():
     n = ins.judge_no_net_change(request(STATIC), _receipt())
     assert n.problems == () and n.carried == ("Cover-1",) and n.unclassified == ()
     assert any("marked the assembly modified" in x for x in n.notes)
+
+
+def _inspection_service_request(*, turn=None, interference=None, unresolved=(), no_identity=(), observed=None,
+                                configuration="Default"):
+    from gear_generator.jobs import assembly_service as assembly, inspection_service as service
+
+    path = r"C:\Work\x.SLDPRT"
+    record = assembly.AssemblyRecord(assembly.AssemblyDocument(DOC, "Box"), tuple(
+        (assembly.ComponentRow(c.handle, c.name, path, c.gear) if c.handle in no_identity else
+         assembly.ComponentRow(c.handle, c.name, path, c.gear, c.identity, assembly.IDENTITY_CREATED, "change",
+                               unresolved="previous-change" if c.handle in unresolved else ""))
+        for c in BOX
+    ))
+    return service.build_request(record, {"documentRef": DOC, "title": "Box", "type": 2,
+                                          "configuration": configuration}, KEY, extension=assembly.DEV_EXTENSION,
+                                 interference=interference, turn=turn, observed=observed)
+
+
+def _inspection_service_answer(req, *, occurrences=None, omit_selection=False, **over):
+    from gear_generator.jobs.service import ServiceResult
+
+    reading = {
+        "schema": 1,
+        "components": [comp(c) for c in BOX],
+        "selection": None if omit_selection else {
+            "before": 1, "after": 1, "clearedForCheck": True, "restored": True,
+        },
+        "interference": [],
+        "turn": turn_read() if req.inspection.turn is not None else None,
+    }
+    interference = req.inspection.interference
+    if interference is not None:
+        selected = [c.name for c in BOX if c.handle in interference.components]
+        reading["interference"] = [check(at=at, scope=interference.scope, selected=selected)
+                                   for at in interference.at]
+    rows = [_occ(c) for c in BOX] if occurrences is None else occurrences
+    receipt = _receipt(ok=True, document={"documentRef": DOC, "configuration": req.document.configuration},
+                       occurrences=rows, changeId="change", value={
+        "schema": 1, "job": req.kind, "requestKey": KEY, "ok": True, "read": {"inspection": reading},
+    })
+    receipt.update(over)
+    return ServiceResult("poll", {"ok": True, "state": "done", "requestKey": KEY, "outcome": receipt})
+
+
+@pytest.mark.parametrize("turn, interference, kind", [
+    (SESSION_A, None, "assembly.turn"),
+    (None, STATIC, "assembly.edit"),
+    (None, ins.InterferenceRequest(ins.SCOPE_COMPONENTS, components=("gear1", "gear2")), "assembly.edit"),
+])
+def test_service_inspection_uses_the_dev_live_route_and_reports_receipt(turn, interference, kind):
+    from gear_generator.jobs import inspection_service as service
+
+    req = _inspection_service_request(turn=turn, interference=interference)
+    payload = req.input()
+    assert payload["entry"] == payload["job"]["job"] == kind
+    assert payload["effects"] == "edits-open-document"
+    assert payload["targets"] == [DOC] and "newDocument" not in payload
+    assert payload["activeConfiguration"] == "Default"
+    assert payload["params"] == {"preserveExisting": True, "mayChange": [], "expectNoNetChange": True}
+    landing = service.land(req, _inspection_service_answer(req))
+    assert landing.ok and landing.no_net_change.carried == ("Cover-1",)
+    assert any("marked the assembly modified" in line for line in landing.lines())
+
+
+@pytest.mark.parametrize("turn, interference, distrusted", [
+    (SESSION_A, None, LAYOUT),
+    (SESSION_A, None, W),
+    (None, ins.InterferenceRequest(ins.SCOPE_COMPONENTS, components=("layout", "gear2")), LAYOUT),
+])
+@pytest.mark.parametrize("mismatch", ["identity", "name", "file", "duplicate identity", "duplicate name"])
+def test_service_refuses_name_based_checks_when_receipt_does_not_corroborate_target(
+        turn, interference, distrusted, mismatch):
+    from gear_generator.jobs import inspection_service as service
+
+    req = _inspection_service_request(turn=turn, interference=interference)
+    rows = [_occ(c) for c in BOX if c != distrusted]
+    target = _occ(distrusted)
+    if mismatch == "identity":
+        target["identity"] = _ident("copy")
+    elif mismatch == "name":
+        target["name"] = "Renamed-1"
+    elif mismatch == "file":
+        target["path"] = r"C:\Work\replacement.SLDPRT"
+    elif mismatch == "duplicate identity":
+        rows.append({**target, "name": "Copy-1"})
+    else:
+        rows.append({**target, "identity": _ident("copy")})
+    rows.append(target)
+    landing = service.land(req, _inspection_service_answer(req, occurrences=rows))
+    assert not landing.ok and landing.verdict is None and landing.problems
+
+
+def test_service_refuses_a_wrong_document_or_unaccounted_turn_selection():
+    from gear_generator.jobs import inspection_service as service
+
+    req = _inspection_service_request(turn=SESSION_A)
+    wrong_document = service.land(req, _inspection_service_answer(req, document={"documentRef": "another"}))
+    missing_selection = service.land(req, _inspection_service_answer(req, omit_selection=True))
+    for landing in (wrong_document, missing_selection):
+        assert not landing.ok and landing.verdict is None and landing.problems
+
+
+def test_service_never_judges_a_failed_turn_reading():
+    from gear_generator.jobs import inspection_service as service
+
+    req = _inspection_service_request(turn=SESSION_A)
+    failed = _inspection_service_answer(req, ok=False, actDispatched=True,
+                                        error={"code": "verify_failed", "message": "Assembly changed."})
+    landing = service.land(req, failed)
+    assert not landing.ok and landing.verdict is None
+    assert landing.failed_change is not None and not landing.failed_change.known
+    assert "Assembly changed." in landing.problems[0]
+
+
+def test_service_pins_the_configuration_and_refuses_observation_or_receipt_drift():
+    from gear_generator.jobs import assembly_service as assembly, inspection_service as service
+
+    req = _inspection_service_request(interference=STATIC, configuration="Assembly Check")
+    assert req.input()["activeConfiguration"] == "Assembly Check"
+    read_result = jr.parse({"schema": 1, "job": "assembly.read", "requestKey": KEY,
+                            "ok": True, "read": {"configuration": "Another"}})
+    observed = assembly.AssemblyLanding("assembly.read", jr.LAYER_CLEAN, True, KEY, None, read_result, req.record)
+    with pytest.raises(InspectionError, match="read did not observe"):
+        _inspection_service_request(interference=STATIC, configuration="Assembly Check", observed=observed)
+    with pytest.raises(InspectionError, match="did not describe"):
+        _inspection_service_request(interference=STATIC, configuration=None)
+    landing = service.land(req, _inspection_service_answer(
+        req, document={"documentRef": DOC, "configuration": "Another"}))
+    assert not landing.ok and landing.verdict is None
+    assert "requested assembly configuration" in landing.problems[0]
+
+
+@pytest.mark.parametrize("unknown", ["unresolved", "no_identity"])
+def test_whole_assembly_scan_keeps_unknown_box_rows_without_attributing_a_namesake(unknown):
+    from gear_generator.jobs import inspection_service as service
+
+    req = _inspection_service_request(interference=STATIC, **{unknown: ("gear2",)})
+    assert req.inspection.component("gear2").identity is None
+    answer = _inspection_service_answer(req)
+    answer.outcome["value"]["read"]["inspection"]["interference"] = [
+        check(items=[(("W-1", "Cover-1"), 1.0)])
+    ]
+    landing = service.land(req, answer)
+    report = landing.verdict.interference[0]
+    assert not landing.ok and report.count == 1 and not report.names_confirmed
+    assert report.pairs[0].gears == ("", "")
+    assert landing.no_net_change.carried == () and "Cover-1" in landing.no_net_change.unclassified
+
+
+def test_turn_requires_the_train_and_drive_reference_identities_but_keeps_unknown_bystanders():
+    with pytest.raises(InspectionError, match="layout has no resolved"):
+        _inspection_service_request(turn=SESSION_A, no_identity=("layout",))
+    wanted = ins.InterferenceRequest(ins.SCOPE_COMPONENTS, components=("gear1", "gear2"))
+    request = _inspection_service_request(interference=wanted, no_identity=("layout",))
+    assert request.inspection.component("layout").identity is None
+
+
+def test_failed_worker_selection_and_host_dirty_evidence_are_reported_independently():
+    from gear_generator.jobs import inspection_service as service
+
+    req = _inspection_service_request(turn=SESSION_A)
+    answer = _inspection_service_answer(req)
+    reading = answer.outcome["value"]["read"]["inspection"]
+    reading["selection"]["restored"] = False
+    reading["turn"] = "unusable reading"
+    answer.outcome.update(ok=False, actDispatched=True, saveFlagSet=True, unprotected=[],
+                          findings=[{"kind": "assemblyComponentDirty", "path": "", "detail": "Cover-1"}],
+                          error={"code": "extension_failed", "message": "Assembly changed."},
+                          extensionResult={"schema": 1, "job": req.kind, "requestKey": KEY, "ok": False,
+                                           "failures": [{"what": "turn", "why": "Assembly changed."}],
+                                           "read": {"inspection": reading}})
+    landing = service.land(req, answer)
+    assert not landing.ok and landing.verdict is None
+    assert landing.selection_restored is False and landing.save_flag_set is True
+    assert landing.dirty_components == ("Cover-1",) and landing.unprotected_components == ()
+    assert not landing.failed_change.left_nothing
+
+
+@pytest.mark.parametrize("receipt, problem", [
+    ({"dirtyComponents": ["Cover-1"]}, "marked these component documents modified"),
+    ({"unprotected": ["Cover-1"]}, "could not verify"),
+    ({"outcome": "partial"}, "recorded the inspection change as partial"),
+])
+def test_service_refuses_an_unverified_component_document_or_partial_change(receipt, problem):
+    from gear_generator.jobs import inspection_service as service
+
+    req = _inspection_service_request(interference=STATIC)
+    landing = service.land(req, _inspection_service_answer(req, **receipt))
+    assert not landing.ok and landing.verdict is None
+    assert any(problem in line for line in landing.problems)
 
 
 def test_anything_left_made_or_moved_fails():

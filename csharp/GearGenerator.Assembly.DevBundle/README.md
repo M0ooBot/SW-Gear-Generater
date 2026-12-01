@@ -90,10 +90,15 @@ What SW-Agent's routes expect, read from its source at 690c698 and not run with 
 ## Inspection jobs (M4)
 
 `jobs/inspection.InspectionRequest.to_data` writes them in the envelope above with one more key, `inspect`
-(`InspectionReader`): `{schema: 1, components: [{handle, name, gear}], interference?: {scope, at, components,
+(`InspectionReader`): `{schema: 1, components: [{handle, name, gear, identity?, path?}], interference?: {scope, at, components,
 restoreSelection, options}}`. An inspection makes nothing: no ops, no `components` bindings (it finds the box's
-components by the `Name2` in `inspect.components`, among the top-level ones; identity is tied to names by Python from
-SW-Agent's receipt, never in C#), no senses, frames, locators or `testHooks`. `assembly.edit` + `inspect` checks
+components by the `Name2` in `inspect.components`, among the top-level ones), no senses, frames, locators or
+`testHooks`. A selected or driven component and the component used as a drive reference require a persistent
+occurrence identity. Before capturing or changing the selection, the worker resolves each target's identity in
+SW-Agent's bound document and compares it to the occurrence found by name and the expected part file when supplied.
+The resolver follows `AssemblyObjectReference.Decode` and `AgentAssemblySnapshot.ResolveOccurrenceReference` in
+SW-Agent SDK `690c698`. Python corroborates the identity, name, and expected file in the resulting receipt.
+`assembly.edit` + `inspect` checks
 interference only; `assembly.turn` carries `turnTest` (held to the mesh's own rule; the drive against the assembly's
 own plane is still refused as unproven) and may check interference at `static`, `drive-start` and `drive-step`.
 `options` must be exactly `findings.INTERFERENCE_OPTIONS`; `restoreSelection` must be true.

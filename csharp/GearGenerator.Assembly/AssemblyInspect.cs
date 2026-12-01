@@ -126,10 +126,11 @@ public static class AssemblyInspect
     /// cover it); for the turn test's train and its drive's reference it stops the job.</summary>
     private static void Find(AssemblyJob job, InspectionSpec spec, IGearInspection ins, AssemblyResult result, InspectionReading reading)
     {
+        var targets = spec.Targets(job.TurnTest);
         var presences = new Dictionary<string, ComponentPresence>(StringComparer.Ordinal);
         foreach (var c in spec.Components)
         {
-            var p = ins.FindComponent(c.Handle, c.Name);
+            var p = ins.FindComponent(c.Handle, c.Name, targets.Contains(c.Handle) ? c.Identity : null, c.Path);
             presences[c.Handle] = p;
             reading.Component(c, p);
             if (p.Found)
@@ -138,6 +139,12 @@ public static class AssemblyInspect
                 reading.Notes.Add($"{Label(c)} was not found by its name {c.Name}: {p.Detail.TrimEnd('.')}.");
         }
         result.Done.Add($"found {presences.Values.Count(p => p.Found)} of {spec.Components.Count} component(s) of the box by name");
+        foreach (var handle in spec.Interference?.Components ?? [])
+        {
+            var c = spec.Component(handle)!;
+            if (!presences[handle].Found)
+                result.Fail("find the box's components", $"{Label(c)} could not be bound for the chosen-component check ({presences[handle].Detail}).");
+        }
         if (job.TurnTest is not { } test)
             return;
         var train = test.Handles.ToList();

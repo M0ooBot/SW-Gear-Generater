@@ -22,9 +22,8 @@ each qualified part form the flanks and options covered, the SolidWorks revision
   refused by name. An entry names one :data:`STEPS` step and the combinations its evidence covers (the holds a
   placement was measured with; the mesh kinds and whether the turn test ran), the revisions and the evidence, and
   the worker entry the step sends must be in ``workerEntries``, or the file is refused. A combination no entry
-  covers is refused by the tool with the reason, nothing sent. ``gear_attach`` and ``gear_check`` have no job
-  (``jobs.attach`` plans no ops; the assembly reader refuses locators, interference and ``assembly.turn``), so no
-  file can offer them.
+  covers is refused by the tool with the reason, nothing sent. ``gear_check`` requires ``read`` plus one or both
+  of ``interference`` and ``turn``, qualified through the development extension. ``gear_attach`` remains unavailable.
 
 The file (``--capabilities FILE`` or ``GEAR_GENERATOR_MCP_CAPABILITIES``)::
 
@@ -76,14 +75,21 @@ STEP_LAYOUT, STEP_CREATE, STEP_PLACE, STEP_READ, STEP_MESH, STEP_SELECTION = (
 STEP_ENTRIES: Dict[str, str] = {STEP_LAYOUT: ENTRY_BUILD, STEP_CREATE: "assembly.build", STEP_PLACE: "assembly.edit",
                                 STEP_READ: "assembly.read", STEP_MESH: "assembly.edit",
                                 STEP_SELECTION: "assembly.locators"}
+STEP_INTERFERENCE, STEP_TURN = "interference", "turn"
+STEP_ATTACH = "attach"
+STEP_ENTRIES.update({STEP_ATTACH: "assembly.edit", STEP_INTERFERENCE: "assembly.edit", STEP_TURN: "assembly.turn"})
+INSPECTION_STEPS = (STEP_INTERFERENCE, STEP_TURN)
+INSPECTION_EXTENSION = "gear-generator-m2-dev"
 STEPS = tuple(STEP_ENTRIES)
 STEP_WORDS = {STEP_LAYOUT: "building the layout part", STEP_CREATE: "making the assembly with its first gear",
               STEP_PLACE: "placing a gear in the assembly", STEP_READ: "reading the assembly's frames",
-              STEP_MESH: "meshing two gears", STEP_SELECTION: "reading the user's selected faces"}
+              STEP_MESH: "meshing two gears", STEP_SELECTION: "reading the user's selected faces",
+              STEP_ATTACH: "attaching a gear to cylinder and planar faces",
+              STEP_INTERFERENCE: "checking the assembly for interference", STEP_TURN: "turning the assembly"}
 HOLDS = ("turning", "fixed")                       # jobs.assembly_plan.HOLDS
 MESHES = ("parallel", "ring", "bevel")             # jobs.assembly_plan.MESH_PARALLEL, MESH_RING, MESH_BEVEL
 TURN_TESTS = ("on", "off")
-# Which tools a qualified step offers. gear_attach and gear_check have no job yet, so nothing offers them.
+# Which tools a qualified step offers.
 M2_STEPS = (STEP_LAYOUT, STEP_CREATE, STEP_PLACE, STEP_READ, STEP_MESH)
 M2_TOOLS = ("gear_assembly", "gear_place", "gear_mesh")
 SELECTION_TOOLS = ("gear_selection",)
@@ -166,9 +172,14 @@ class Capabilities:
 
     def assembly_tools(self) -> Tuple[str, ...]:
         """The assembly tools this record offers, in PLAN-MCP §1.2's order: the M2 tools once any M2 step is
-        qualified, gear_selection once the selection read is. Never gear_attach or gear_check."""
+        qualified, gear_selection once the selection read is, and gear_check for qualified inspection modes."""
         steps = {a.step for a in self.assemblies}
-        return (M2_TOOLS if steps & set(M2_STEPS) else ()) + (SELECTION_TOOLS if STEP_SELECTION in steps else ())
+        offered = (M2_TOOLS if steps & set(M2_STEPS) else ()) + (SELECTION_TOOLS if STEP_SELECTION in steps else ())
+        if self.service.extension == INSPECTION_EXTENSION and {STEP_ATTACH, STEP_READ, STEP_SELECTION} <= steps:
+            offered += ("gear_attach",)
+        if self.service.extension == INSPECTION_EXTENSION and STEP_READ in steps and steps.intersection(INSPECTION_STEPS):
+            offered += ("gear_check",)
+        return offered
 
 
 DEFAULT = Capabilities()
@@ -242,6 +253,12 @@ def parse(data: Any, source: str = "") -> Capabilities:
         raise CapabilityError("parts are qualified, but workerEntries does not list part.build, the entry that builds "
                               "them.")
     assemblies = _assemblies(data.get("assemblies", []), entries)
+    if any(entry.step in INSPECTION_STEPS for entry in assemblies) and service.extension != INSPECTION_EXTENSION:
+        raise CapabilityError(f"Inspection evidence must name the {INSPECTION_EXTENSION} development extension.")
+    if any(entry.step == STEP_ATTACH for entry in assemblies):
+        if service.extension != INSPECTION_EXTENSION or not {STEP_READ, STEP_SELECTION} <= {a.step for a in assemblies}:
+            raise CapabilityError(f"Attach evidence requires the {INSPECTION_EXTENSION} development extension and "
+                                  "qualified read and selection steps.")
     return Capabilities(parts=tuple(parts), service=service, worker_entries=entries,
                         source=source or "capabilities record", assemblies=assemblies)
 

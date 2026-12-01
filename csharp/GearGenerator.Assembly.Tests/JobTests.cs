@@ -7,6 +7,37 @@ namespace GearGenerator.Assembly.Tests;
 /// <summary>The reader on the jobs jobs.assembly_plan wrote, and what it refuses before anything is made.</summary>
 public sealed class ReaderTests
 {
+    private static string AttachmentText() =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "m3", "attach.job.json"));
+
+    [Fact]
+    public void ReadsThePythonAttachmentOnlyInTheDevelopmentRoute()
+    {
+        var text = AttachmentText();
+        var job = AssemblyJobReader.Read(text, allowTestHooks: true);
+        var attach = Assert.IsType<AttachmentSpec>(job.Attachment);
+        Assert.Equal(("h1", "t1"), (attach.Axis.Id, attach.Face.Id));
+        Assert.Equal(new Vec3(100, 70, 7), job.Frames["gear1"].At);
+        Assert.Throws<JobRefusedException>(() => AssemblyJobReader.Read(text));
+        var fake = new FakeAssembly();
+        var result = AssemblyJobs.Run(text, fake, CancellationToken.None, allowTestHooks: true);
+        Assert.False(result.Ok);
+        Assert.Empty(result.CreatedComponents);
+        Assert.Empty(result.CreatedMates);
+    }
+
+    [Fact]
+    public void FailureDuringTheSecondAttachMateLeavesKnownArtifactsForCleanup()
+    {
+        var fake = new FakeAssembly { AttachmentIsCurrent = true, RefuseMate = kind => kind == "point distance" };
+        var result = AssemblyJobs.Run(AttachmentText(), fake, CancellationToken.None, allowTestHooks: true);
+        Assert.False(result.Ok);
+        Assert.Single(result.CreatedComponents);
+        Assert.Equal("Mate1", Assert.Single(result.CreatedMates));
+        Assert.Equal("concentric", Assert.Single(fake.Mates).Kind);
+        Assert.True(fake.Calls.IndexOf("resolve attachment h1, t1") < fake.Calls.IndexOf("Kit.Batch"));
+    }
+
     [Theory]
     [InlineData("session_a_place_p.job.json", "assembly.build", 11, 0)]
     [InlineData("session_a_place_w.job.json", "assembly.edit", 7, 1)]
@@ -37,7 +68,7 @@ public sealed class ReaderTests
 
     public static TheoryData<string, Action<JsonObject>, string> Refusals() => new()
     {
-        { "session_a_mesh.job.json", j => j["locators"] = new JsonArray("x"), "locators come with M3" },
+        { "session_a_mesh.job.json", j => j["locators"] = new JsonArray("x"), "requires the development face attachment" },
         { "session_a_mesh.job.json", j => j["job"] = "assembly.turn", "names the box's components in inspect" },
         { "session_a_mesh.job.json", j => j["surprise"] = 1, "names surprise" },
         { "session_a_mesh.job.json", j => j["turnTest"]!["against"] = "asm:plane3", "assembly's own plane" },
@@ -325,8 +356,17 @@ public sealed class RunTests
         Assert.Equal(["gear1", "gear2", "layout"], frames.Select(p => p.Key));
         Assert.Equal(60.0, frames["gear2"]!["at"]![0]!.GetValue<double>());
         Assert.Equal(3, result.Read["occurrences"]!.AsArray().Count);
+        Assert.Equal("Default", result.Read["configuration"]!.GetValue<string>());
         Assert.DoesNotContain(fake.Calls, c => c.StartsWith("Add", StringComparison.Ordinal) || c == "ForceRebuild3" || c.StartsWith("Kit.", StringComparison.Ordinal));
         Assert.Equal("", result.ToJson()["left"]!.GetValue<string>());
+
+        var changed = Fixtures.AssemblyFor(mesh);
+        int readCount = 0;
+        changed.ActiveConfiguration = () => readCount++ == 0 ? "Default" : "Another";
+        var refused = AssemblyJobs.Run(text, changed, CancellationToken.None);
+        Assert.False(refused.Ok);
+        Assert.Contains("configuration changed", refused.FailureMessage, StringComparison.Ordinal);
+        Assert.False(refused.Read.ContainsKey("configuration"));
     }
 }
 

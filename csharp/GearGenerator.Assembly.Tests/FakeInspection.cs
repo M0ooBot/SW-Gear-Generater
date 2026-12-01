@@ -36,6 +36,7 @@ internal sealed class FakeInspection(FakeAssembly inner) : IGearInspection
     // -- knobs ------------------------------------------------------------------------------------------------------
     public HashSet<string> Hidden { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, int> Suppression { get; } = new(StringComparer.Ordinal);
+    public Dictionary<string, FakeAssembly.Comp> Occurrences { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Objects whose persistent reference no longer resolves when the selection is put back.</summary>
     public HashSet<string> Unresolvable { get; } = new(StringComparer.Ordinal);
@@ -85,11 +86,15 @@ internal sealed class FakeInspection(FakeAssembly inner) : IGearInspection
 
     // -- IGearInspection --------------------------------------------------------------------------------------------
 
-    public ComponentPresence FindComponent(string handle, string name)
+    public ComponentPresence FindComponent(string handle, string name, string? identity, string? path)
     {
         Enter($"find by name {name}");
-        if (!Inner.Parts.ContainsKey(name))
+        if (!Inner.Parts.TryGetValue(name, out var component))
             return new ComponentPresence(false, false, 0, $"no top-level component is named {name}");
+        if (identity is not null && (!Occurrences.TryGetValue(identity, out var resolved) || !ReferenceEquals(component, resolved)))
+            return new ComponentPresence(false, false, 0, "the name does not identify the recorded assembly occurrence");
+        if (path is not null && !string.Equals(path, component.Path, StringComparison.OrdinalIgnoreCase))
+            return new ComponentPresence(false, false, 0, "the part file does not match the recorded occurrence");
         Inner.Handles[handle] = name;
         return new ComponentPresence(true, !Hidden.Contains(name), Suppression.GetValueOrDefault(name, 2), "");
     }

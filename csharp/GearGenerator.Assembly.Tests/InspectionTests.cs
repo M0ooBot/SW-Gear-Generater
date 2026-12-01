@@ -38,7 +38,13 @@ internal static class M4
             B = MateRef.Parse("gear2:Gear Axis"), RatioA = 20, RatioB = 60, Flip = wrongFlip,
         });
         fake.Handles.Clear();
-        return new FakeInspection(fake);
+        var inspection = new FakeInspection(fake);
+        foreach (var row in Fixture("inspect_turn.job.json")["job"]!["inspect"]!["components"]!.AsArray())
+        {
+            var name = row!["name"]!.GetValue<string>();
+            inspection.Occurrences.Add(row["identity"]!.GetValue<string>(), fake.Parts[name]);
+        }
+        return inspection;
     }
 
     public static readonly FakeInspection.Thing Face = new("face:hole 1", FakeInspection.SelFaces);
@@ -113,7 +119,7 @@ public sealed class InspectionReaderTests
         var sent = M4.Fixture("inspect_turn.job.json")["job"]!["inspect"]!;
         Assert.Equal([.. InspectionReader.Keys, .. InspectionReader.OptionalKeys], M4.Keys(sent));
         Assert.Equal(InspectionReader.InterferenceKeys, M4.Keys(sent["interference"]));
-        Assert.Equal(InspectionReader.ComponentKeys, M4.Keys(sent["components"]![0]));
+        Assert.Equal([.. InspectionReader.ComponentKeys, "identity"], M4.Keys(sent["components"]![0]));
     }
 
     public static TheoryData<string, Action<JsonObject>, string> Refusals() => new()
@@ -145,6 +151,8 @@ public sealed class InspectionReaderTests
         { "inspect_turn", j => j["inspect"]!["components"]!.AsArray().RemoveAt(2), "not given as a component of the box" },
         { "inspect_turn", j => j["inspect"]!["components"]!.AsArray().RemoveAt(0), "whose component is not given" },
         { "inspect_turn", j => j["inspect"]!["components"]![2]!["gear"] = "X", "and the box gives gear2 as X" },
+        { "inspect_turn", j => j["inspect"]!["components"]![0]!.AsObject().Remove("identity"), "has no persistent occurrence identity" },
+        { "inspect_chosen", j => j["inspect"]!["components"]![1]!.AsObject().Remove("identity"), "has no persistent occurrence identity" },
         { "inspect_turn", j => j["turnTest"]!["against"] = "asm:plane3", "assembly's own plane" },
         { "inspect_turn", j => j["turnTest"]!["stepDeg"] = 45.0, "outside the 10°–120°" },
         { "inspect_turn", j => j["turnTest"]!["expectedDeg"]!["W"] = 10.0, "is not its ratio times" },
@@ -503,6 +511,28 @@ public sealed class InspectionRunTests
             Assert.DoesNotContain(call, fake.Inner.Calls);
         Assert.Equal(2, fake.Selection.Count);
         Assert.False(M4.Reading(result)["turn"]!["driveMade"]!.GetValue<bool>());
+    }
+
+    [Theory]
+    [InlineData("inspect_turn", "W-1")]
+    [InlineData("inspect_turn", "Box_Layout-1")]
+    [InlineData("inspect_chosen", "W-1")]
+    public void AReplacementWithTheSameNameAndPartFileCannotBeOperatedOn(string job, string name)
+    {
+        var fake = M4.SessionA();
+        M4.UserSelects(fake);
+        var before = fake.Selection.ToList();
+        var original = fake.Inner.Parts[name];
+        fake.Inner.Parts[name] = new FakeAssembly.Comp { Name = name, Path = original.Path, Frame = original.Frame };
+
+        var result = M4.Run(job, fake);
+        Assert.False(result.Ok);
+        Assert.Contains("recorded assembly occurrence", result.Failures[0].Why, StringComparison.Ordinal);
+        foreach (var call in new[] { "capture selection", "ClearSelection2", "interference", "Kit.Assembly.Restoring" })
+            Assert.DoesNotContain(call, fake.Inner.Calls);
+        Assert.Equal(before, fake.Selection);
+        Assert.Empty(fake.Inner.EquationTexts);
+        Assert.Single(fake.Inner.Mates);
     }
 
     [Fact]

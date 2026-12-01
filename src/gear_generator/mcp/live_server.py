@@ -7,7 +7,7 @@ live tool first needs it), and sends each job under the grant the agent handed o
 What it offers is the design-time tools and ``gear_make``, ``gear_save``, ``gear_discard`` and ``gear_job``
 (:mod:`.live_tools`). Which gear forms ``gear_make`` may build comes from the capabilities file (:mod:`.live_config`;
 none without one). The assembly tools (:mod:`.live_assembly`) are listed only when that file qualifies a step of
-theirs, and are otherwise refused by name; ``gear_attach`` and ``gear_check`` have no job and are always refused.
+theirs, and are otherwise refused by name. ``gear_check`` requires evidence for the read and the requested check.
 """
 
 from __future__ import annotations
@@ -28,15 +28,16 @@ INSTRUCTIONS = (
 ASSEMBLY_INSTRUCTIONS = (
     " Assembly tools ({tools}) send only the steps the capabilities file says are qualified, and refuse any other "
     "by name. Session A: gear_assembly {{action: new, shafts}}, gear_save {{gears: [\"layout\"]}}, gear_make and "
-    "gear_save each gear, gear_place each (the first makes the assembly), gear_mesh. gear_attach and gear_check are "
-    "not offered yet.")
+    "gear_save each gear, gear_place each (the first makes the assembly), gear_mesh.")
 
 
 def instructions_for(live: Live) -> str:
     if not live.assembly_offered:
         return INSTRUCTIONS
     return INSTRUCTIONS.rsplit(" Assemblies (", 1)[0] + ASSEMBLY_INSTRUCTIONS.format(
-        tools=", ".join(live.assembly_offered))
+        tools=", ".join(live.assembly_offered)) + (
+            " For face attachment, use gear_assembly {action: use, assembly}, then gear_selection and gear_attach."
+            if "gear_attach" in live.assembly_offered else "")
 
 
 def make(capabilities: Optional[live_config.Capabilities] = None,

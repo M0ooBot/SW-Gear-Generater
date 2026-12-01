@@ -8,8 +8,7 @@ combination no evidence covers is refused by name with nothing sent; session A o
 (layout part, saves, assembly creation, a live edit, the read, the mesh with its turn test) and every job is the one
 ``jobs.assembly_service`` makes; a change that fails keeps the box as it was and a failed edit is given to SW-Agent's
 cleanup at once, pending on the user's tray answer; a job not finished is pending, never done, and lands when polled;
-an assembly SW-Agent no longer finds is gone, nothing guessed; gear_attach and gear_check are refused by name whatever
-the record says. No SolidWorks, no COM.
+an assembly SW-Agent no longer finds is gone, nothing guessed. No SolidWorks, no COM.
 """
 
 from __future__ import annotations
@@ -283,17 +282,17 @@ def test_the_m2_tools_are_listed_once_a_step_is_qualified_and_selection_only_wit
     only = Rig(tmp_path, capabilities=caps([{"step": "selection", "revisions": ["34.1.1"], "evidence": EVIDENCE}]))
     assert [t["name"] for t in only.request("tools/list")["result"]["tools"]][-1] == "gear_selection"
     instructions = only.srv.instructions
-    assert "gear_selection" in instructions and "not offered yet." in instructions
+    assert "gear_selection" in instructions and "gear_attach" not in instructions
 
 
 @pytest.mark.parametrize("name", ["gear_attach", "gear_check"])
-def test_attach_and_check_have_no_job_and_are_refused_whatever_the_record_says(tmp_path, name):
+def test_attach_and_unqualified_check_are_refused(tmp_path, name):
     rig = Rig(tmp_path)
     assert name not in [t["name"] for t in rig.request("tools/list")["result"]["tools"]]
     answer = rig.call(name, {"gear": "P"})
     assert answer["error"]["code"] == server.INVALID_PARAMS
     message = answer["error"]["message"]
-    assert message.startswith(f"{name} is not offered: no") or message.startswith(f"{name} is not offered: neither")
+    assert message.startswith(f"{name} is not offered:")
     assert "Nothing was done." in message
 
 
@@ -316,7 +315,7 @@ def test_each_assembly_tool_keeps_sw_agents_rules_for_an_extensions_tools(tool):
      "crossed"),
     ([{"step": "read", "revisions": ["34.1.1"], "evidence": " "}], "evidence"),
     ([{"step": "read", "revisions": [], "evidence": "x"}], "at least one"),
-    ([{"step": "attach", "revisions": ["34.1.1"], "evidence": "x"}], "step is 'attach'"),
+    ([{"step": "attach", "revisions": ["34.1.1"], "evidence": "x"}], "qualified read and selection steps"),
     ([{"step": "read", "revisions": ["34.1.1"], "evidence": "x", "holds": ["fixed"]}], "not holds"),
     ([{"step": "read", "revisions": ["1"], "evidence": "x"}] * 2, "listed twice"),
 ])
@@ -330,7 +329,7 @@ def test_a_record_that_does_not_say_what_its_evidence_covers_is_refused(record, 
 def test_the_status_lists_the_qualified_assembly_steps(tmp_path):
     rig = Rig(tmp_path)
     status = rig.call("gear_job", {})
-    assert [a["step"] for a in status["capabilities"]["assemblies"]] == list(live_config.STEPS)
+    assert [a["step"] for a in status["capabilities"]["assemblies"]] == [row["step"] for row in steps()]
     assert status["capabilities"]["assemblies"][4]["entry"] == "assembly.edit"
     assert "assembly" not in status, "no assembly is reported before one is started"
 
@@ -859,7 +858,7 @@ def test_without_a_grant_nothing_is_sent_and_nothing_is_held(tmp_path):
 def test_use_is_not_offered_yet_and_says_why(tmp_path):
     rig = Rig(tmp_path)
     out = rig.call("gear_assembly", {"action": "use", "assembly": DOC})
-    assert out["error"]["code"] == "not_offered" and "M3" in out["error"]["message"]
+    assert out["error"]["code"] == "not_offered" and "qualified face attachment" in out["error"]["message"]
     assert rig.sent() == []
 
 
@@ -888,6 +887,193 @@ def test_a_selection_read_its_evidence_does_not_cover_is_not_offered(tmp_path):
     rig = Rig(tmp_path, capabilities=caps(steps(selection=None)))
     answer = rig.call("gear_selection", {"assembly": DOC})
     assert answer["error"]["code"] == server.INVALID_PARAMS and "the selection read" in answer["error"]["message"]
+
+
+# -- gear_attach -------------------------------------------------------------------------------------------------------
+
+
+def attach_rig(tmp_path, monkeypatch, edit_reference=None):
+    monkeypatch.setattr(findings, "AXIAL_MATE_ROUTE", "origin distance")
+    monkeypatch.setattr(findings, "EXTRUDE_Z_SIGN", 1)
+    with open(CONTRACT_PATH, encoding="utf-8") as handle:
+        contract = json.load(handle)
+    rig = Rig(tmp_path, capabilities=caps(steps(attach={})))
+    rig.world.doc, rig.world.path = contract["documentRef"], contract["described"]["path"]
+    rig.world.title = contract["described"]["title"]
+    selection = contract["results"]["selection"]
+    rig.selection = selection
+
+    def read_locators(record):
+        job = record["input"]["job"]
+        if job["read"] == "selection":
+            return Rig.locators(rig, record)
+        result = copy.deepcopy(selection)
+        result.update(read="references", requestKey=job["requestKey"], selectionCount=None)
+        result["items"] = []
+        for reference, pick in zip(job["references"], selection["items"]):
+            item = copy.deepcopy(pick)
+            del item["index"]
+            item.update(id=reference["id"], selectType=None, mark=None, route="resolve",
+                        identityMatch="exact", entityMatch="exact")
+            result["items"].append(item)
+        if edit_reference:
+            edit_reference(result["items"][0])
+        return {"ok": True, "summary": "Read.", "value": result}
+
+    rig.locators = read_locators
+    frame = {"rotation": [1, 0, 0, 0, 1, 0, 0, 0, 1], "at": [100, 50, 0]}
+    rig.world.parts["Plate-1"] = {"seed": "Plate-1 occurrence", "path": selection["items"][0]["partPath"],
+                                  "frame": frame}
+    adopted = rig.call("gear_assembly", {"action": "use", "assembly": rig.world.doc})
+    assert adopted["ok"], adopted
+    assert adopted["assembly"]["components"] == []
+    assert adopted["observedComponents"] == [
+        {"name": "Plate-1", "path": {"swPath": selection["items"][0]["partPath"]}, "fixed": False,
+         "suppression": 2, "frame": {"rotation": frame["rotation"], "atMm": frame["at"]}},
+    ]
+    assert rig.call("gear_make", P)["ok"]
+    assert rig.call("gear_save", {"gears": ["P"], "folder": rig.folder()})["ok"]
+    assert rig.call("gear_selection")["ok"]
+    return rig
+
+
+ATTACH_ARGS = {"gear": "P", "axis": "face1", "face": "face2", "offsetMm": 2}
+
+
+def test_face_attachment_uses_one_protected_edit_after_fresh_read(tmp_path, monkeypatch):
+    rig = attach_rig(tmp_path, monkeypatch)
+    assert "gear_attach" in [t["name"] for t in rig.request("tools/list")["result"]["tools"]]
+    result = rig.call("gear_attach", ATTACH_ARGS)
+    assert result["ok"], result
+    assert result["component"]["handle"] == "gear1"
+    assert len(result["mates"]) == 2 and result["frameRead"]["atMm"] == [100.0, 70.0, 7.0]
+    reads = rig.sent("runExtensionJob", "assembly.locators")
+    edits = rig.sent("runExtensionJob", "assembly.edit")
+    assert [r["job"]["read"] for r in reads] == ["selection", "references"]
+    assert len(edits) == 1 and edits[0]["targets"][0] == rig.world.doc
+    assert edits[0]["params"] == {"preserveExisting": True, "mayChange": []}
+    assert [p.gear for p in state(rig).assembly.box.placements] == ["P"]
+
+
+@pytest.mark.parametrize("receipt_configuration", ["Other", None])
+def test_attach_refuses_receipts_without_the_pinned_configuration(tmp_path, monkeypatch, receipt_configuration):
+    rig = attach_rig(tmp_path, monkeypatch)
+    original = rig.world.outcome
+    held = state(rig).assembly
+    record = held.record
+
+    def mismatch(request):
+        outcome = original(request)
+        if receipt_configuration is None:
+            del outcome["document"]["configuration"]
+        else:
+            outcome["document"]["configuration"] = receipt_configuration
+        return outcome
+
+    rig.edit_outcome = mismatch
+    result = rig.call("gear_attach", ATTACH_ARGS)
+    assert not result["ok"] and result["hold"], result
+    assert "requested assembly configuration" in result["error"]["message"]
+    assert rig.sent("runExtensionJob", "assembly.edit")[-1]["activeConfiguration"] == "Default"
+    assert held.record is record and not held.box.placements
+
+
+@pytest.mark.parametrize("change, words", [
+    (lambda item: item["occurrence"]["transform"].__setitem__(9, 0.25), "moved"),
+    (lambda item: item.update(topLevel=False), "top-level"),
+])
+def test_a_stale_or_nested_attach_target_never_sends_an_edit(tmp_path, monkeypatch, change, words):
+    rig = attach_rig(tmp_path, monkeypatch, change)
+    result = rig.call("gear_attach", ATTACH_ARGS)
+    assert not result["ok"] and words in result["error"]["message"], result
+    assert len(rig.sent("runExtensionJob", "assembly.locators")) == 2
+    assert rig.sent("runExtensionJob", "assembly.edit") == []
+
+
+@pytest.mark.parametrize("args, words", [
+    ({"phaseTo": "W"}, "phaseTo"),
+    ({"meshWith": "W"}, "meshWith"),
+    ({"axis": "face3"}, "circular edge"),
+    ({"assembly": "document:" + "f" * 32}, "active assembly"),
+])
+def test_unavailable_attach_options_are_refused_before_the_recheck(tmp_path, monkeypatch, args, words):
+    rig = attach_rig(tmp_path, monkeypatch)
+    sent = rig.sent()
+    result = rig.call("gear_attach", dict(ATTACH_ARGS, **args))
+    assert not result["ok"] and words in result["error"]["message"], result
+    assert rig.sent() == sent
+
+
+def test_attach_waits_for_pending_mutations_and_lands_only_on_its_box(tmp_path, monkeypatch):
+    rig = attach_rig(tmp_path, monkeypatch)
+    receipt = rig.bridge.receipt
+
+    def pend_edit(record):
+        if record["operation"] == "runExtensionJob":
+            rig.bridge.done_after["runExtensionJob"] = 2 if record["write"] else 0
+        return receipt(record)
+
+    rig.bridge.receipt = pend_edit
+    pending = rig.call("gear_attach", dict(ATTACH_ARGS, waitSeconds=0))
+    assert pending["pending"], pending
+    blocked = rig.call("gear_attach", ATTACH_ARGS)
+    assert blocked["pendingJob"]["jobId"] == pending["jobId"], blocked
+    load_another_design(rig)
+    newer = rig.session.box
+    landed = rig.call("gear_job", {"jobId": pending["jobId"], "waitSeconds": 5})
+    assert landed["ok"] and landed["boxActive"] is False, landed
+    assert rig.session.box is newer
+    assert [p.gear for p in state(rig).assembly.box.placements] == ["P"]
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_attach_checks_the_initial_angle_when_requested(tmp_path, monkeypatch, explicit):
+    rig = attach_rig(tmp_path, monkeypatch)
+    run = rig.world.run
+
+    def rotate_after_mating(data, change):
+        result = run(data, change)
+        if data["entry"] == "assembly.edit":
+            frame = result["read"]["frames"]["gear1"]
+            result["read"]["frames"]["gear1"] = dict(frame, rotation=[0, -1, 0, 1, 0, 0, 0, 0, 1])
+        return result
+
+    rig.world.run = rotate_after_mating
+    args = dict(ATTACH_ARGS, turnDeg=30) if explicit else ATTACH_ARGS
+    out = rig.call("gear_attach", args)
+    assert out["ok"] is not explicit, out
+    if explicit:
+        assert "turnDeg" in out["error"]["message"] and state(rig).assembly.hold
+
+
+@pytest.mark.parametrize("source", ["worker", "receipt", "existing"])
+def test_attach_rejects_warnings_on_new_mates_and_preserves_existing_mates(tmp_path, monkeypatch, source):
+    rig = attach_rig(tmp_path, monkeypatch)
+    original = rig.world.outcome
+
+    def warn(record):
+        out = original(record)
+        if source == "worker":
+            out["result"]["mates"][0].update(code=1, warning=True)
+        elif source == "receipt":
+            out["created"]["mates"][0].update(error=1, warning=True)
+        else:
+            out["result"]["mates"].append({"name": "Existing mate", "code": 1, "warning": True, "suppressed": False})
+        return out
+
+    rig.edit_outcome = warn
+    out = rig.call("gear_attach", ATTACH_ARGS)
+    assert out["ok"] is (source == "existing"), out
+    if source != "existing":
+        assert "new mate" in out["error"]["message"] and state(rig).assembly.hold
+
+
+def test_a_failed_attach_holds_the_assembly_and_requests_cleanup(tmp_path, monkeypatch):
+    rig = attach_rig(tmp_path, monkeypatch)
+    rig.world.fail = ("mate", "The attach mate failed.")
+    failed = rig.call("gear_attach", ATTACH_ARGS)
+    assert not failed["ok"] and failed["hold"]["changeId"] == failed["changeId"], failed
+    assert rig.cleanups and not state(rig).assembly.box.placements
 
 
 # -- pieces ------------------------------------------------------------------------------------------------------------
@@ -1047,6 +1233,6 @@ def test_the_cli_on_stdio_lists_and_refuses_as_its_capabilities_file_says(tmp_pa
     assert "gear_assembly" in answers[1]["result"]["instructions"]
     new = answers[2]["result"]["structuredContent"]
     assert new["error"]["code"] == "no_grant", "nothing is sent without the agent's grant"
-    assert answers[3]["error"]["message"].startswith("gear_attach is not offered: no job attaches a gear yet")
+    assert answers[3]["error"]["message"].startswith("gear_attach is not offered: the capabilities record must qualify face attachment")
     assert answers[4]["error"]["message"].startswith("gear_selection is not offered")
     assert answers[5]["result"]["structuredContent"]["assembly"] is None, "a refused new holds nothing"

@@ -38,7 +38,7 @@ MAX_GRANT_MINUTES = 60
 # The keywords :func:`check` understands. Annotations (title, description, default, format) change no verdict.
 KEYWORDS = frozenset({
     "type", "enum", "properties", "required", "additionalProperties", "items", "minItems", "maxItems", "minimum",
-    "maximum", "exclusiveMinimum", "minLength", "maxLength", "pattern", "anyOf",
+    "maximum", "exclusiveMinimum", "exclusiveMaximum", "minLength", "maxLength", "pattern", "anyOf",
     "title", "description", "default", "format",
 })
 
@@ -455,6 +455,8 @@ def _check(schema: Mapping[str, Any], value: Any, where: str, problems: List[str
             problems.append(f"{where} must be at least {schema['minimum']} (got {_shown(value)}).")
         if "maximum" in schema and value > schema["maximum"]:
             problems.append(f"{where} must be at most {schema['maximum']} (got {_shown(value)}).")
+        if "exclusiveMaximum" in schema and value >= schema["exclusiveMaximum"]:
+            problems.append(f"{where} must be less than {schema['exclusiveMaximum']} (got {_shown(value)}).")
         if "exclusiveMinimum" in schema and value <= schema["exclusiveMinimum"]:
             problems.append(f"{where} must be more than {schema['exclusiveMinimum']} (got {_shown(value)}).")
     if isinstance(value, list):

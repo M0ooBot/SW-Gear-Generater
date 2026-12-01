@@ -69,6 +69,7 @@
 
   <ItemGroup>
     <None Include="README.md" />
+    <InternalsVisibleTo Include="GearGenerator.Assembly.Worker" />
   </ItemGroup>
 
   <Target Name="GearLocatorsCheckInputs" BeforeTargets="ResolveAssemblyReferences">

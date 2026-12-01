@@ -98,7 +98,10 @@ public static class AssemblyEntryHost
 
         var log = new AssemblyCallLog();
         var sw = new GearAssembly(ctx.Sw, ctx.Document, log, ctx.Cancel,
-                                  entry == AssemblyFindings.JobAssemblyRead ? ReadTarget(ctx) : null);
+                                  entry == AssemblyFindings.JobAssemblyRead ? ReadTarget(ctx) : null)
+        {
+            InspectionTarget = ctx.Job.TryGetProperty("inspect", out _) ? ReadTarget(ctx) : null,
+        };
         AssemblyResult? partial = null;
         AssemblyResult result;
         try
@@ -186,7 +189,31 @@ public static class AssemblyEntryHost
                 ? "The gear job is refused and nothing is read: SW-Agent bound both a document and a target."
                 : "The gear job is refused and nothing is made: SW-Agent's route gave the job no assembly (ctx.Document is null).";
         }
+        if (job.TryGetProperty("locators", out var locators) && locators.ValueKind == JsonValueKind.Array &&
+            locators.GetArrayLength() > 0 && !AttachmentRoute(ctx, locators))
+            return "The gear job is refused and nothing is made: a face attachment must target its locator's assembly by documentRef, declare the inserted part, and protect every existing component.";
         return null;
+    }
+
+    private static bool AttachmentRoute(ExtensionJobContext ctx, JsonElement locators)
+    {
+        try
+        {
+            var targets = ctx.Params.GetFiles("targets");
+            if (targets.Count != 2 || !ctx.Params.GetBool("preserveExisting") || ExpectsNoNetChange(ctx) ||
+                ReadParamFlag(ctx, "discardUnsaved") ||
+                ctx.Params.GetFiles("mayChange").Count != 0)
+                return false;
+            if (locators.EnumerateArray().Any(locator => !Text(locator, "component").StartsWith(
+                $"assembly-object:{targets[0]}:component:", StringComparison.Ordinal)))
+                return false;
+            var insert = ctx.Job.GetProperty("plan").GetProperty("ops")[0];
+            return string.Equals(Text(insert, "path"), targets[1], StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception error) when (error is KeyNotFoundException or InvalidCastException or InvalidOperationException or IndexOutOfRangeException)
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -203,11 +230,14 @@ public static class AssemblyEntryHost
             : null;
 
     /// <summary><c>params.expectNoNetChange</c> as SW-Agent handed it to the job: false when absent or not a boolean.</summary>
-    private static bool ExpectsNoNetChange(ExtensionJobContext ctx)
+    private static bool ExpectsNoNetChange(ExtensionJobContext ctx) =>
+        ReadParamFlag(ctx, InspectionFindings.ExpectNoNetChange);
+
+    private static bool ReadParamFlag(ExtensionJobContext ctx, string name)
     {
         try
         {
-            return ctx.Params.GetBool(InspectionFindings.ExpectNoNetChange);
+            return ctx.Params.GetBool(name);
         }
         catch (Exception x) when (x is KeyNotFoundException or InvalidCastException)
         {

@@ -30,11 +30,13 @@ public sealed record MateRecipe(int Type, int Align, bool Flip, double Distance,
     /// <c>flip</c>).</summary>
     /// <exception cref="JobRefusedException">There is no verified mate type for the kind (<c>add_mate</c>'s
     /// "There is no verified mate type for …").</exception>
-    public static MateRecipe For(string kind, double value, double ratioA, double ratioB, bool flip)
+    public static MateRecipe For(string kind, double value, double ratioA, double ratioB, bool flip, bool externalFace = false)
     {
         ArgumentNullException.ThrowIfNull(kind);
-        if (!AssemblyFindings.MateTypes.TryGetValue(kind, out var type))
+        if (!AssemblyFindings.MateTypes.TryGetValue(kind, out var type) && !(externalFace && kind == "concentric"))
             throw new JobRefusedException($"There is no verified mate type for {PyText.Repr(kind)}.");
+        if (kind == "concentric")
+            type = AssemblyFindings.MateConcentric;
         const int align = AssemblyFindings.MateAlignClosest;
         switch (kind)
         {

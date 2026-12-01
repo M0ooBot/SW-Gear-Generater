@@ -4,7 +4,7 @@
 ``gear_assembly``, ``gear_place`` and ``gear_mesh`` are listed once any of the layout, create, place, read or mesh
 steps is qualified, ``gear_selection`` once the selection read is (``live_config.Capabilities.assembly_tools``); a
 listed tool still refuses, by name and before sending anything, a combination its step's evidence does not cover.
-``gear_attach`` and ``gear_check`` have no definition here: they have no job yet, and the server refuses them by name.
+``gear_check`` requires a qualified read and at least one inspection mode. ``gear_attach`` requires qualified face attachment and reads.
 
 Each definition keeps :mod:`.schemas`' rules (the ``gear_`` prefix, a description under 2,048 characters, only the
 keywords :func:`schemas.check` reads), as :mod:`.live_schemas` does.
@@ -31,7 +31,7 @@ TOOLS: List[Dict[str, Any]] = [
             "creation; save it with gear_save {gears: [\"layout\"]} before the first gear_place, which makes the "
             "assembly with the layout part fixed at its origin. Gear rows and meshes of the box are kept. action get "
             "returns the assembly as held: shafts, what was placed and meshed, and the components and mates SW-Agent's "
-            "receipts named. action use (the user's own assembly) is not offered yet. After an edit that failed once "
+            "receipts named. With qualified face attachment, action use binds an open assembly by documentRef and reports the existing components and their frames. After an edit that failed once "
             "it reached SolidWorks, or one whose answer could not be read, the assembly is held: no gear_place or "
             "gear_mesh is sent until action reconcile reads the assembly through SW-Agent (a read-only job) and finds "
             "its components, mates and placed gears as the session holds them. Only steps the capabilities file says "
@@ -125,7 +125,7 @@ TOOLS: List[Dict[str, Any]] = [
             "(with SolidWorks' reference to it, which is never shown). For each two axes (cylinders, circles): whether "
             "they are parallel and how far apart. assembly is the open assembly's documentRef (sw_describe_document); "
             "blank, the box's. An item that is none of those, or not of a top-level component, is listed with the "
-            "reason. gear_attach, which will use the locators, is not offered yet. " + _GRANT),
+            "reason. Qualified gear_attach uses the cylinder and plane locators. " + _GRANT),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -137,6 +137,70 @@ TOOLS: List[Dict[str, Any]] = [
         "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True,
                         "openWorldHint": True},
         "_meta": _meta("read-only", 5),
+    },
+    {
+        "name": "gear_attach",
+        "title": "Attach a saved gear to two faces",
+        "description": (
+            "Insert one saved gear into the session's open assembly. Use a cylinder face locator for axis and a "
+            "planar face locator for face, both from gear_selection. The faces are reread before the edit. The gear "
+            "is seated at offsetMm along the outward normal, with initial turnDeg if supplied, and left free to turn. "
+            "All existing components are protected. Circular-edge attachment, phaseTo, meshWith, and turnTest are "
+            "unavailable. " + _GRANT),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "assembly": DOCUMENT_REF,
+                "gear": GEAR_ID,
+                "axis": schemas._id("The cylinder face locator returned by gear_selection."),
+                "face": schemas._id("The planar face locator returned by gear_selection."),
+                "offsetMm": schemas._number("Distance from the face along its outward normal, mm. Blank: 0."),
+                "turnDeg": schemas._number("Initial turn about the axis, degrees. Blank: 0."),
+                "phaseTo": GEAR_ID,
+                "meshWith": GEAR_ID,
+                "turnTest": {"type": "boolean"},
+                "turnTestDeg": schemas._number("Drive angle in degrees."),
+                "waitSeconds": WAIT,
+            },
+            "required": ["gear", "axis", "face"],
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False,
+                        "openWorldHint": True},
+        "_meta": _meta("edits-open-document", 10),
+    },
+    {
+        "name": "gear_check",
+        "title": "Check the recorded gear assembly",
+        "description": (
+            "Inspect the live assembly recorded by the session. Optionally confirm its documentRef with assembly. "
+            "Set interference true to check for clashes at the starting position and report components, gears and "
+            "volume. Set turn to drive one placed gear through angleDeg (default 30), compare the train's motion "
+            "against its ratios, and restore it. Request either or both checks. A read verifies the live assembly "
+            "first. The inspection uses a live change that must restore the assembly and its selection. SolidWorks "
+            "may mark the assembly modified. The assembly is never saved. " + _GRANT),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "assembly": DOCUMENT_REF,
+                "interference": {"type": "boolean", "description": "Check for interference at the starting position."},
+                "turn": {
+                    "type": "object",
+                    "properties": {
+                        "drive": GEAR_ID,
+                        "angleDeg": schemas._number("Drive angle in degrees. Blank: 30.",
+                                                    exclusiveMinimum=0, exclusiveMaximum=90),
+                    },
+                    "required": ["drive"],
+                    "additionalProperties": False,
+                },
+                "waitSeconds": WAIT,
+            },
+            "additionalProperties": False,
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False,
+                        "openWorldHint": True},
+        "_meta": _meta("edits-open-document", 15),
     },
 ]
 

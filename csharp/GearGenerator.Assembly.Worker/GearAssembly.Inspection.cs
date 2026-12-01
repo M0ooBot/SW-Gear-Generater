@@ -24,13 +24,14 @@ namespace GearGenerator.Assembly.Worker;
 public sealed partial class GearAssembly : IGearInspection
 {
     private const int SelectAll = -1;   // GetSelectedObjectCount2 / GetSelectedObject6: every selection mark
+    internal string? InspectionTarget { get; init; }
 
     // -- the box's components ------------------------------------------------------------------------------------
 
     /// <summary>The top-level component named <paramref name="name"/> (IAssemblyDoc.GetComponents(true), Name2),
     /// exactly one, kept under <paramref name="handle"/>; IComponent2.Visible and GetSuppression2. Not found is an
     /// answer; a found component whose state cannot be read is a refusal (it is not guessed).</summary>
-    public ComponentPresence FindComponent(string handle, string name)
+    public ComponentPresence FindComponent(string handle, string name, string? identity, string? path)
     {
         Log.Step = $"find {handle} by name";
         var raw = Call("GetComponents", () => Asm.GetComponents(true) as object[], true) ?? [];
@@ -47,10 +48,45 @@ public sealed partial class GearAssembly : IGearInspection
                 : $"{matches.Count} top-level components of {Title()} are named {name}");
         }
         var found = matches[0];
+        if (identity is not null && !MatchesInspectionIdentity(found, identity))
+            return new ComponentPresence(false, false, 0, "the name does not identify the recorded assembly occurrence");
+        if (path is not null && !SamePath(path, Call("GetPathName", () => found.GetPathName()) ?? ""))
+            return new ComponentPresence(false, false, 0, "the part file does not match the recorded occurrence");
         var visible = Call("Visible", () => found.Visible);
         var suppression = Call("GetSuppression2", () => found.GetSuppression2());
         Keep(handle, found, name);
         return new ComponentPresence(true, visible == InspectionFindings.ComponentVisible, suppression, "");
+    }
+
+    private bool MatchesInspectionIdentity(Component2 named, string identity)
+    {
+        // SW-Agent SDK 690c698, AssemblyObjectReference.Decode and AgentAssemblySnapshot.ResolveOccurrenceReference.
+        // The gate owns ctx.Document and its documentRef target. Resolution and comparison are read-only.
+        if (InspectionTarget is not { } target || !target.StartsWith("document:", StringComparison.Ordinal))
+            return false;
+        var prefix = $"assembly-object:{target}:component:";
+        if (identity.Length > 8192 || !identity.StartsWith(prefix, StringComparison.Ordinal))
+            return false;
+        var token = identity[prefix.Length..];
+        byte[] reference;
+        try { reference = Convert.FromBase64String(token); }
+        catch (FormatException) { return false; }
+        if (reference.Length == 0 || Convert.ToBase64String(reference) != token)
+            return false;
+
+        var extension = Call("Extension", () => Doc.Extension);
+        var status = -1;
+        var found = Call("GetObjectByPersistReference3",
+            () => extension.GetObjectByPersistReference3(reference, out status));
+        if (status != (int)swPersistReferencedObjectStates_e.swPersistReferencedObject_Ok)
+            return false;
+        var component = found as Component2 ?? (found is Feature feature
+            ? Call("GetSpecificFeature2", () => feature.GetSpecificFeature2()) as Component2 : null);
+        if (component is null || Call("IsSame", () => app.IsSame(component, named)) != (int)swObjectEquality.swObjectSame)
+            return false;
+        var fresh = Call("GetPersistReference3", () => extension.GetPersistReference3(component) as byte[]);
+        return fresh is { Length: > 0 } && (reference.SequenceEqual(fresh) ||
+            Call("IsSamePersistentID", () => extension.IsSamePersistentID(reference, fresh)) == (int)swObjectEquality.swObjectSame);
     }
 
     // -- the selection --------------------------------------------------------------------------------------------

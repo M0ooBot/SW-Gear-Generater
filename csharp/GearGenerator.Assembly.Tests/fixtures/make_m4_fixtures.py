@@ -11,8 +11,9 @@ Everything here is produced by the repository's own Python, never typed by hand:
 * ``inspection_contract.json``: the keys ``jobs.inspection.reading_from_data`` reads strictly, its scopes and
   positions, and ``findings.INTERFERENCE_OPTIONS``, for a test that holds the C# reading and options to them.
 
-Component identities are made up in SW-Agent's form (``assembly-object:<documentRef>:component:<token>``); the C#
-never sees one (the job carries names), and Python ties names to identities through SW-Agent's receipt.
+Component identities are synthetic and use SW-Agent's wire format
+(``assembly-object:<documentRef>:component:<token>``). Targeted jobs carry them for the worker's read-only
+binding check. Python corroborates the same identities in the resulting receipt.
 
 Run from the repository root:  .venv/bin/python csharp/GearGenerator.Assembly.Tests/fixtures/make_m4_fixtures.py
 """

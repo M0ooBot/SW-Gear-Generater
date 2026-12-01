@@ -3,9 +3,8 @@ put on the user's cylinder and held off the user's face, which mates say so, whi
 and whether the frame SolidWorks reads back afterwards is that place.
 
 Pure, and separate from the incremental assembly plans (``gear_place``, ``gear_mesh``) and from the design-time MCP
-tools. It makes no job: the mates below are a description, not :class:`~gear_generator.gears.base.Mate` ops, because
-``base.Mate`` has no ``concentric`` kind and no ``ext:`` reference yet (PLAN-MCP §3 adds them), and no C# interprets
-them. ``meshWith``, ``phaseTo``, the turn test and cleanup are not here either. Nothing here is run on SolidWorks.
+tools. :mod:`.attach_service` serializes a plain cylindrical-face and planar-face plan for the development
+worker's live assembly edit after rechecking its locators.
 
 **The geometry.** A gear's part has its origin at the centre of its front face, its own +Z along its axis and its
 blank extruded from the front face along +Z (``geometry.Placed.origin``, ``findings.EXTRUDE_Z_SIGN``). Attached, its
@@ -26,8 +25,8 @@ distance from a plane, Flip off, put the gear on the wrong side (12 and 14 mm of
 held is a distance from the gear's origin (its front-face centre) to the plane (``findings.AXIAL_MATE_ROUTE``,
 "origin distance"), coincident at nought. So the attach plans that route, to the user's *face*, which no probe has
 used as the plane; an offset of nought is a coincident point on it. :func:`check_attached` is what catches a gear
-turned over or on the wrong side, from the frame read back. The turn about the axis is left free (``gear_attach``
-"leaves it free to turn"), so it is not checked.
+turned over or on the wrong side, from the frame read back. When turnDeg is explicit, the initial angle is checked
+while the mate leaves the gear free to turn afterwards.
 """
 
 from __future__ import annotations
@@ -181,10 +180,10 @@ def plan_attach(gear: str, handle: str, axis: Locator, face: Locator, offset_mm:
                       locators=(axis, face), params=params)
 
 
-def check_attached(plan: AttachPlan, read: Frame) -> List[str]:
+def check_attached(plan: AttachPlan, read: Frame, *, turn_deg: Optional[float] = None) -> List[str]:
     """Every way the frame SolidWorks read back for the attached gear is not where ``plan`` puts it, as sentences;
     empty when its own +Z is the planned axis (to :data:`DIRECTION_TOLERANCE`) and its origin the planned origin (to
-    :data:`LENGTH_TOLERANCE_MM`). Its turn about the axis is free and is not checked."""
+    :data:`LENGTH_TOLERANCE_MM`). An explicit ``turn_deg`` also holds the read-back to the requested initial turn."""
     r = read.rotation
     own_z = (r[2], r[5], r[8])
     out: List[str] = []
@@ -198,4 +197,14 @@ def check_attached(plan: AttachPlan, read: Frame) -> List[str]:
     if gap > LENGTH_TOLERANCE_MM:
         out.append(f"{plan.gear}'s origin is at {_mm(read.at)} mm, {gap:.6f} mm from {_mm(plan.origin)} mm where the "
                    "mates should hold it.")
+    if turn_deg is not None and not out:
+        planned = plan.frame.rotation
+        planned_x = (planned[0], planned[3], planned[6])
+        planned_y = (planned[1], planned[4], planned[7])
+        read_x = (r[0], r[3], r[6])
+        delta = math.atan2(_dot(planned_y, read_x), _dot(planned_x, read_x))
+        if abs(delta) > DIRECTION_TOLERANCE:
+            actual = math.remainder(turn_deg + math.degrees(delta), 360.0)
+            requested = math.remainder(turn_deg, 360.0)
+            out.append(f"{plan.gear}'s initial turn reads {actual:.6f}°, expected {requested:.6f}° from turnDeg.")
     return out

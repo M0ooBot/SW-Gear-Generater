@@ -36,6 +36,9 @@ public interface IGearAssembly
     /// millimetres as <c>Session._new_document</c> sets every new document (equations are in document units).</summary>
     DocumentInfo UseAssembly(bool created);
 
+    /// <summary>The active configuration of the adopted assembly, read without changing it.</summary>
+    string? ReadActiveConfiguration() => null;
+
     /// <summary>The ops run inside SW-Agent's batch for the job's document (<c>Kit.Batch(document)</c>: rebuilds held
     /// off, one rebuild at the scope's end; Python: <c>set_rebuild_suppressed</c>). A failure at the scope's end is a
     /// <see cref="SolidWorksRefusalException"/>.</summary>
@@ -44,6 +47,10 @@ public interface IGearAssembly
     /// <summary>A component an earlier change made, found again by its <c>Name2</c>
     /// (<c>findings.COMPONENT_FIND_ROUTE</c>) and held to the file it took, kept under <paramref name="handle"/>.</summary>
     void BindComponent(string handle, ComponentBinding component);
+
+    /// <summary>Resolve and remeasure the external faces against the attach plan before any edit.</summary>
+    void BindAttachment(AttachmentSpec attachment) =>
+        throw new SolidWorksRefusalException("This assembly worker cannot bind external faces for an attachment.");
 
     /// <summary><c>add_component(handle, path, at)</c>: the <c>Name2</c> it kept, after checking the file it took.</summary>
     string AddComponent(string handle, string path, Vec3 at);

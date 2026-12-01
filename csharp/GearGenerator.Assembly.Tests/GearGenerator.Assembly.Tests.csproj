@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <None Include="fixtures\m2\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures\m2" />
+    <None Include="..\..\tests\fixtures\jobs\locators\attach.job.json" CopyToOutputDirectory="PreserveNewest" Link="fixtures\m3\attach.job.json" />
     <None Include="fixtures\m4\*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures\m4" />
     <None Include="fixtures\make_m2_fixtures.py" />
     <None Include="fixtures\make_m4_fixtures.py" />

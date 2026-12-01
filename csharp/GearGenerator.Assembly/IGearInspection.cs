@@ -18,9 +18,9 @@ public interface IGearInspection : IGearAssembly
 {
     /// <summary>The top-level component whose <c>Name2</c> is <paramref name="name"/>, when there is exactly one, kept
     /// under <paramref name="handle"/> (so <see cref="IGearAssembly.ComponentFrame"/> and the turn test reach it), with
-    /// whether it is shown and its <c>GetSuppression2</c>. No path is checked: an inspection's job carries none, and
-    /// what the name stands for is tied to SW-Agent's identity by Python, from the change's receipt.</summary>
-    ComponentPresence FindComponent(string handle, string name);
+    /// whether it is shown and its <c>GetSuppression2</c>. With an identity, binds it only when it resolves to that
+    /// same occurrence in the assembly. A supplied part path must match.</summary>
+    ComponentPresence FindComponent(string handle, string name, string? identity, string? path);
 
     /// <summary>The selection of the job's assembly, pick by pick: type, mark and persistent reference.</summary>
     /// <exception cref="SelectionUnsupportedException">A pick that could not be put back (no persistent reference, no

@@ -24,6 +24,9 @@ public enum MateRefKind
 
     /// <summary>A bare handle: the whole component (a lock mate's two sides).</summary>
     Component,
+
+    /// <summary><c>ext:&lt;locator id&gt;</c>: a face bound in the same attachment edit.</summary>
+    ExternalFace,
 }
 
 /// <summary>
@@ -55,7 +58,7 @@ public sealed record MateRef(string Text, MateRefKind Kind, string Handle, strin
     /// handle or target, and (M3, PLAN-MCP §2.3) a user's entity by <c>ext:</c>.
     /// </summary>
     /// <exception cref="JobRefusedException">It is not a reference this library makes a mate to.</exception>
-    public static MateRef Parse(string text, bool bare = false)
+    public static MateRef Parse(string text, bool bare = false, bool allowExternal = false)
     {
         ArgumentNullException.ThrowIfNull(text);
         if (bare)
@@ -71,6 +74,8 @@ public sealed record MateRef(string Text, MateRefKind Kind, string Handle, strin
             throw new JobRefusedException($"The mate reference {PyText.Repr(text)} is not component:plane-or-feature.");
         if (handle == AssemblyFindings.ExternalRef)
         {
+            if (allowExternal)
+                return new MateRef(text, MateRefKind.ExternalFace, handle, target, 0);
             throw new JobRefusedException(
                 $"The mate reference {PyText.Repr(text)} names a user's entity, and finding one by its persistent " +
                 "reference comes with M3 (PLAN-MCP §5), so nothing is made.");

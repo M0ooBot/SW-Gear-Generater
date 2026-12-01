@@ -50,6 +50,7 @@
   <ItemGroup>
     <ProjectReference Include="..\GearGenerator.Jobs\GearGenerator.Jobs.csproj" />
     <ProjectReference Include="..\GearGenerator.Assembly\GearGenerator.Assembly.csproj" />
+    <ProjectReference Include="..\GearGenerator.Locators\GearGenerator.Locators.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -46,7 +46,7 @@ public sealed record TestHooks(IReadOnlyList<string> WrongFlip);
 public sealed record AssemblyJob(
     string Job, string RequestKey, BuildPlan Plan, IReadOnlyDictionary<string, ComponentBinding> Components,
     IReadOnlyDictionary<string, SenseSpec> Senses, IReadOnlyDictionary<string, Frame> Frames, TurnTestSpec? TurnTest,
-    TestHooks? Hooks = null, string MinVersion = "", InspectionSpec? Inspection = null)
+    TestHooks? Hooks = null, string MinVersion = "", InspectionSpec? Inspection = null, AttachmentSpec? Attachment = null)
 {
     /// <summary>The handles this job inserts, in order.</summary>
     public IEnumerable<string> Inserted => Plan.Ops.OfType<AddComponentOp>().Select(op => op.Id);
