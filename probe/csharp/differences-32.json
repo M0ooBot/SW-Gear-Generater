@@ -1,0 +1,141 @@
+{
+  "schema": "gear-generator/m0-call-differences",
+  "schemaVersion": 1,
+  "about": "M0, SolidWorks 2024 SP5 (32.5.0), recipe A, 25 teeth, plan d8895d4891a7. Compared the complete Python reference with both C# builds on 2026-12-01. Each pair aligns 2,104 members. Seven differences occur once each. All 2,078 comparable results match after normalization; no numeric tolerance was needed. The application prompt started disabled.",
+  "rules": [
+    {
+      "id": "gate-template",
+      "kind": "python-only",
+      "op": "invoke",
+      "member": "GetDocumentTemplate",
+      "args": [
+        1,
+        "",
+        0,
+        0.0,
+        0.0
+      ],
+      "count": 1,
+      "reason": "The desktop build reads the default part template. The isolated-part gate chooses the template before the C# job begins.",
+      "evidence": "2024 reference build entry 3."
+    },
+    {
+      "id": "gate-new-part",
+      "kind": "renamed",
+      "python": {
+        "op": "invoke",
+        "member": "NewDocument",
+        "args": [
+          {
+            "path": "<redacted>",
+            "ext": ".prtdot"
+          },
+          0,
+          0.0,
+          0.0
+        ]
+      },
+      "csharp": {
+        "op": "kit",
+        "member": "ctx.Document",
+        "args": []
+      },
+      "count": 1,
+      "reason": "The desktop build creates a document from that template. The C# job receives the part created by the gate.",
+      "evidence": "2024 reference build entry 4, C# build entry 1 on both runs."
+    },
+    {
+      "id": "dimension-dialog-read",
+      "kind": "python-only",
+      "op": "invoke",
+      "member": "GetUserPreferenceToggle",
+      "args": [
+        10
+      ],
+      "count": 1,
+      "reason": "The desktop build reads the prompt setting before sketch work. The SW-Agent preference scope reads and journals the application setting outside the snippet build log.",
+      "evidence": "2024 reference build entry 1."
+    },
+    {
+      "id": "dimension-dialog-off",
+      "kind": "renamed",
+      "python": {
+        "op": "invoke",
+        "member": "SetUserPreferenceToggle",
+        "args": [
+          10,
+          false
+        ]
+      },
+      "csharp": {
+        "op": "kit",
+        "member": "Kit.Prefs.With",
+        "args": [
+          "swInputDimValOnCreate",
+          false
+        ]
+      },
+      "count": 1,
+      "reason": "The desktop build sets the prompt to false before creating the document. The C# job opens the journaled preference scope before its first dimension. The observed initial setting was already false.",
+      "evidence": "2024 reference build entry 2, C# build entry 14 on both runs."
+    },
+    {
+      "id": "dimension-dialog-restore",
+      "kind": "renamed",
+      "python": {
+        "op": "invoke",
+        "member": "SetUserPreferenceToggle",
+        "args": [
+          10,
+          false
+        ]
+      },
+      "csharp": {
+        "op": "kit",
+        "member": "Kit.Prefs.With end",
+        "args": []
+      },
+      "count": 1,
+      "reason": "The desktop build writes the original value, false, after verification. The preference scope restores it before the batch ends. The C# readback showed false before, inside and after the scope.",
+      "evidence": "2024 reference build entry 2111, C# build entry 1807 on both runs."
+    },
+    {
+      "id": "batch-on",
+      "kind": "renamed",
+      "python": {
+        "op": "put",
+        "member": "CommandInProgress",
+        "args": [
+          true
+        ]
+      },
+      "csharp": {
+        "op": "kit",
+        "member": "Kit.Batch",
+        "args": []
+      },
+      "count": 1,
+      "reason": "The desktop build sets CommandInProgress to true. The C# job opens a journaled Kit.Batch scope on the created part.",
+      "evidence": "2024 reference build entry 16, C# build entry 13 on both runs."
+    },
+    {
+      "id": "batch-off",
+      "kind": "renamed",
+      "python": {
+        "op": "put",
+        "member": "CommandInProgress",
+        "args": [
+          false
+        ]
+      },
+      "csharp": {
+        "op": "kit",
+        "member": "Kit.Batch end",
+        "args": []
+      },
+      "count": 1,
+      "reason": "The desktop build releases CommandInProgress. Kit.Batch rebuilds, checks feature errors, and restores the prior setting. Both builds then call ForceRebuild3(false) successfully. The Kit internals follow the SW-Agent source; the trace records the scope boundary.",
+      "evidence": "2024 reference build entry 1809, C# build entry 1808 on both runs."
+    }
+  ]
+}

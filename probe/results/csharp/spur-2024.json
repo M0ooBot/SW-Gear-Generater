@@ -1,0 +1,194 @@
+{
+  "probe": "Gear Generator M0 plain spur trial",
+  "status": "incomplete-evidence",
+  "solidWorksRevision": "32.5.0",
+  "agentKitVersion": "0.9.0",
+  "agentRouteQualification": "unverified-revision",
+  "referenceRecordedAt": "2026-12-01T13:18:01+00:00",
+  "csharpStartedAt": "2026-12-01T13:36:48+00:00",
+  "plan": {
+    "kind": "spur",
+    "recipe": "A",
+    "opCount": 82,
+    "sha256": "d8895d4891a7e2f9071a2b345ec2add5cd0c25d2628ff5837a700588e93eb1c6"
+  },
+  "spec": {
+    "moduleMm": 1.5,
+    "teeth": 25,
+    "pressureAngleDeg": 20,
+    "faceWidthMm": 10,
+    "boreMm": 10
+  },
+  "digests": {
+    "publishedReferenceSha256": "0692d5c5e55e9c47617457e8d394edf31244ad30f1fd7bf93ecfd6c1468d2245",
+    "publishedCsharpSha256": "c61b7e783125667a24f9b3362ffa18f803f7fce148f2f0398a0c09ef36c25e63",
+    "snippetTemplateSha256": "51e89bc8f8e14671b3cf84a5d3141538b104d056c780874f410a25ddf548cf14"
+  },
+  "reference": {
+    "bodies": 1,
+    "volumeMm3": 9716.68539262591,
+    "topLevelFeatures": 25,
+    "namedBuildFeatures": [
+      "Gear Axis",
+      "Blank Sketch",
+      "Blank",
+      "Tooth Space Sketch",
+      "Tooth Space",
+      "Teeth",
+      "Bore Sketch",
+      "Bore"
+    ],
+    "featureErrors": [],
+    "equations": 30,
+    "sketches": [
+      {
+        "name": "Blank Sketch",
+        "status": 3
+      },
+      {
+        "name": "Tooth Space Sketch",
+        "status": 3
+      },
+      {
+        "name": "Bore Sketch",
+        "status": 3
+      }
+    ],
+    "preference": {
+      "inputDimValOnCreate": {
+        "before": false,
+        "after": false
+      }
+    },
+    "buildSeconds": 20.62149,
+    "buildTraceEntries": 2111,
+    "traceComplete": true,
+    "teethEdit": {
+      "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+      "from": "25",
+      "to": "40",
+      "valueRead": 40.0,
+      "rebuilt": true,
+      "featureErrors": [],
+      "bodies": 1,
+      "volumeMm3": 26629.144111984133
+    }
+  },
+  "csharpRuns": [
+    {
+      "run": "first",
+      "changeId": "c_01M8RX4ZTF8TDM463X7DWY99NV",
+      "submittedSourceSha256": "51e89bc8f8e14671b3cf84a5d3141538b104d056c780874f410a25ddf548cf14",
+      "rebuilt": true,
+      "featureErrors": [],
+      "needsRebuild": 0,
+      "equationsIdenticalToReference": 30,
+      "sketchStatusesIdenticalToReference": true,
+      "namedBuildFeaturesIdenticalToReference": 8,
+      "topLevelFeaturesIdenticalToReference": 25,
+      "recursiveFeatureEntries": 34,
+      "bodyCount": 1,
+      "volumeMm3": 9716.685392625912,
+      "preference": {
+        "inputDimValOnCreate": {
+          "before": false,
+          "inside": false,
+          "after": false
+        }
+      },
+      "gateVerification": {
+        "bystandersPreserved": true,
+        "noNativeSave": true
+      },
+      "timings": {
+        "bridgeSeconds": 36.345,
+        "snippetThroughVerifySeconds": 16.707,
+        "snippetWithReadbackSeconds": 18.323,
+        "compileSeconds": 0.923,
+        "bridgeToDesktopBuildRatio": 1.762,
+        "workerStagesSeconds": {
+          "preflight": 0.948,
+          "act": 35.191
+        },
+        "actOutsideSnippetSeconds": 16.868
+      },
+      "buildTrace": {
+        "csharpEntries": 2109,
+        "aligned": 2104,
+        "resultsCompared": 2078,
+        "explainedDifferences": 7,
+        "unexplainedDifferences": 0,
+        "rulesFile": "differences-32.json"
+      }
+    },
+    {
+      "run": "repeat",
+      "changeId": "c_01M8RX63FEPS4KE2P3CMKVHWSZ",
+      "submittedSourceSha256": "51e89bc8f8e14671b3cf84a5d3141538b104d056c780874f410a25ddf548cf14",
+      "rebuilt": true,
+      "featureErrors": [],
+      "needsRebuild": 0,
+      "equationsIdenticalToReference": 30,
+      "sketchStatusesIdenticalToReference": true,
+      "namedBuildFeaturesIdenticalToReference": 8,
+      "topLevelFeaturesIdenticalToReference": 25,
+      "recursiveFeatureEntries": 34,
+      "bodyCount": 1,
+      "volumeMm3": 9716.685392625912,
+      "preference": {
+        "inputDimValOnCreate": {
+          "before": false,
+          "inside": false,
+          "after": false
+        }
+      },
+      "gateVerification": {
+        "bystandersPreserved": true,
+        "noNativeSave": true
+      },
+      "timings": {
+        "bridgeSeconds": 41.397,
+        "snippetThroughVerifySeconds": 16.463,
+        "snippetWithReadbackSeconds": 18.118,
+        "compileSeconds": 0.0,
+        "bridgeToDesktopBuildRatio": 2.007,
+        "workerStagesSeconds": {
+          "preflight": 0.019,
+          "act": 41.179
+        },
+        "actOutsideSnippetSeconds": 23.061
+      },
+      "buildTrace": {
+        "csharpEntries": 2109,
+        "aligned": 2104,
+        "resultsCompared": 2078,
+        "explainedDifferences": 7,
+        "unexplainedDifferences": 0,
+        "rulesFile": "differences-32.json"
+      }
+    }
+  ],
+  "timingSource": "Python buildSeconds measures the desktop build. C# snippet values are cumulative stopwatch readings. bridgeSeconds is the submission-to-result wall time for the whole gated change. compileSeconds sums SW-Agent worker stage observations.",
+  "timingThresholdExceeded": true,
+  "remaining": [
+    "A manual change of No. of Teeth from 25 to 40 and its readback on the C# part are outstanding.",
+    "The cached run crossed the timing gate. The comparator reports that threshold independently of the pending manual edit. A user decision is required before the next phase."
+  ],
+  "host": {
+    "openDocumentsBefore": 2,
+    "openDocumentsAfter": 4,
+    "othersUnchanged": true,
+    "changes": [],
+    "observedBy": "sw_query OpenDocuments(), before the first run and after the last",
+    "swAgentBystandersPreserved": {
+      "first": true,
+      "repeat": true
+    }
+  },
+  "snippetCharacters": 54540,
+  "timingThreshold": {
+    "rule": "bridgeSeconds > 2 * python buildSeconds or bridgeSeconds - python buildSeconds > 60",
+    "desktopBuildSeconds": 20.62149,
+    "evaluatedIndependently": true
+  }
+}

@@ -27,6 +27,8 @@ guessed, and each point is load-bearing:
 
 from __future__ import annotations
 
+import contextlib
+import datetime
 import math
 import os
 import queue
@@ -35,7 +37,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, TypeVar
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple, TypeVar
 
 from . import findings
 from .gears.equations import DEGREES, RADIANS, equation_text, split_equation
@@ -661,6 +663,208 @@ class _Connection:
 CONNECTION = _Connection()
 
 
+# -- the call log (PLAN-MCP §2.7, guard 1) ------------------------------------------------------------------------------
+#
+# Off by default: while no log is started, call, _read, _put, _put_indexed and _put_plain run exactly the code they (or,
+# for _put_plain, the plain assignments it stands for) ran before the log existed. Started (start_call_log), each COM
+# member those five reach is one entry, in the order it was reached:
+# the member, its arguments as plain values taken before the call, what came back, the by-reference arguments as
+# SolidWorks left them, any error, and the time it took. A value is described from its Python type alone: a COM
+# object is never asked for anything (no str, repr, bool, len, attribute or comparison, each of which can invoke a
+# member through late binding), so a log never makes a call of its own. The entry format is shared with the C#
+# wrapper's log; probe/csharp/compare.py documents it and diffs the two.
+
+CALL_LOG_FORMAT = 1
+
+# Session members that reach COM other than through the logged wrappers (call, _read, _put, _put_indexed and
+# _put_plain), and what each reaches. A log taken while one of them runs is missing that call: probe/csharp/
+# reference.py wraps each on its session and marks its evidence incomplete if any is reached; none is on a part
+# build's path. (find_candidates and _dispatch reach the Running Object Table to attach, before any build; they are
+# not a document's calls, and a log is started after attaching.) tests/test_jobs_reference_followup.py holds this
+# list to the source.
+CALL_LOG_UNTRACED = {
+    "fix_component": "FixComponent",
+    "unfix_component": "UnfixComponent",
+    "place_component": "CreateTransform, by Invoke",
+    "delete_component": "EditDelete",
+    "_remake": "EditDelete",
+    "interference_count": "put of each findings.INTERFERENCE_OPTIONS member, and Done",
+    "interferences": "put of each findings.INTERFERENCE_OPTIONS member, and Done",
+    "delete_mate": "EditDelete",
+    "_open_by_route": "get Error, on the open spec (the OpenDoc7 route)",
+}
+
+# VARTYPE names for a VARIANT's entry (the numbers are COM's own; written here so the log needs no pythoncom).
+_VT_NAMES = {0: "VT_EMPTY", 1: "VT_NULL", 2: "VT_I2", 3: "VT_I4", 4: "VT_R4", 5: "VT_R8", 6: "VT_CY", 7: "VT_DATE",
+             8: "VT_BSTR", 9: "VT_DISPATCH", 10: "VT_ERROR", 11: "VT_BOOL", 12: "VT_VARIANT", 13: "VT_UNKNOWN",
+             14: "VT_DECIMAL", 16: "VT_I1", 17: "VT_UI1", 18: "VT_UI2", 19: "VT_UI4", 20: "VT_I8", 21: "VT_UI8",
+             22: "VT_INT", 23: "VT_UINT"}
+_VT_ARRAY, _VT_BYREF = 0x2000, 0x4000
+_LOG_DEPTH = 16                  # how deep a nested array is described before the entry says it was cut
+
+
+def _is_variant(value: Any) -> bool:
+    """Whether ``value`` is pywin32's ``VARIANT`` (a plain Python class: reading its fields reaches no COM)."""
+    return isinstance(VARIANT, type) and isinstance(value, VARIANT)
+
+
+def _vt_name(vt: int) -> str:
+    name = _VT_NAMES.get(vt & 0xFFF, f"VT_{vt & 0xFFF}")
+    return name + "|VT_ARRAY" if vt & _VT_ARRAY else name
+
+
+def _plain(value: Any, log: "Optional[CallLog]" = None, depth: int = 0) -> Any:
+    """``value`` as JSON-ready plain data, decided by its type alone (see the section's head). Exact for None, bools,
+    ints, finite floats and strings; a non-finite float is ``{"float": "nan"}``; a list, tuple or SAFEARRAY is a
+    list; a VARIANT keeps its type and whether it is by reference; bytes are hex; anything else, a COM object
+    included, is ``{"object": <its Python type's name>}`` and is not touched."""
+    if value is None or isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return int(value)
+    if isinstance(value, float):
+        return float(value) if math.isfinite(value) else {"float": repr(float(value))}
+    if isinstance(value, str):
+        return str.__str__(value)
+    if depth >= _LOG_DEPTH:
+        if log is not None:
+            log._incomplete(f"a value nested deeper than {_LOG_DEPTH} was cut")
+        return {"cut": type(value).__name__}
+    if _is_variant(value):
+        vt = int(value.varianttype)
+        return {"variant": _vt_name(vt), "byref": bool(vt & _VT_BYREF), "value": _plain(value.value, log, depth + 1)}
+    if isinstance(value, (list, tuple)):
+        return [_plain(item, log, depth + 1) for item in value]
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return {"bytes": bytes(value).hex()}
+    if isinstance(value, datetime.datetime):
+        return {"datetime": datetime.datetime.isoformat(value)}
+    return {"object": type(value).__name__}
+
+
+def _error_of(exc: BaseException) -> Dict[str, Any]:
+    """An error for an entry: its type, its sentence, and the HRESULT when it is a :class:`ComError`."""
+    out: Dict[str, Any] = {"type": type(exc).__name__, "text": str(exc)}
+    if isinstance(exc, ComError):
+        out["hresult"] = f"0x{exc.hresult:08X}"
+    return out
+
+
+class CallLog:
+    """The COM members this process reached while the log was started (:func:`start_call_log`), as ``entries``.
+
+    ``phase`` is written into every entry made after it is set; :meth:`paused` keeps a stretch out of the log (a
+    script's own reads before and after a build). ``complete`` turns False, with the reason in ``problems``, if any
+    entry could not be described in full; ``untraced_reached`` names the :data:`CALL_LOG_UNTRACED` members a caller
+    saw reached, which also makes the log incomplete."""
+
+    def __init__(self) -> None:
+        self.entries: List[Dict[str, Any]] = []
+        self.phase = ""
+        self.problems: List[str] = []
+        self.untraced_reached: List[str] = []
+        self._paused = 0
+        self._lock = threading.Lock()
+        self._local = threading.local()
+
+    @property
+    def complete(self) -> bool:
+        return not self.problems and not self.untraced_reached
+
+    def _incomplete(self, why: str) -> None:
+        if why not in self.problems:
+            self.problems.append(why)
+
+    def quiet(self) -> bool:
+        """Whether a member reached now is left out: the log is paused, or this thread is inside a logged read."""
+        return self._paused > 0 or getattr(self._local, "inner", 0) > 0
+
+    @contextlib.contextmanager
+    def paused(self) -> Iterator[None]:
+        self._paused += 1
+        try:
+            yield
+        finally:
+            self._paused -= 1
+
+    @contextlib.contextmanager
+    def _inside(self) -> Iterator[None]:
+        """The members reached inside one logged action are that action's (``_read``'s ``call``): not logged again."""
+        self._local.inner = getattr(self._local, "inner", 0) + 1
+        try:
+            yield
+        finally:
+            self._local.inner -= 1
+
+    def around(self, op: str, member: str, args: Sequence[Any], action: Callable[[], T], via: str,
+               index: Optional[int] = None, form: Optional[List[str]] = None) -> T:
+        """Run ``action`` as one entry: ``op`` ``"invoke"`` (a method called or a property read) or ``"put"`` (a
+        property set; ``index`` for an indexed one). ``via`` says which Python path reached it. What ``action``
+        returns or raises is passed on untouched; describing it never raises."""
+        entry: Dict[str, Any] = {}
+        try:
+            entry = {"seq": 0, "phase": self.phase, "op": op, "member": str(member),
+                     "args": [_plain(a, self) for a in args], "python": {"via": via}}
+            if index is not None:
+                entry["index"] = int(index)
+            with self._lock:
+                entry["seq"] = len(self.entries) + 1
+                self.entries.append(entry)
+        except Exception as exc:  # noqa: BLE001 - the log must never change what the call does
+            self._incomplete(f"{member}: the entry could not be made ({type(exc).__name__})")
+        started = time.perf_counter()
+        try:
+            value = action()
+        except BaseException as exc:
+            self._close(entry, started, args, form, error=exc)
+            raise
+        self._close(entry, started, args, form, result=value, has_result=op == "invoke")
+        return value
+
+    def _close(self, entry: Dict[str, Any], started: float, args: Sequence[Any], form: Optional[List[str]],
+               result: Any = None, has_result: bool = False, error: Optional[BaseException] = None) -> None:
+        try:
+            entry["ms"] = round((time.perf_counter() - started) * 1000.0, 3)
+            if has_result:
+                entry["result"] = _plain(result, self)
+            entry["error"] = None if error is None else _error_of(error)
+            out = {str(i): _plain(a.value, self) for i, a in enumerate(args)
+                   if _is_variant(a) and int(a.varianttype) & _VT_BYREF}
+            if out:
+                entry["out"] = out
+            if form and form[0] and "python" in entry:
+                entry["python"]["form"] = form[0]
+        except Exception as exc:  # noqa: BLE001 - the log must never change what the call does
+            self._incomplete(f"{entry.get('member', '?')}: the entry could not be finished ({type(exc).__name__})")
+
+    def to_json(self) -> Dict[str, Any]:
+        return {"format": CALL_LOG_FORMAT, "complete": self.complete, "problems": list(self.problems),
+                "untracedReached": list(self.untraced_reached), "entries": list(self.entries)}
+
+
+_CALL_LOG: Optional[CallLog] = None
+
+
+def start_call_log() -> CallLog:
+    """Start the call log (off until this is called). One at a time: a second start is refused."""
+    global _CALL_LOG
+    if _CALL_LOG is not None:
+        raise RuntimeError("A call log is already started; stop it first.")
+    _CALL_LOG = CallLog()
+    return _CALL_LOG
+
+
+def stop_call_log() -> Optional[CallLog]:
+    """Stop the call log and hand it back (None if none was started). The wrappers are as before it was started."""
+    global _CALL_LOG
+    log, _CALL_LOG = _CALL_LOG, None
+    return log
+
+
+def active_call_log() -> Optional[CallLog]:
+    return _CALL_LOG
+
+
 def call(obj: Any, name: str, *args: Any) -> Any:
     """Reach a member of a late-bound COM object.
 
@@ -681,7 +885,21 @@ def call(obj: Any, name: str, *args: Any) -> Any:
         member = getattr(obj, name)
         return member(*args) if args else member
 
-    return _guarded(name, reach)
+    log = _CALL_LOG
+    if log is None or log.quiet():
+        return _guarded(name, reach)
+    form = [""]
+
+    def reached() -> Any:
+        value = _guarded(name, reach)
+        # No arguments and a method back: getattr found a method and invoked nothing (``_read`` invokes it).
+        form[0] = "unbound" if not args and type(value).__name__ in ("method", "function") else ""
+        return value
+    value = log.around("invoke", name, args, reached, "call", form=form)
+    if form[0] == "unbound":
+        # This entry invoked nothing, and whoever invokes the method handed back does so outside the log.
+        log._incomplete(f"{name}: call() handed back a method, so its invocation is not in the log")  # noqa: SLF001
+    return value
 
 
 def _guarded(member: str, action: Callable[[], Any]) -> Any:
@@ -703,7 +921,22 @@ def _guarded(member: str, action: Callable[[], Any]) -> Any:
 
 def _put(obj: Any, name: str, value: Any) -> None:
     """A property put (``feature.Name = new`` in VBA) through :func:`_guarded`, so a COM error is a sentence."""
-    _guarded(f"setting {name}", lambda: setattr(obj, name, value))
+    log = _CALL_LOG
+    if log is None or log.quiet():
+        _guarded(f"setting {name}", lambda: setattr(obj, name, value))
+        return
+    log.around("put", name, (value,), lambda: _guarded(f"setting {name}", lambda: setattr(obj, name, value)), "put")
+
+
+def _put_plain(obj: Any, name: str, value: Any, via: str) -> None:
+    """A property put as a plain assignment (``obj.<name> = value``), not through :func:`_guarded`: what it raises
+    comes up untouched, as it did where the assignment was written out. With the call log started, the put is one
+    entry, ``via`` the member that made it; no other COM call is made either way."""
+    log = _CALL_LOG
+    if log is None or log.quiet():
+        setattr(obj, name, value)
+        return
+    log.around("put", name, (value,), lambda: setattr(obj, name, value), via)
 
 
 def _dispatch(raw: Any) -> Any:
@@ -761,10 +994,23 @@ def _read(obj: Any, name: str) -> Any:
     ``GetActiveConfiguration`` through this same test (p4_interference.member),
     recording which form each took.
     """
-    value = call(obj, name)
-    if type(value).__name__ in ("method", "function"):
-        return _guarded(name, value)          # W9d M1: the call itself under the COM-error guard, as raw() had it
-    return value
+    log = _CALL_LOG
+    if log is None or log.quiet():
+        value = call(obj, name)
+        if type(value).__name__ in ("method", "function"):
+            return _guarded(name, value)          # W9d M1: the call itself under the COM-error guard, as raw() had it
+        return value
+    form = [""]
+
+    def read() -> Any:                        # one entry: the get, or the method it handed back, invoked
+        with log._inside():                   # noqa: SLF001 - the log's own
+            got = call(obj, name)
+        if type(got).__name__ in ("method", "function"):
+            form[0] = "method"
+            return _guarded(name, got)
+        form[0] = "property"
+        return got
+    return log.around("invoke", name, (), read, "read", form=form)
 
 
 def _doc_of(result: Any) -> Any:
@@ -816,8 +1062,14 @@ def _put_indexed(obj: Any, name: str, index: int, value: Any) -> None:
     ``Invoke`` (probe equation_set, SolidWorks 2026).
     """
     oleobj = obj._oleobj_  # noqa: SLF001
-    _guarded(f"setting {name}({index})", lambda: oleobj.Invoke(oleobj.GetIDsOfNames(name), 0,
-                                                               pythoncom.DISPATCH_PROPERTYPUT, False, index, value))
+    log = _CALL_LOG
+    if log is None or log.quiet():
+        _guarded(f"setting {name}({index})", lambda: oleobj.Invoke(oleobj.GetIDsOfNames(name), 0,
+                                                                   pythoncom.DISPATCH_PROPERTYPUT, False, index, value))
+        return
+    log.around("put", name, (value,), lambda: _guarded(f"setting {name}({index})", lambda: oleobj.Invoke(
+        oleobj.GetIDsOfNames(name), 0, pythoncom.DISPATCH_PROPERTYPUT, False, index, value)), "put_indexed",
+        index=index)
 
 
 def find_candidates(out_unreachable: "Optional[List[Tuple[str, str]]]" = None) -> List[Candidate]:
@@ -1263,7 +1515,7 @@ class Session:
         Rebuilding per change shows real but transient errors partway through,
         and rebuilds once per change for nothing.
         """
-        self._app.CommandInProgress = bool(suppressed)
+        _put_plain(self._app, "CommandInProgress", bool(suppressed), "Session.set_rebuild_suppressed")
 
     def rebuild(self, kind: Optional[str] = None) -> bool:
         """Rebuild the build's document (else the active one). Called once, after the last change.
@@ -1933,7 +2185,7 @@ class Session:
         if len(matches) != 1:
             raise SolidWorksError(f"{len(matches)} dimensions of {call(feature, 'Name')} have the {what}'s value, "
                                   "so which one is the " + what + " cannot be told.")
-        matches[0].Name = name
+        _put_plain(matches[0], "Name", name, "Session._name_dimension_by_value")
         return str(call(matches[0], "Name"))
 
     def _sketch_feature(self, handle: str) -> Any:

@@ -1,0 +1,72 @@
+{
+  "schema": "gear-generator/m0-call-differences",
+  "schemaVersion": 1,
+  "about": "M0 spur gear with module 1.5, 25 teeth and a 10 mm bore, recipe A, plan d8895d4891a7, SOLIDWORKS 2026 SP0 (34.0.0). The complete Python reference from 13:28 UTC on 2026-12-01 was compared with the first and cached C# builds from 13:35 UTC. Each comparison aligned 2,104 build entries by operation and member, including the two dimension Name setters. All 2,078 comparable results matched after normalization without numeric tolerance. The seven differences below occurred once each. The Kit entries record scope boundaries; the descriptions of their internals come from SW-Agent source.",
+  "rules": [
+    {
+      "id": "gate-template",
+      "kind": "python-only",
+      "op": "invoke",
+      "member": "GetDocumentTemplate",
+      "args": [1, "", 0, 0.0, 0.0],
+      "count": 1,
+      "reason": "The Python build asks SolidWorks for the default part template before NewDocument (swcom.default_template). The C# job does not make its part: sw_run_snippet with newDocument 'part' on the agent-v1 isolated route has SW-Agent's gate make it before the job runs, and the gate's template choice happens outside the job's log.",
+      "evidence": "Python reference seq 3 (build); swcom.py Session.default_template and _new_document; C# main_build.csx K(\"ctx.Document\", ...) at seq 1; run.json route.scope 'New isolated untitled part with a supported template and preserved bystanders.'"
+    },
+    {
+      "id": "gate-new-part",
+      "kind": "renamed",
+      "python": {"op": "invoke", "member": "NewDocument", "args": [{"path": "<redacted>", "ext": ".prtdot"}, 0, 0.0, 0.0]},
+      "csharp": {"op": "kit", "member": "ctx.Document", "args": []},
+      "count": 1,
+      "reason": "The new part: Python makes it with ISldWorks.NewDocument(template, 0, 0, 0); the C# is handed the part SW-Agent's gate made, as ctx.Document. From GetTitle on, both describe the part with the same calls (GetTitle, GetPathName, GetType, Extension, GetUserPreferenceInteger(47, 0)), aligned and equal.",
+      "evidence": "Python reference seq 4, C# seq 1 (note 'SW-Agent's gate made the part (Python: GetDocumentTemplate, NewDocument)'); aligned from Python seq 5 / C# seq 2."
+    },
+    {
+      "id": "dimension-dialog-read",
+      "kind": "python-only",
+      "op": "invoke",
+      "member": "GetUserPreferenceToggle",
+      "args": [10],
+      "count": 1,
+      "reason": "Python's begin_build reads swInputDimValOnCreate (10, findings.INPUT_DIM_VAL_ON_CREATE) to put it back at end_build. In the C#, Kit.Prefs.With reads the old value itself, inside SW-Agent (SolidWorksSettings reads app.GetUserPreferenceToggle and journals it), so the job's build log has no read.",
+      "evidence": "Python reference seq 1 (result true; preference.inputDimValOnCreate.before true); swcom.py Session.begin_build; SW-Agent src/SwAgent.Host/Journal/SolidWorksSettings.cs:59 and src/SwAgent.Kit/Kit.Preferences.cs:12."
+    },
+    {
+      "id": "dimension-dialog-off",
+      "kind": "renamed",
+      "python": {"op": "invoke", "member": "SetUserPreferenceToggle", "args": [10, false]},
+      "csharp": {"op": "kit", "member": "Kit.Prefs.With", "args": ["swInputDimValOnCreate", false]},
+      "count": 1,
+      "reason": "The dimension dialog turned off for AddDimension2 (left on, the dialog is modal and every call waits): Python sets the toggle itself in begin_build, before NewDocument; the C# has Kit.Prefs.With set it, journaled, after Kit.Batch and the trig detection. Between the two points neither build adds a dimension, so the order does not change what is built.",
+      "evidence": "Python reference seq 2; C# seq 14; swcom.py Session.begin_build; SW-Agent src/SwAgent.Host/Journal/SolidWorksSettings.cs:73."
+    },
+    {
+      "id": "dimension-dialog-restore",
+      "kind": "renamed",
+      "python": {"op": "invoke", "member": "SetUserPreferenceToggle", "args": [10, true]},
+      "csharp": {"op": "kit", "member": "Kit.Prefs.With end", "args": []},
+      "count": 1,
+      "reason": "The dimension dialog put back as the user had it. Python's end_build sets the value it read; on this host that was true, so the argument is true, and the rule is held to it. A host where the preference starts false makes Python pass false and this rule fails until it is restated for that run. Python puts it back after the rebuild and the verify reads (the last entry of its build log); Kit.Prefs.With puts it back when the ops finish, before Kit.Batch's end and the C#'s ForceRebuild3. The rebuild and verify add no dimension, so the dialog is not reached either way.",
+      "evidence": "Python reference seq 2111 (last build entry); C# seq 1807; swcom.py Session.end_build; SW-Agent src/SwAgent.Kit/Kit.Preferences.cs:12."
+    },
+    {
+      "id": "batch-on",
+      "kind": "renamed",
+      "python": {"op": "put", "member": "CommandInProgress", "args": [true]},
+      "csharp": {"op": "kit", "member": "Kit.Batch", "args": []},
+      "count": 1,
+      "reason": "Rebuilds held off while the ops go in: Python puts ISldWorks.CommandInProgress true itself (set_rebuild_suppressed); the C# opens Kit.Batch(ctx.Document), which journals the old value and sets it true only if it was false. The created-part batch is begun with suppressGraphics false, so it changes no graphics flag.",
+      "evidence": "Python reference seq 16; C# seq 13; swcom.py Session.set_rebuild_suppressed; SW-Agent src/SwAgent.Host/Jobs/JournaledPartBatch.cs:81-89, src/SwAgent.Host/Jobs/AgentWriteAct.cs:164-169 (suppressGraphics: false)."
+    },
+    {
+      "id": "batch-off",
+      "kind": "renamed",
+      "python": {"op": "put", "member": "CommandInProgress", "args": [false]},
+      "csharp": {"op": "kit", "member": "Kit.Batch end", "args": []},
+      "count": 1,
+      "reason": "Rebuilds let through again: Python puts CommandInProgress false; disposing Kit.Batch first runs IModelDoc2.EditRebuild3 on the part and reads every feature's error code against its baseline (failing on a new error), then puts CommandInProgress back. That EditRebuild3 is a rebuild the Python build does not make, and it is not in the C# log. Both builds then make the same ForceRebuild3(false), returning true, and every verify read after it (the 30 equations and their values, the feature walk, three sketches fully defined) is aligned and equal, so the extra rebuild left no difference that the log shows.",
+      "evidence": "Python reference seq 1809; C# seq 1808; aligned after: Python seq 1810-1811 / C# 1809-1810 (GetType, ForceRebuild3 [false] -> true); SW-Agent src/SwAgent.Host/Jobs/JournaledPartBatch.cs:45 (part.EditRebuild3) and :125-133."
+    }
+  ]
+}

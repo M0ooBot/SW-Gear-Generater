@@ -1,0 +1,87 @@
+{
+  "schema": "gear-generator/m0-comparison",
+  "schemaVersion": 1,
+  "createdAt": "2026-12-01T13:42:12+00:00",
+  "verdict": "incomplete-evidence",
+  "ok": false,
+  "stopAndAsk": true,
+  "evidenceProblems": {
+    "python": [],
+    "csharp": [
+      "the writer marked it incomplete: teethEdit ('No. of Teeth' 25 -> 40, read back, rebuilt, its reads) is missing or partial",
+      "problems is not an empty list",
+      "teethEdit ('No. of Teeth' 25 -> 40, read back, rebuilt, its reads) is missing or partial"
+    ],
+    "differences": []
+  },
+  "checks": [],
+  "callLog": null,
+  "timings": {
+    "python": {
+      "buildSeconds": 20.62148950000119,
+      "readbackSeconds": 2.556159800005844,
+      "editSeconds": 3.5441424999880837
+    },
+    "csharp": {
+      "buildSeconds": 16.707,
+      "runs": [
+        {
+          "run": "first",
+          "compileSeconds": 0.923,
+          "buildSeconds": 16.707,
+          "bridgeSeconds": 36.345
+        },
+        {
+          "run": "repeat",
+          "compileSeconds": 0.0,
+          "buildSeconds": 16.463,
+          "bridgeSeconds": 41.397
+        }
+      ]
+    },
+    "snippet": {
+      "characters": 54540,
+      "limit": 65536,
+      "sha256": "51e89bc8f8e14671b3cf84a5d3141538b104d056c780874f410a25ddf548cf14"
+    },
+    "thresholds": {
+      "ratio": 2.0,
+      "extraSeconds": 60.0
+    },
+    "judged": [
+      {
+        "run": "first",
+        "bridgeSeconds": 36.345,
+        "pythonSeconds": 20.62148950000119,
+        "ratio": 1.762,
+        "extraSeconds": 15.724,
+        "stopAndAsk": false
+      },
+      {
+        "run": "repeat",
+        "bridgeSeconds": 41.397,
+        "pythonSeconds": 20.62148950000119,
+        "ratio": 2.007,
+        "extraSeconds": 20.776,
+        "stopAndAsk": true
+      }
+    ],
+    "stopAndAsk": true
+  },
+  "inputs": {
+    "python": {
+      "sha256": "0692d5c5e55e9c47617457e8d394edf31244ad30f1fd7bf93ecfd6c1468d2245",
+      "side": "python-reference",
+      "revision": "32.5.0"
+    },
+    "csharp": {
+      "sha256": "c61b7e783125667a24f9b3362ffa18f803f7fce148f2f0398a0c09ef36c25e63",
+      "side": "csharp-trial",
+      "revision": "32.5.0"
+    },
+    "differences": {
+      "sha256": "c11f77547d6d72eb3834bed4b5df8c13f7efb6bc16487060c34e4de68ae7d9b3",
+      "rules": 7
+    }
+  }
+}

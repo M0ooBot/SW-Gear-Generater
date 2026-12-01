@@ -1,0 +1,2 @@
+csharp/differences-*.json text eol=lf
+results/csharp/sw20*/*.json text eol=lf

@@ -1,0 +1,14 @@
+SolidWorks 2026 SP0.0, desktop workbook test, section rs1. Revision 34.0.0.
+open    before: []
+fact    rs1, through the mesh: the input turned on 6.4286°: interference 0 place(s), []
+fact    rs1, through the mesh: the input turned on 12.8571°: interference 0 place(s), []
+fact    rs1, through the mesh: the input turned on 19.2857°: interference 0 place(s), []
+        Drive 90 -> 120: G1 +30.000000000° (kinematics +30.000000000°), G2 -11.666666667° (kinematics -11.666666667°)
+fact    rs1, through the mesh, control: driven 30° with Flip True (wrong): interference [(('G1', 'G2'), 118.060136)]
+fact    rs1, through the mesh, control: driven 30° with Flip False (right): interference []
+ok      rs1, through the mesh: no Drive equation left: []
+ok      rs1, through the mesh: no angle mate or control mate left; the mates as before: ['G1 on S1 Axis', 'G1 along S1', 'G2 on S2 Axis', 'G2 along S2', 'G1 meshes G2']
+ok      rs1, through the mesh: no mate in error after the drive
+done    0 failed: []; 0 noted for a ruling
+close   section rs1: left of ours []; 103 s
+close   left of ours []; stray []; lost []

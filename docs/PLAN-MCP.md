@@ -8,11 +8,10 @@ plan says "X1" to "X7" it means that spec's phases.
 
 The plan was reviewed and revised on 2026-11-30. The user's answers are recorded in §8.
 
-**Implementation status, 2026-12-01.** The SW-Agent prerequisite for M0 passed on SolidWorks 2026 SP0 and 2024 SP5.
-On each version an isolated part acquired one 25 mm sketch dimension, and a replacement worker restored the original
-settings after a forced deadline. The 2026 run began with the dimension prompt enabled. Gear Generator's own shim
-client also measured 25 mm on 2026 with and without batching. The full spur trial and its equivalence comparison
-are the remaining M0 gate. [Bridge implementation and qualification](https://github.com/M0ooBot/SW-Agent/blob/52d8981/docs/spikes/phaseE-created-part-preferences.md)
+**Implementation status, 2026-12-01.** The C# spur built twice on both SolidWorks 2026 SP0 and 2024 SP5. Its equations,
+feature tree, sketch constraints, body count and volume matched each version's Python reference. The manual 25-to-40
+tooth edit still needs its readback on both versions. The cached 2024 build took 41.397 s against 20.6215 s in Python,
+crossing the 2× decision threshold. M1–M6 await M0 acceptance. [M0 findings, timings and reproducible comparisons](FINDINGS-MCP-M0.md)
 
 ## Context
 
