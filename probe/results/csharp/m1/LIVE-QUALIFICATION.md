@@ -1,6 +1,6 @@
 # M1 live qualification, 2026-12-01
 
-Three C# fixture and SolidWorks revision pairs passed the formal M1 comparison against the corresponding committed Python reference. Each pair includes a production build and independent read, a second build with an isolated 25 → 40 tooth edit and an independent read, and verified cleanup of both C# parts. The full M1 matrix remains open.
+The first three C# fixture and SolidWorks revision pairs passed the formal M1 comparison against the corresponding committed Python reference. Each pair includes a production build and independent read, a second build with an isolated 25 → 40 tooth edit and an independent read, and verified cleanup of both C# parts. The full M1 matrix remains open.
 
 | SolidWorks and fixture | Plan | C# volume at 25 → 40 teeth (mm³) | Fully defined sketches at 25 → 40 | Formal comparison | Strict build calls, Python / C# / aligned | Cleanup |
 |---|---|---:|---:|---|---|---|
@@ -42,6 +42,18 @@ The staged source inventory includes these files, which changed from the precedi
 | `IsolatedEditEntry.cs` | `7f49015d53b37c9fd1f4cf8ea55f4463eeba0e571bb7573d6a77d8a853e26798` |
 | `IsolatedEditRules.cs` | `3c2870e25965de635695b87e8c0286009252a4e95f64773cecb90b2af15854d7` |
 | `IsolatedReadSolidWorks.cs` | `90900e6bd69554bc112e0939567f5336c93f92ceca442579446c7617a7a4dc98` |
+
+## Further runs with the reviewed cleanup build
+
+Three additional fixtures passed all 27 geometry, edit, and evidence checks on SolidWorks 2026 SP0 (34.0.0). For each fixture the production and isolated build logs independently matched the same Python reference. Seven differences per log were explained by the 34.0.0 ledger. Both comparisons recorded zero unexplained differences and zero signed-zero differences. The cleanup results below come from the separate SW-Agent change receipts for the same artifacts.
+
+| 2026 fixture | C# volume at 25 → 40 teeth (mm³) | Strict build calls, Python / C# / aligned | 25-tooth part | Edited 40-tooth part |
+|---|---:|---:|---|---|
+| Shifted spur | 3061.794588 → 14365.602938 | 2116 / 2114 / 2109 | Closed | Closed |
+| Printed D-flat spur | 9885.437931 → 26887.389602 | 2155 / 2153 / 2148 | Closed | Closed |
+| Involute spur | 9717.124999 → 26643.138526 | 2111 / 2109 / 2104 | Closed | Retained |
+
+All three edited parts contained one solid and three fully defined sketches. The involute spur's cleanup stopped in preflight when SW-Agent could not prove that the edited solid occupied its original native region. The geometry comparison with Python passed independently. The cleanup test for that part remains open. [SW-Agent cleanup build](https://github.com/M0ooBot/SW-Agent/commit/77dc58d) · [Cleanup issue](https://github.com/M0ooBot/SW-Agent/issues/21)
 
 ## Offline replay
 
