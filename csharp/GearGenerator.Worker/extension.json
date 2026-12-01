@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "id": "gear-generator",
+  "name": "Gear Generator",
+  "version": "0.4.0",
+  "publisher": {
+    "name": "Gear Generator",
+    "github": "M0ooBot"
+  },
+  "description": "Builds parametric gear parts in SolidWorks from Gear Generator's plans (M1 development copy).",
+  "requires": {
+    "extensionApi": 1,
+    "swAgent": ">=0.1.0",
+    "kit": ">=0.9.0"
+  },
+  "verifiedOn": [],
+  "toolPrefix": "gear_",
+  "worker": {
+    "assembly": "worker/GearGenerator.Worker.dll",
+    "entries": [
+      {
+        "name": "part.build",
+        "type": "GearGenerator.Worker.PartBuildEntry",
+        "effects": [
+          "edits-open-document"
+        ],
+        "newDocument": [
+          "part"
+        ],
+        "preferences": [
+          "swInputDimValOnCreate"
+        ]
+      },
+      {
+        "name": "part.read",
+        "type": "GearGenerator.Worker.PartReadEntry",
+        "effects": [
+          "read-only"
+        ]
+      }
+    ]
+  },
+  "frontend": {
+    "command": [
+      "frontend/gear-generator-mcp.exe"
+    ],
+    "service": "gear-generator",
+    "startupSeconds": 30
+  },
+  "tools": "tools.json"
+}

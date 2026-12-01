@@ -1,0 +1,88 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    GearGenerator.Worker.Tests: the worker's entries held to SW-Agent itself, with no SolidWorks.
+      - Results go through SW-Agent's own ScriptContext and QueryResultWalker (the SDK's built SwAgent.Host, by
+        reflection), as a job's SetResult does in the worker.
+      - A lost or faulted SolidWorks (fake COM objects that raise SW-Agent's disconnect HRESULTs) reaches SW-Agent as
+        the COMException itself, classified by SW-Agent's own ComErrors.
+      - part.read finds a saved part by the path SW-Agent binds; a failed job carries its stopped step's calls; the
+        library-version check reads the loaded GearGenerator.Jobs; and every fixture's success result is projected,
+        from M0's measured C# call logs, under what SW-Agent takes.
+    Windows only (net10.0-windows, x64: the worker's target). Three inputs, none committed:
+      SwAgentReferenceDir  as for GearGenerator.Worker: SwAgent.Extensions.dll and SwAgent.Kit.dll (copied here, since
+                           a test has no SW-Agent worker to provide them).
+      SwInteropDir         as for GearGenerator.Worker: SolidWorks 2024's api\redist (copied here; only fake objects
+                           implement its interfaces, nothing reaches SolidWorks).
+      SwAgentHostDir       a built SW-Agent worker folder holding SwAgent.Host.dll and what it loads (a checkout's
+                           src\SwAgent.Host\bin\<config>\net10.0-windows\win-x64). Property or environment variable;
+                           read when the tests run.
+    The fixtures (tests/fixtures/jobs/m1) and M0's results (probe/results/csharp) are found by walking up from the
+    executable, or at GEAR_M1_FIXTURES and GEAR_M0_RESULTS.
+
+    Run: `dotnet test` (Microsoft.Testing.Platform, opted in by csharp/GearGenerator.Worker.Tests/global.json when run
+    from this folder), or `dotnet run`, or the built exe.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Deterministic>true</Deterministic>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>GearGenerator.Worker.Tests</RootNamespace>
+    <AssemblyName>GearGenerator.Worker.Tests</AssemblyName>
+    <SwInteropDir Condition="'$(SwInteropDir)' == ''">C:\Program Files\SOLIDWORKS Corp\SOLIDWORKS (2)\api\redist\</SwInteropDir>
+    <_GearInteropDir>$([MSBuild]::EnsureTrailingSlash('$(SwInteropDir)'))</_GearInteropDir>
+    <_GearSwAgentDir Condition="'$(SwAgentReferenceDir)' != ''">$([MSBuild]::EnsureTrailingSlash('$(SwAgentReferenceDir)'))</_GearSwAgentDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GearGenerator.Worker\GearGenerator.Worker.csproj" />
+    <ProjectReference Include="..\GearGenerator.Jobs\GearGenerator.Jobs.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Jobs tests' fixture reader and answering fake, linked read-only: the interpreter's real results. -->
+    <Compile Include="..\GearGenerator.Jobs.Tests\Fixtures.cs" Link="Linked\Fixtures.cs" />
+    <Compile Include="..\GearGenerator.Jobs.Tests\AnswerFake.cs" Link="Linked\AnswerFake.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="SwAgent.Extensions">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Extensions.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SwAgent.Kit">
+      <HintPath>$(_GearSwAgentDir)SwAgent.Kit.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.sldworks">
+      <HintPath>$(_GearInteropDir)SolidWorks.Interop.sldworks.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="SolidWorks.Interop.swconst">
+      <HintPath>$(_GearInteropDir)SolidWorks.Interop.swconst.dll</HintPath>
+      <EmbedInteropTypes>false</EmbedInteropTypes>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="GearGenerator.Jobs.Tests" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="SwAgentHostDir" Value="$(SwAgentHostDir)" />
+  </ItemGroup>
+</Project>
