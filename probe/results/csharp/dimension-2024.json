@@ -1,0 +1,57 @@
+{
+  "probe": "Gear Generator M0 one-dimension trial",
+  "date": "2026-12-01",
+  "solidWorksRevision": "32.5.0",
+  "kitVersion": "0.9.0",
+  "qualification": "unverified-revision",
+  "measurements": [
+    {
+      "variant": "scoped",
+      "changeId": "c_01M8RW4A718KJS3GT5PFZF09VJ",
+      "snippetSha256": "1945ac8c29de123c789213db8761af8b67d12794a5529c06c12e76279cf46406",
+      "dimensionCount": 1,
+      "dimensionMm": 25.0,
+      "addDimensionMs": 34,
+      "elapsedSeconds": 7.649,
+      "dimensionPrompt": {
+        "before": false,
+        "inside": false,
+        "afterScope": false,
+        "end": false
+      },
+      "commandInProgress": {
+        "before": false,
+        "inside": true,
+        "afterPreferenceScope": true,
+        "end": false
+      },
+      "independentAfterRead": true,
+      "createdPartVerified": true,
+      "nativeSave": false
+    },
+    {
+      "variant": "prefs-only",
+      "changeId": "c_01M8RW4JQ9V6B6YZF3PSEY174G",
+      "snippetSha256": "48f6cb5627ede69e2fddacffaa5a9b87b7d590bc2a26bd5ab2e4e6e6cb6cfa6d",
+      "dimensionCount": 1,
+      "dimensionMm": 25.0,
+      "addDimensionMs": 31,
+      "elapsedSeconds": 8.363,
+      "dimensionPrompt": {
+        "before": false,
+        "inside": false,
+        "afterScope": false,
+        "end": false
+      },
+      "commandInProgress": {
+        "before": false,
+        "inside": false,
+        "afterPreferenceScope": false,
+        "end": false
+      },
+      "independentAfterRead": true,
+      "createdPartVerified": true,
+      "nativeSave": false
+    }
+  ]
+}

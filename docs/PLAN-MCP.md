@@ -6,9 +6,13 @@ and stop-and-ask triggers apply here, with the changes §0 names. **The first co
 SW-Agent's `SPEC/09-extensions.md` (branch `spec/extensions` of the SW-Agent repo), written the same day; where this
 plan says "X1" to "X7" it means that spec's phases.
 
-Status: **a plan, reviewed and revised on 2026-11-30, with the user's answers of that day recorded in §8.** Nothing in
-it has been run. Where it says UNPROVEN, no one has seen SolidWorks do
-it through the route named; a phase's first job is to see it.
+The plan was reviewed and revised on 2026-11-30. The user's answers are recorded in §8.
+
+**Implementation status, 2026-12-01.** The SW-Agent prerequisite for M0 passed on SolidWorks 2026 SP0 and 2024 SP5.
+On each version an isolated part acquired one 25 mm sketch dimension, and a replacement worker restored the original
+settings after a forced deadline. The 2026 run began with the dimension prompt enabled. Gear Generator's own shim
+client also measured 25 mm on 2026 with and without batching. The full spur trial and its equivalence comparison
+are the remaining M0 gate. [Bridge implementation and qualification](https://github.com/M0ooBot/SW-Agent/blob/52d8981/docs/spikes/phaseE-created-part-preferences.md)
 
 ## Context
 
