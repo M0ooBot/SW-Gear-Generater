@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using GearGenerator.Jobs;
 using SwSketchPoint = SolidWorks.Interop.sldworks.SketchPoint;
 
@@ -16,11 +15,9 @@ namespace GearGenerator.Worker;
 // it passes there.
 //
 // Where early binding cannot say what pywin32 said, the difference is named where it is made:
-//   - A typed null: Python passes VARIANT(VT_DISPATCH, None) for an absent component (swcom._null_dispatch). An
-//     interop parameter typed object is given new DispatchWrapper(null), which marshals as that same VT_DISPATCH
-//     null; a bare C# null would go as VT_EMPTY. A parameter typed as an interface (SelectByID2's Callout) takes a
-//     plain null, which is a null interface pointer either way. The call log records both as a plain null, as the
-//     M0 trial does, so the two logs diff equal.
+//   - An absent component: Python passes VARIANT(VT_DISPATCH, None). The early-bound AccessSelections and
+//     ModifyDefinition declare the component as [MarshalAs(UnmanagedType.IDispatch)] object, an IDispatch pointer.
+//     A plain C# null supplies the null pointer. Both calls record the absent component as null.
 //   - IPartDoc members: Python reaches GetBodies2 on the document's dispatch; early binding casts the document to
 //     PartDoc (a QueryInterface), logged under the same member name.
 //   - A reverse that fails after AccessSelections (the put or ModifyDefinition throws, or ModifyDefinition answers
@@ -51,9 +48,6 @@ partial class GearSolidWorks
     private const string SpecialLoftCutType = "BlendCut";     // findings.LOFT_CUT_TYPE
     private const int SpecialMirrorPlaneMark = 2;    // findings.MIRROR_PLANE_MARK (probe mirror_body_merge)
     private const int SpecialMirrorBodyMark = 256;   // findings.MIRROR_BODY_MARK
-
-    /// <summary>VARIANT(VT_DISPATCH, None): swcom._null_dispatch, for an interop parameter typed object.</summary>
-    private static DispatchWrapper SpecialNullDispatch() => new(null);
 
     /// <summary>The document's FeatureManager, logged as Python's call(doc, "FeatureManager"). Named apart from the
     /// interface's read-back Features().</summary>
@@ -164,14 +158,14 @@ partial class GearSolidWorks
         var data = Call<object?>("GetDefinition", () => feature.GetDefinition());
         if (data is not ISweepFeatureData sweep)
             throw Refuse($"The definition of {kept} ({Tn(feature)}) could not be opened to reverse its twist.");
-        var accessed = Call("AccessSelections", () => sweep.AccessSelections(doc, SpecialNullDispatch()), doc, null);
+        var accessed = Call("AccessSelections", () => sweep.AccessSelections(doc, null), doc, null);
         if (!accessed)
             throw Refuse($"The definition of {kept} ({Tn(feature)}) could not be opened to reverse its twist.");
         bool modified;
         try
         {
             Put("D1ReverseTwistDir", true, () => sweep.D1ReverseTwistDir = true);
-            modified = Call("ModifyDefinition", () => feature.ModifyDefinition(sweep, doc, SpecialNullDispatch()),
+            modified = Call("ModifyDefinition", () => feature.ModifyDefinition(sweep, doc, null),
                 sweep, doc, null);
         }
         catch (SolidWorksRefusalException)
