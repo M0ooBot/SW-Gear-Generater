@@ -1,0 +1,874 @@
+{
+ "schema": "gear-generator/m1-progress",
+ "schemaVersion": 1,
+ "phase": "M1",
+ "status": "incomplete",
+ "statusWhy": ["only these fixtures have a C# library build on record; the M1 set also needs spur_shifted, herringbone_grooved, ring_internal, bevel, crown and printed_dflat", "no post-edit C# comparison: the automated live edit was refused by SW-Agent's preflight", "no call-log diff has been adjudicated for M1", "no SolidWorks 2024 confirming build"],
+ "tolerances": {
+  "volumeRelative": 1e-06,
+  "globalValue": 1e-06
+ },
+ "cases": [
+  {
+   "fixture": "spur_involute",
+   "solidworksRevision": "34.0.0",
+   "input": {
+    "kind": "spur",
+    "recipe": "A",
+    "opCount": 82,
+    "planSha256": "d8895d4891a7e2f9071a2b345ec2add5cd0c25d2628ff5837a700588e93eb1c6",
+    "jobPlanEqualsReferencePlan": true,
+    "spec": {
+     "kind": "spur",
+     "module": "1.5",
+     "teeth": "25",
+     "pressure_angle": "20",
+     "face_width": "10",
+     "bore": "10",
+     "profile_shift": "0",
+     "hand": "right",
+     "teeth_side": "external",
+     "shaft_angle": "90"
+    }
+   },
+   "parity": {
+    "equations": {
+     "count": [30, 30],
+     "textsIdenticalInOrder": true,
+     "valuesBitIdentical": true,
+     "largestAbsoluteDifference": 0.0
+    },
+    "topLevelTree": {
+     "count": [25, 25],
+     "namesAndTypesIdenticalInOrder": true
+    },
+    "buildFeatureNamesIdentical": true,
+    "dimensionNamesIdentical": true,
+    "sketches": {
+     "identicalInOrder": true,
+     "allFullyDefined": true
+    },
+    "bodies": [1, 1],
+    "volumeMm3": {
+     "csharp": 9717.124998915508,
+     "python": 9717.124998915508,
+     "relativeDifference": 0.0,
+     "withinTolerance": true,
+     "tolerance": 1e-06
+    },
+    "featureErrors": {
+     "csharp": 0,
+     "python": 0
+    },
+    "trig": ["degrees", "degrees"],
+    "doneCount": [85, 85],
+    "globalsAgainstJobExpectations": {
+     "largestAbsoluteDifference": 4.440892098500626e-16,
+     "tolerance": 1e-06
+    },
+    "asBuiltEquivalent": true
+   },
+   "csharp": {
+    "title": "Part9",
+    "changeId": "c_01M8SH0B67KG8W4ED6SPEF8EMV",
+    "route": "isolated-part-creation",
+    "stage": "verified",
+    "outcome": "success",
+    "writeContract": "agent-v1",
+    "recovery": ["agent-managed", "retain-artifacts"],
+    "library": {
+     "name": "gear-generator",
+     "version": "0.4.0",
+     "form": "library"
+    },
+    "extensionDevelopment": true,
+    "ok": true,
+    "rebuilt": true,
+    "stoppedAt": "",
+    "failures": 0,
+    "checks": 0,
+    "rebuildStatus": 0,
+    "readErrors": 0,
+    "left": "open, unsaved",
+    "saved": "",
+    "created": {
+     "documents": 1,
+     "components": 0,
+     "mates": 0,
+     "features": 8
+    },
+    "retainedArtifacts": 1,
+    "gateVerification": {
+     "bystandersPreserved": true,
+     "noNativeSave": true
+    },
+    "preference": {
+     "inputDimValOnCreate": {
+      "before": true,
+      "inside": false,
+      "after": true
+     }
+    },
+    "batchProblems": 0,
+    "endBuildProblems": 0,
+    "callLog": {
+     "entries": 2109,
+     "complete": true,
+     "problems": 0,
+     "untracedReached": 0
+    },
+    "readLogEntries": 610,
+    "recursiveTreeEntries": 34,
+    "timing": {
+     "libraryEntryTotalSeconds": 19.193,
+     "queueWaitSeconds": 0.023,
+     "executionSeconds": 44.06,
+     "workerStageSeconds": {
+      "preflight": 0.168,
+      "act": 43.836
+     }
+    }
+   },
+   "python": {
+    "tool": {
+     "name": "probe/csharp/reference.py",
+     "commit": "86a994a091bd68afcccf8828d1e832116b0154a6"
+    },
+    "ok": true,
+    "rebuilt": true,
+    "preference": {
+     "inputDimValOnCreate": {
+      "before": true,
+      "after": true
+     }
+    },
+    "host": {
+     "openDocumentsBefore": 0,
+     "openDocumentsAfter": 0,
+     "othersUnchanged": true
+    },
+    "leftOpen": 0,
+    "swAgentQuiet": {
+     "idleBefore": true,
+     "idleAfter": true,
+     "quietThroughout": true
+    },
+    "callLogBuildEntries": 2111,
+    "callLogComplete": true,
+    "timing": {
+     "buildSeconds": 26.908,
+     "readbackSeconds": 1.35
+    },
+    "ownEdit": {
+     "global": "No. of Teeth",
+     "from": "25",
+     "to": "40",
+     "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+     "valueRead": 40.0,
+     "rebuilt": true,
+     "bodies": 1,
+     "volumeMm3": 26643.13852567469
+    }
+   },
+   "timeComparison": {
+    "changeExecutionOverPythonBuild": 1.637,
+    "changeExecutionMinusPythonBuildSeconds": 17.152,
+    "libraryEntryOverPythonBuild": 0.713,
+    "note": "Python buildSeconds excludes its read-back; the change's execution includes preflight, the library build with its verification and read-back, and the gate's own checks."
+   },
+   "independentRead": {
+    "present": true,
+    "ok": true,
+    "title": "Part9",
+    "sameDocumentAsBuild": true,
+    "measurementsEqualBuildRead": {
+     "equations": true,
+     "topLevel": true,
+     "tree": true,
+     "sketches": true,
+     "bodies": true,
+     "volumeMm3": true,
+     "featureErrors": true,
+     "rebuildStatus": true,
+     "saveFlag": true
+    },
+    "allEqual": true,
+    "documentUnchangedByRead": true,
+    "stamp": 139,
+    "callLogEntries": 0,
+    "readLogEntries": 620,
+    "timing": {
+     "libraryEntryTotalSeconds": 1.744,
+     "queueWaitSeconds": 0.0,
+     "executionSeconds": 11.386,
+     "workerRunSeconds": 11.375
+    }
+   },
+   "liveEdit": {
+    "attempted": true,
+    "ok": false,
+    "route": "live-edit",
+    "changeId": "c_01M8SHB0RVCDQRKWJZ8F7ESD1N",
+    "code": "preflight_failed",
+    "message": "The sketch includes a segment type whose live geometry cannot be verified.",
+    "stage": "backup",
+    "kind": "request",
+    "actDispatched": false,
+    "requestedWriteCompleted": false,
+    "recoveryGuarantee": "no-act",
+    "outcome": "failed"
+   },
+   "asBuiltEquations": [
+    ["\"No. of Teeth\"= 25", 25.0],
+    ["\"Module\"= 1.5", 1.5],
+    ["\"Bore Diameter\"= 10", 10.0],
+    ["\"Pressure Angle\"= 20", 20.0],
+    ["\"Outer Diameter\"= ( \"No. of Teeth\" + 2 ) * \"Module\"", 40.5],
+    ["\"Pitch Diameter\"= \"No. of Teeth\" * \"Module\"", 37.5],
+    ["\"Backlash\"= 0.3 * \"Module\"", 0.44999999999999996],
+    ["\"Arc Length\"= ( ( \"Module\" * pi ) / 2 + \"Backlash\" )", 2.806194490192345],
+    ["\"Fillet Radius\"= 0.38 * \"Module\"", 0.5700000000000001],
+    ["\"Tooth Depth\"= IIF ( \"Module\" <= 1.25 , \"Module\" * 2.4 , \"Module\" * 2.25 )", 3.375],
+    ["\"Face Width\"= 10", 10.0],
+    ["\"Root Diameter\"= \"Outer Diameter\" - 2 * \"Tooth Depth\"", 33.75],
+    ["\"Base Diameter\"= \"Pitch Diameter\" * cos ( \"Pressure Angle\" )", 35.23847327947156],
+    ["\"Base Radius\"= \"Base Diameter\" / 2", 17.61923663973578],
+    ["\"Tooth Thickness\"= \"Module\" * pi - \"Arc Length\"", 1.9061944901923447],
+    ["\"Half Space Angle\"= ( \"Arc Length\" / \"Pitch Diameter\" ) * 180 / pi", 4.287549354156988],
+    ["\"Involute Fn\"= tan ( \"Pressure Angle\" ) - \"Pressure Angle\" * pi / 180", 0.014904383867336446],
+    ["\"Flank Offset\"= \"Arc Length\" / \"Pitch Diameter\" - \"Involute Fn\"", 0.05992746920445986],
+    ["\"Tip Cap Diameter\"= \"Outer Diameter\" + 2 * \"Module\"", 43.5],
+    ["\"Flank Start Diameter\"= IIF ( \"Base Diameter\" >= ( \"Root Diameter\" + 3 * \"Fillet Radius\" ) , \"Base Diameter\" , \"Root Diameter\" + 3 * \"Fillet Radius\" )", 35.46],
+    ["\"Involute t1\"= ( abs ( ( \"Flank Start Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5", 0.11230549144846362],
+    ["\"Involute t2\"= ( abs ( ( \"Tip Cap Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5", 0.7237799806395743],
+    ["\"Flank Arc Radius\"= ( \"Pitch Diameter\" / 2 ) * sin ( \"Pressure Angle\" )", 6.412877687356288],
+    ["\"Flank Centre Angle\"= \"Half Space Angle\" + \"Pressure Angle\"", 24.287549354156987],
+    ["\"OD@Blank Sketch\"= \"Outer Diameter\"", 40.5],
+    ["\"Width@Blank\"= \"Face Width\"", 10.0],
+    ["\"Root@Tooth Space Sketch\"= \"Root Diameter\" / 2", 16.875],
+    ["\"Fillet@Tooth Space Sketch\"= \"Fillet Radius\"", 0.57],
+    ["\"Count@Teeth\"= \"No. of Teeth\"", 25.0],
+    ["\"Bore@Bore Sketch\"= \"Bore Diameter\"", 10.0]
+   ],
+   "asBuiltTopLevelTree": [
+    ["Comments", "CommentsFolder"],
+    ["Favorites", "FavoriteFolder"],
+    ["History", "HistoryFolder"],
+    ["Selection Sets", "SelectionSetFolder"],
+    ["Sensors", "SensorFolder"],
+    ["Design Binder", "DocsFolder"],
+    ["Annotations", "DetailCabinet"],
+    ["Surface Bodies", "SurfaceBodyFolder"],
+    ["Solid Bodies", "SolidBodyFolder"],
+    ["Lights and Cameras", "EnvFolder"],
+    ["Markups", "InkMarkupFolder"],
+    ["Equations", "EqnFolder"],
+    ["Material <not specified>", "MaterialFolder"],
+    ["Front Plane", "RefPlane"],
+    ["Top Plane", "RefPlane"],
+    ["Right Plane", "RefPlane"],
+    ["Origin", "OriginProfileFeature"],
+    ["Gear Axis", "RefAxis"],
+    ["Blank Sketch", "ProfileFeature"],
+    ["Blank", "Extrusion"],
+    ["Tooth Space Sketch", "ProfileFeature"],
+    ["Tooth Space", "ICE"],
+    ["Teeth", "CirPattern"],
+    ["Bore Sketch", "ProfileFeature"],
+    ["Bore", "ICE"]
+   ],
+   "notCompared": ["call logs: counted on both sides, not diffed (no reviewed M1 call-differences file exists)", "the C# recursive feature tree (the Python reference records the top level only)", "post-edit geometry: no C# read after a tooth-count edit exists (the automated live edit was refused: preflight_failed)", "SolidWorks 2024: no M1 C# build on 2024 is in these records"]
+  },
+  {
+   "fixture": "helical",
+   "solidworksRevision": "34.0.0",
+   "input": {
+    "kind": "helical",
+    "recipe": "A",
+    "opCount": 104,
+    "planSha256": "cb4d07cba104f23b091285bd3db22db959d5fe42c82990fcb1e1a5c981ae709f",
+    "jobPlanEqualsReferencePlan": true,
+    "spec": {
+     "kind": "helical",
+     "module": "1.5",
+     "teeth": "25",
+     "pressure_angle": "20",
+     "face_width": "10",
+     "bore": "10",
+     "profile_shift": "0",
+     "helix_angle": "20",
+     "hand": "right",
+     "teeth_side": "external",
+     "shaft_angle": "90"
+    }
+   },
+   "parity": {
+    "equations": {
+     "count": [41, 41],
+     "textsIdenticalInOrder": true,
+     "valuesBitIdentical": true,
+     "largestAbsoluteDifference": 0.0
+    },
+    "topLevelTree": {
+     "count": [27, 27],
+     "namesAndTypesIdenticalInOrder": true
+    },
+    "buildFeatureNamesIdentical": true,
+    "dimensionNamesIdentical": true,
+    "sketches": {
+     "identicalInOrder": true,
+     "allFullyDefined": true
+    },
+    "bodies": [1, 1],
+    "volumeMm3": {
+     "csharp": 11153.102041908507,
+     "python": 11153.102041908509,
+     "relativeDifference": 1.6309268907528015e-16,
+     "withinTolerance": true,
+     "tolerance": 1e-06
+    },
+    "featureErrors": {
+     "csharp": 0,
+     "python": 0
+    },
+    "trig": ["degrees", "degrees"],
+    "doneCount": [108, 108],
+    "globalsAgainstJobExpectations": {
+     "largestAbsoluteDifference": 3.552713678800501e-15,
+     "tolerance": 1e-06
+    },
+    "asBuiltEquivalent": true
+   },
+   "csharp": {
+    "title": "Part10",
+    "changeId": "c_01M8SHD5NM3086EDB2F6KFVZ8K",
+    "route": "isolated-part-creation",
+    "stage": "verified",
+    "outcome": "success",
+    "writeContract": "agent-v1",
+    "recovery": ["agent-managed", "retain-artifacts"],
+    "library": {
+     "name": "gear-generator",
+     "version": "0.4.0",
+     "form": "library"
+    },
+    "extensionDevelopment": true,
+    "ok": true,
+    "rebuilt": true,
+    "stoppedAt": "",
+    "failures": 0,
+    "checks": 0,
+    "rebuildStatus": 0,
+    "readErrors": 0,
+    "left": "open, unsaved",
+    "saved": "",
+    "created": {
+     "documents": 1,
+     "components": 0,
+     "mates": 0,
+     "features": 10
+    },
+    "retainedArtifacts": 1,
+    "gateVerification": {
+     "bystandersPreserved": true,
+     "noNativeSave": true
+    },
+    "preference": {
+     "inputDimValOnCreate": {
+      "before": true,
+      "inside": false,
+      "after": true
+     }
+    },
+    "batchProblems": 0,
+    "endBuildProblems": 0,
+    "callLog": {
+     "entries": 2974,
+     "complete": true,
+     "problems": 0,
+     "untracedReached": 0
+    },
+    "readLogEntries": 769,
+    "recursiveTreeEntries": 37,
+    "timing": {
+     "libraryEntryTotalSeconds": 25.806,
+     "queueWaitSeconds": 0.014,
+     "executionSeconds": 53.173,
+     "workerStageSeconds": {
+      "preflight": 0.025,
+      "act": 53.131
+     }
+    }
+   },
+   "python": {
+    "tool": {
+     "name": "probe/csharp/reference.py",
+     "commit": "33ec42b6c1ab4e8e2a836bd3d4f62141752f32d9"
+    },
+    "ok": true,
+    "rebuilt": true,
+    "preference": {
+     "inputDimValOnCreate": {
+      "before": true,
+      "after": true
+     }
+    },
+    "host": {
+     "openDocumentsBefore": 0,
+     "openDocumentsAfter": 0,
+     "othersUnchanged": true
+    },
+    "leftOpen": 0,
+    "swAgentQuiet": {
+     "idleBefore": true,
+     "idleAfter": true,
+     "quietThroughout": true
+    },
+    "callLogBuildEntries": 2976,
+    "callLogComplete": true,
+    "timing": {
+     "buildSeconds": 26.411,
+     "readbackSeconds": 2.061
+    },
+    "ownEdit": {
+     "global": "No. of Teeth",
+     "from": "25",
+     "to": "26",
+     "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+     "valueRead": 26.0,
+     "rebuilt": true,
+     "bodies": 1,
+     "volumeMm3": 12151.420227916778
+    }
+   },
+   "timeComparison": {
+    "changeExecutionOverPythonBuild": 2.013,
+    "changeExecutionMinusPythonBuildSeconds": 26.762,
+    "libraryEntryOverPythonBuild": 0.977,
+    "note": "Python buildSeconds excludes its read-back; the change's execution includes preflight, the library build with its verification and read-back, and the gate's own checks."
+   },
+   "independentRead": {
+    "present": true,
+    "ok": true,
+    "title": "Part10",
+    "sameDocumentAsBuild": true,
+    "measurementsEqualBuildRead": {
+     "equations": true,
+     "topLevel": true,
+     "tree": true,
+     "sketches": true,
+     "bodies": true,
+     "volumeMm3": true,
+     "featureErrors": true,
+     "rebuildStatus": true,
+     "saveFlag": true
+    },
+    "allEqual": true,
+    "documentUnchangedByRead": true,
+    "stamp": 144,
+    "callLogEntries": 0,
+    "readLogEntries": 781,
+    "timing": {
+     "libraryEntryTotalSeconds": 2.089,
+     "queueWaitSeconds": 0.0,
+     "executionSeconds": 13.236,
+     "workerRunSeconds": 13.227
+    }
+   },
+   "liveEdit": {
+    "attempted": false
+   },
+   "asBuiltEquations": [
+    ["\"No. of Teeth\"= 25", 25.0],
+    ["\"Module\"= 1.5", 1.5],
+    ["\"Bore Diameter\"= 10", 10.0],
+    ["\"Pressure Angle\"= 20", 20.0],
+    ["\"Helix Angle\"= 20", 20.0],
+    ["\"Transverse Module\"= \"Module\" / cos ( \"Helix Angle\" )", 1.596266658713868],
+    ["\"Transverse Pressure Angle\"= atn ( tan ( \"Pressure Angle\" ) / cos ( \"Helix Angle\" ) )", 21.172832185162978],
+    ["\"Outer Diameter\"= \"No. of Teeth\" * \"Transverse Module\" + 2 * \"Module\"", 42.906666467846705],
+    ["\"Pitch Diameter\"= \"No. of Teeth\" * \"Transverse Module\"", 39.906666467846705],
+    ["\"Backlash\"= 0.3 * \"Module\"", 0.44999999999999996],
+    ["\"Arc Length\"= ( ( \"Transverse Module\" * pi ) / 2 + \"Backlash\" / cos ( \"Helix Angle\" ) )", 2.986289801707067],
+    ["\"Fillet Radius\"= 0.38 * \"Module\"", 0.5700000000000001],
+    ["\"Tooth Depth\"= IIF ( \"Module\" <= 1.25 , \"Module\" * 2.4 , \"Module\" * 2.25 )", 3.375],
+    ["\"Face Width\"= 10", 10.0],
+    ["\"Root Diameter\"= \"Outer Diameter\" - 2 * \"Tooth Depth\"", 36.156666467846705],
+    ["\"Base Diameter\"= \"Pitch Diameter\" * cos ( \"Transverse Pressure Angle\" )", 37.21277361767104],
+    ["\"Base Radius\"= \"Base Diameter\" / 2", 18.60638680883552],
+    ["\"Tooth Thickness\"= \"Transverse Module\" * pi - \"Arc Length\"", 2.0285298064787467],
+    ["\"Half Space Angle\"= ( \"Arc Length\" / \"Pitch Diameter\" ) * 180 / pi", 4.287549354156988],
+    ["\"Involute Fn\"= tan ( \"Transverse Pressure Angle\" ) - \"Transverse Pressure Angle\" * pi / 180", 0.017793399545623423],
+    ["\"Flank Offset\"= \"Arc Length\" / \"Pitch Diameter\" - \"Involute Fn\"", 0.05703845352617285],
+    ["\"Tip Cap Diameter\"= \"Outer Diameter\" + 2 * \"Module\"", 45.906666467846705],
+    ["\"Flank Start Diameter\"= IIF ( \"Base Diameter\" >= ( \"Root Diameter\" + 3 * \"Fillet Radius\" ) , \"Base Diameter\" , \"Root Diameter\" + 3 * \"Fillet Radius\" )", 37.866666467846706],
+    ["\"Involute t1\"= ( abs ( ( \"Flank Start Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5", 0.18828762004365315],
+    ["\"Involute t2\"= ( abs ( ( \"Tip Cap Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5", 0.7223811506309021],
+    ["\"Flank Arc Radius\"= ( \"Pitch Diameter\" / 2 ) * sin ( \"Transverse Pressure Angle\" )", 7.206793813061511],
+    ["\"Flank Centre Angle\"= \"Half Space Angle\" + \"Transverse Pressure Angle\"", 25.460381539319965],
+    ["\"Lead\"= pi * \"Pitch Diameter\" / tan ( \"Helix Angle\" )", 344.45259090322],
+    ["\"Overrun\"= \"Module\"", 1.5],
+    ["\"Path Length\"= \"Face Width\" + 2 * \"Overrun\"", 13.0],
+    ["\"Twist Angle\"= \"Path Length\" * 360 / \"Lead\"", 13.586775433240762],
+    ["\"OD@Blank Sketch\"= \"Outer Diameter\"", 42.906666467846705],
+    ["\"Width@Blank\"= \"Face Width\"", 10.0],
+    ["\"Offset@Profile Plane\"= \"Overrun\"", 1.5],
+    ["\"Root@Tooth Space Sketch\"= \"Root Diameter\" / 2", 18.078333233923352],
+    ["\"Fillet@Tooth Space Sketch\"= \"Fillet Radius\"", 0.57],
+    ["\"Lead In@Path Sketch\"= \"Overrun\"", 1.5],
+    ["\"Length@Path Sketch\"= \"Path Length\"", 13.0],
+    ["\"Twist@Tooth Space\"= \"Twist Angle\"", 13.586775433240762],
+    ["\"Count@Teeth\"= \"No. of Teeth\"", 25.0],
+    ["\"Bore@Bore Sketch\"= \"Bore Diameter\"", 10.0]
+   ],
+   "asBuiltTopLevelTree": [
+    ["Comments", "CommentsFolder"],
+    ["Favorites", "FavoriteFolder"],
+    ["History", "HistoryFolder"],
+    ["Selection Sets", "SelectionSetFolder"],
+    ["Sensors", "SensorFolder"],
+    ["Design Binder", "DocsFolder"],
+    ["Annotations", "DetailCabinet"],
+    ["Surface Bodies", "SurfaceBodyFolder"],
+    ["Solid Bodies", "SolidBodyFolder"],
+    ["Lights and Cameras", "EnvFolder"],
+    ["Markups", "InkMarkupFolder"],
+    ["Equations", "EqnFolder"],
+    ["Material <not specified>", "MaterialFolder"],
+    ["Front Plane", "RefPlane"],
+    ["Top Plane", "RefPlane"],
+    ["Right Plane", "RefPlane"],
+    ["Origin", "OriginProfileFeature"],
+    ["Gear Axis", "RefAxis"],
+    ["Blank Sketch", "ProfileFeature"],
+    ["Blank", "Extrusion"],
+    ["Profile Plane", "RefPlane"],
+    ["Tooth Space Sketch", "ProfileFeature"],
+    ["Path Sketch", "ProfileFeature"],
+    ["Tooth Space", "SweepCut"],
+    ["Teeth", "CirPattern"],
+    ["Bore Sketch", "ProfileFeature"],
+    ["Bore", "ICE"]
+   ],
+   "notCompared": ["call logs: counted on both sides, not diffed (no reviewed M1 call-differences file exists)", "the C# recursive feature tree (the Python reference records the top level only)", "post-edit geometry: no C# read after a tooth-count edit exists", "SolidWorks 2024: no M1 C# build on 2024 is in these records"]
+  },
+  {
+   "fixture": "spur_arcs",
+   "solidworksRevision": "34.0.0",
+   "input": {
+    "kind": "spur",
+    "recipe": "B",
+    "opCount": 103,
+    "planSha256": "624279c8c8835b24879323f5c744fb22dc23f6f25a41e5dba26f788a60ed3fa3",
+    "jobPlanEqualsReferencePlan": true,
+    "spec": {
+     "kind": "spur",
+     "recipe": "B",
+     "module": "1.5",
+     "teeth": "25",
+     "pressure_angle": "20",
+     "face_width": "10",
+     "bore": "10",
+     "profile_shift": "0",
+     "hand": "right",
+     "teeth_side": "external",
+     "shaft_angle": "90"
+    }
+   },
+   "parity": {
+    "equations": {
+     "count": [35, 35],
+     "textsIdenticalInOrder": true,
+     "valuesBitIdentical": true,
+     "largestAbsoluteDifference": 0.0
+    },
+    "topLevelTree": {
+     "count": [25, 25],
+     "namesAndTypesIdenticalInOrder": true
+    },
+    "buildFeatureNamesIdentical": true,
+    "dimensionNamesIdentical": true,
+    "sketches": {
+     "identicalInOrder": true,
+     "allFullyDefined": true
+    },
+    "bodies": [1, 1],
+    "volumeMm3": {
+     "csharp": 9741.823425042818,
+     "python": 9741.823425042818,
+     "relativeDifference": 0.0,
+     "withinTolerance": true,
+     "tolerance": 1e-06
+    },
+    "featureErrors": {
+     "csharp": 0,
+     "python": 0
+    },
+    "trig": ["degrees", "degrees"],
+    "doneCount": [106, 106],
+    "globalsAgainstJobExpectations": {
+     "largestAbsoluteDifference": 4.440892098500626e-16,
+     "tolerance": 1e-06
+    },
+    "asBuiltEquivalent": true
+   },
+   "csharp": {
+    "title": "Part11",
+    "changeId": "c_01M8SHJV5EYYRXQ1YP71DN5ESC",
+    "route": "isolated-part-creation",
+    "stage": "verified",
+    "outcome": "success",
+    "writeContract": "agent-v1",
+    "recovery": ["agent-managed", "retain-artifacts"],
+    "library": {
+     "name": "gear-generator",
+     "version": "0.4.0",
+     "form": "library"
+    },
+    "extensionDevelopment": true,
+    "ok": true,
+    "rebuilt": true,
+    "stoppedAt": "",
+    "failures": 0,
+    "checks": 0,
+    "rebuildStatus": 0,
+    "readErrors": 0,
+    "left": "open, unsaved",
+    "saved": "",
+    "created": {
+     "documents": 1,
+     "components": 0,
+     "mates": 0,
+     "features": 8
+    },
+    "retainedArtifacts": 1,
+    "gateVerification": {
+     "bystandersPreserved": true,
+     "noNativeSave": true
+    },
+    "preference": {
+     "inputDimValOnCreate": {
+      "before": true,
+      "inside": false,
+      "after": true
+     }
+    },
+    "batchProblems": 0,
+    "endBuildProblems": 0,
+    "callLog": {
+     "entries": 2562,
+     "complete": true,
+     "problems": 0,
+     "untracedReached": 0
+    },
+    "readLogEntries": 630,
+    "recursiveTreeEntries": 34,
+    "timing": {
+     "libraryEntryTotalSeconds": 18.552,
+     "queueWaitSeconds": 0.015,
+     "executionSeconds": 58.336,
+     "workerStageSeconds": {
+      "preflight": 0.128,
+      "act": 58.193
+     }
+    }
+   },
+   "python": {
+    "tool": {
+     "name": "probe/csharp/reference.py",
+     "commit": "33ec42b6c1ab4e8e2a836bd3d4f62141752f32d9"
+    },
+    "ok": true,
+    "rebuilt": true,
+    "preference": {
+     "inputDimValOnCreate": {
+      "before": true,
+      "after": true
+     }
+    },
+    "host": {
+     "openDocumentsBefore": 0,
+     "openDocumentsAfter": 0,
+     "othersUnchanged": true
+    },
+    "leftOpen": 0,
+    "swAgentQuiet": {
+     "idleBefore": true,
+     "idleAfter": true,
+     "quietThroughout": true
+    },
+    "callLogBuildEntries": 2564,
+    "callLogComplete": true,
+    "timing": {
+     "buildSeconds": 28.397,
+     "readbackSeconds": 1.607
+    },
+    "ownEdit": {
+     "global": "No. of Teeth",
+     "from": "25",
+     "to": "40",
+     "method": "api: Session.set_global_variable (put Equation(i)), then Session.rebuild",
+     "valueRead": 40.0,
+     "rebuilt": true,
+     "bodies": 1,
+     "volumeMm3": 26687.346028708624
+    }
+   },
+   "timeComparison": {
+    "changeExecutionOverPythonBuild": 2.054,
+    "changeExecutionMinusPythonBuildSeconds": 29.939,
+    "libraryEntryOverPythonBuild": 0.653,
+    "note": "Python buildSeconds excludes its read-back; the change's execution includes preflight, the library build with its verification and read-back, and the gate's own checks."
+   },
+   "independentRead": {
+    "present": true,
+    "ok": true,
+    "title": "Part11",
+    "sameDocumentAsBuild": true,
+    "measurementsEqualBuildRead": {
+     "equations": true,
+     "topLevel": true,
+     "tree": true,
+     "sketches": true,
+     "bodies": true,
+     "volumeMm3": true,
+     "featureErrors": true,
+     "rebuildStatus": true,
+     "saveFlag": true
+    },
+    "allEqual": true,
+    "documentUnchangedByRead": true,
+    "stamp": 138,
+    "callLogEntries": 0,
+    "readLogEntries": 644,
+    "timing": {
+     "libraryEntryTotalSeconds": 1.499,
+     "queueWaitSeconds": 0.0,
+     "executionSeconds": 21.222,
+     "workerRunSeconds": 21.217
+    }
+   },
+   "liveEdit": {
+    "attempted": false
+   },
+   "asBuiltEquations": [
+    ["\"No. of Teeth\"= 25", 25.0],
+    ["\"Module\"= 1.5", 1.5],
+    ["\"Bore Diameter\"= 10", 10.0],
+    ["\"Pressure Angle\"= 20", 20.0],
+    ["\"Outer Diameter\"= ( \"No. of Teeth\" + 2 ) * \"Module\"", 40.5],
+    ["\"Pitch Diameter\"= \"No. of Teeth\" * \"Module\"", 37.5],
+    ["\"Backlash\"= 0.3 * \"Module\"", 0.44999999999999996],
+    ["\"Arc Length\"= ( ( \"Module\" * pi ) / 2 + \"Backlash\" )", 2.806194490192345],
+    ["\"Fillet Radius\"= 0.38 * \"Module\"", 0.5700000000000001],
+    ["\"Tooth Depth\"= IIF ( \"Module\" <= 1.25 , \"Module\" * 2.4 , \"Module\" * 2.25 )", 3.375],
+    ["\"Face Width\"= 10", 10.0],
+    ["\"Root Diameter\"= \"Outer Diameter\" - 2 * \"Tooth Depth\"", 33.75],
+    ["\"Base Diameter\"= \"Pitch Diameter\" * cos ( \"Pressure Angle\" )", 35.23847327947156],
+    ["\"Base Radius\"= \"Base Diameter\" / 2", 17.61923663973578],
+    ["\"Tooth Thickness\"= \"Module\" * pi - \"Arc Length\"", 1.9061944901923447],
+    ["\"Half Space Angle\"= ( \"Arc Length\" / \"Pitch Diameter\" ) * 180 / pi", 4.287549354156988],
+    ["\"Involute Fn\"= tan ( \"Pressure Angle\" ) - \"Pressure Angle\" * pi / 180", 0.014904383867336446],
+    ["\"Flank Offset\"= \"Arc Length\" / \"Pitch Diameter\" - \"Involute Fn\"", 0.05992746920445986],
+    ["\"Tip Cap Diameter\"= \"Outer Diameter\" + 2 * \"Module\"", 43.5],
+    ["\"Flank Start Diameter\"= IIF ( \"Base Diameter\" >= ( \"Root Diameter\" + 3 * \"Fillet Radius\" ) , \"Base Diameter\" , \"Root Diameter\" + 3 * \"Fillet Radius\" )", 35.46],
+    ["\"Involute t1\"= ( abs ( ( \"Flank Start Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5", 0.11230549144846362],
+    ["\"Involute t2\"= ( abs ( ( \"Tip Cap Diameter\" / \"Base Diameter\" ) ^ 2 - 1 ) ) ^ 0.5", 0.7237799806395743],
+    ["\"Flank Arc Radius\"= ( \"Pitch Diameter\" / 2 ) * sin ( \"Pressure Angle\" )", 6.412877687356288],
+    ["\"Flank Centre Angle\"= \"Half Space Angle\" + \"Pressure Angle\"", 24.287549354156987],
+    ["\"OD@Blank Sketch\"= \"Outer Diameter\"", 40.5],
+    ["\"Width@Blank\"= \"Face Width\"", 10.0],
+    ["\"Pitch@Tooth Space Sketch\"= \"Pitch Diameter\"", 37.5],
+    ["\"Base@Tooth Space Sketch\"= \"Base Diameter\"", 35.23847327947156],
+    ["\"Cap@Tooth Space Sketch\"= \"Tip Cap Diameter\"", 43.5],
+    ["\"HalfSpace@Tooth Space Sketch\"= \"Half Space Angle\"", 4.287549354156988],
+    ["\"Flank@Tooth Space Sketch\"= \"Flank Arc Radius\"", 6.412877687356288],
+    ["\"Fillet@Tooth Space Sketch\"= \"Fillet Radius\"", 0.57],
+    ["\"Root@Tooth Space Sketch\"= \"Root Diameter\" / 2", 16.875],
+    ["\"Count@Teeth\"= \"No. of Teeth\"", 25.0],
+    ["\"Bore@Bore Sketch\"= \"Bore Diameter\"", 10.0]
+   ],
+   "asBuiltTopLevelTree": [
+    ["Comments", "CommentsFolder"],
+    ["Favorites", "FavoriteFolder"],
+    ["History", "HistoryFolder"],
+    ["Selection Sets", "SelectionSetFolder"],
+    ["Sensors", "SensorFolder"],
+    ["Design Binder", "DocsFolder"],
+    ["Annotations", "DetailCabinet"],
+    ["Surface Bodies", "SurfaceBodyFolder"],
+    ["Solid Bodies", "SolidBodyFolder"],
+    ["Lights and Cameras", "EnvFolder"],
+    ["Markups", "InkMarkupFolder"],
+    ["Equations", "EqnFolder"],
+    ["Material <not specified>", "MaterialFolder"],
+    ["Front Plane", "RefPlane"],
+    ["Top Plane", "RefPlane"],
+    ["Right Plane", "RefPlane"],
+    ["Origin", "OriginProfileFeature"],
+    ["Gear Axis", "RefAxis"],
+    ["Blank Sketch", "ProfileFeature"],
+    ["Blank", "Extrusion"],
+    ["Tooth Space Sketch", "ProfileFeature"],
+    ["Tooth Space", "ICE"],
+    ["Teeth", "CirPattern"],
+    ["Bore Sketch", "ProfileFeature"],
+    ["Bore", "ICE"]
+   ],
+   "notCompared": ["call logs: counted on both sides, not diffed (no reviewed M1 call-differences file exists)", "the C# recursive feature tree (the Python reference records the top level only)", "post-edit geometry: no C# read after a tooth-count edit exists", "SolidWorks 2024: no M1 C# build on 2024 is in these records"]
+  }
+ ],
+ "failedAttempts": [
+  {
+   "fixture": "spur_involute",
+   "changeId": "c_01M8SGVVZ70K50F99CA85Z1HWP",
+   "ok": false,
+   "code": "extension_failed",
+   "message": "Extension 'gear-generator' (0.4.0), entry 'part.build': QueryValueException: The script's value cannot be returned: value is a JSON DOM value; return plain data such as a dictionary, list, or scalar instead.",
+   "stage": "acting",
+   "outcome": "partial",
+   "route": "isolated-part-creation",
+   "actDispatched": true,
+   "requestedWriteCompleted": false,
+   "retainedPartTitles": ["Part8"],
+   "queueWaitSeconds": 0.015,
+   "executionSeconds": 31.917,
+   "workerStageSeconds": {
+    "preflight": 0.018,
+    "act": 31.875
+   }
+  }
+ ],
+ "summary": [
+  {
+   "fixture": "spur_involute",
+   "title": "Part9",
+   "asBuiltEquivalent": true,
+   "equations": 30,
+   "topLevelFeatures": 25,
+   "volumeMm3": 9717.124998915508,
+   "independentRead": true,
+   "liveEdit": "preflight_failed"
+  },
+  {
+   "fixture": "helical",
+   "title": "Part10",
+   "asBuiltEquivalent": true,
+   "equations": 41,
+   "topLevelFeatures": 27,
+   "volumeMm3": 11153.102041908507,
+   "independentRead": true,
+   "liveEdit": null
+  },
+  {
+   "fixture": "spur_arcs",
+   "title": "Part11",
+   "asBuiltEquivalent": true,
+   "equations": 35,
+   "topLevelFeatures": 25,
+   "volumeMm3": 9741.823425042818,
+   "independentRead": true,
+   "liveEdit": null
+  }
+ ]
+}
