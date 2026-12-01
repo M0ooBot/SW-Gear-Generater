@@ -1,0 +1,122 @@
+{
+  "schema": "gear-generator/m1-call-differences",
+  "schemaVersion": 1,
+  "solidworksRevision": "34.0.0",
+  "about": "M1 guard 1 (PLAN-MCP §2.7) on SOLIDWORKS 2026 SP0 (34.0.0): the C# library's part.build call log (extension gear-generator 0.4.0 from a development folder, route isolated-part-creation; the run records name no SW-Agent build, and the rules' SW-Agent evidence is its source at 690c698) against the Python reference's build phase, diffed exactly (argument tolerance 0) and by a strict pass that allows only the 'normalisations' below, by probe/csharp/m1_calllog.py. Each rule is M0's (probe/csharp/differences-34.json) restated for the library and the extension route, with its sources re-read: it names one call, its arguments, how often (once per part.build) and the content-detected phase each side's entry must lie in (open: before the first GetTitle; document; trig: the trig-check Add2 to its Delete; ops; rebuild: GetType and the one ForceRebuild3; verify). A rule's 'result' (top level for a one-sided rule, in its half for a renamed one) is the result its entry must have, as the same JSON value; a half without one holds that its entry has no result. A rule without 'fixtures' holds for every part.build, because the difference comes from the route and the interpreter's frame (swbuild.build and PartBuild.Run), not from the plan; 'verifiedOn' lists the fixtures whose records it was checked against. 'namedFaults' are not explanations: each names an exact difference that is a real gap, and a case holding one stays not explained.",
+  "verifiedOn": ["spur_involute", "helical", "spur_arcs"],
+  "normalisations": {
+    "objects": {
+      "python": "CDispatch",
+      "csharp": "com",
+      "reason": "A COM object cannot be compared across the two processes, so the strict pass takes two as equal, but only as this pair of markers: Python's _plain writes a COM object as its Python type (a late-bound CDispatch), the C# CallLog.Plain writes a COM object as 'com'. CallLog.Plain also writes any other non-COM value it does not know (a boxed float, an enum, a struct) as {\"object\": <its .NET type>}; M0's comparator takes any two object markers as equal, which would hide such a value, so this pass does not.",
+      "evidence": "src/gear_generator/swcom.py:742 ({\"object\": type(value).__name__}). csharp/GearGenerator.Worker/CallLog.cs:93-94 (Marshal.IsComObject: \"com\") and :109 (anything else: its .NET type name). In the three records every object marker is CDispatch on the Python side and com on the C# side (884, 1255 and 1093 aligned pairs)."
+    },
+    "variants": [
+      {"member": "Select4", "part": "1", "variant": "VT_DISPATCH", "byref": false,
+       "reason": "Python passes Select4's absent callout as a typed null (swcom._null_dispatch: a bare None is a type mismatch late bound); the early-bound C# passes null to the typed parameter. Compared by its value, null.",
+       "evidence": "src/gear_generator/swcom.py:946-948 (_null_dispatch) and :2093 (Select4(append, _null_dispatch())). csharp/GearGenerator.Worker/GearSolidWorks.Sketch.cs:252 (segment.Select4(append, null)). 26, 32 and 54 calls in the three records."},
+      {"member": "Get6", "part": "2", "variant": "VT_BSTR", "byref": true,
+       "reason": "Get6's by-reference outputs: Python must pass typed by-reference variants late bound (swcom._out_text); C# passes out parameters and logs their initial values. Compared by the initial value, and the outputs themselves are compared under 'out'.",
+       "evidence": "src/gear_generator/swcom.py:971-973 (_out_text) and :3756 (Get6(name, False, out, _out_text(), _out_bool(), _out_bool())). csharp/GearGenerator.Worker/GearSolidWorks.Features.cs:174 (logged args [name, false, \"\", \"\", false, false]) and :178. Four calls in each record."},
+      {"member": "Get6", "part": "3", "variant": "VT_BSTR", "byref": true,
+       "reason": "As Get6 part 2: the second by-reference string output, compared by its initial value; the output is compared under 'out'.",
+       "evidence": "src/gear_generator/swcom.py:971-973 and :3756. csharp/GearGenerator.Worker/GearSolidWorks.Features.cs:174 and :178. Four calls in each record."},
+      {"member": "Get6", "part": "4", "variant": "VT_BOOL", "byref": true,
+       "reason": "As Get6 part 2: the first by-reference boolean output (swcom._out_bool), compared by its initial value; the output is compared under 'out'.",
+       "evidence": "src/gear_generator/swcom.py:976-978 (_out_bool) and :3756. csharp/GearGenerator.Worker/GearSolidWorks.Features.cs:174 and :178. Four calls in each record."},
+      {"member": "Get6", "part": "5", "variant": "VT_BOOL", "byref": true,
+       "reason": "As Get6 part 4: the second by-reference boolean output, compared by its initial value; the output is compared under 'out'.",
+       "evidence": "src/gear_generator/swcom.py:976-978 and :3756. csharp/GearGenerator.Worker/GearSolidWorks.Features.cs:174 and :178. Four calls in each record."}
+    ]
+  },
+  "rules": [
+    {
+      "id": "gate-template",
+      "kind": "python-only",
+      "op": "invoke",
+      "member": "GetDocumentTemplate",
+      "args": [1, "", 0, 0.0, 0.0],
+      "result": {"path": "<redacted>", "ext": ".prtdot"},
+      "count": 1,
+      "phases": {"python": "open"},
+      "reason": "Python asks SolidWorks for the default part template before NewDocument (swcom.Session.default_template). On the isolated-part-creation route SW-Agent's preflight asks the same question with the same arguments (GetDocumentTemplate(swDocPART, \"\", 0, 0, 0)), outside the job and before the library is loaded, and keeps the answer as the plan's template; the library never asks.",
+      "evidence": "Python seq 3 in all three references. src/gear_generator/swcom.py:1581-1584 (default_template), :1622 (new_part). SW-Agent 690c698 src/SwAgent.Host/Jobs/AgentWritePreflight.cs:46-47 and :233-239 (Template: GetDocumentTemplate((int)swDocPART, \"\", 0, 0, 0), a .prtdot that exists), src/SwAgent.Host/Jobs/AgentWriteAct.cs:126 (the plan's template). csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:95-106 (NewPart refuses a named template and makes no COM call before ctx.Document)."
+    },
+    {
+      "id": "gate-new-part",
+      "kind": "renamed",
+      "python": {"op": "invoke", "member": "NewDocument", "args": [{"path": "<redacted>", "ext": ".prtdot"}, 0, 0.0, 0.0], "result": {"object": "CDispatch"}},
+      "csharp": {"op": "kit", "member": "ctx.Document", "args": []},
+      "count": 1,
+      "phases": {"python": "open", "csharp": "open"},
+      "reason": "The new part. Python makes it with ISldWorks.NewDocument(template, 0, 0, 0). SW-Agent's act makes it with the same call and arguments (NewDocument(template, 0, 0, 0)), checks it is a new visible untitled part, owns it as the change's artifact, and only then runs the extension entry on it, handed over as ctx.Document; the library logs that hand-over as a kit entry. From GetTitle on both sides describe the part with the same calls (GetTitle, GetPathName, GetType, Extension, GetUserPreferenceInteger(47, 0)), aligned and equal.",
+      "evidence": "Python seq 4, C# seq 1, in all three records; aligned from Python seq 5 / C# seq 2. src/gear_generator/swcom.py:1586-1597 (_new_document). csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:100 (log.Kit(\"ctx.Document\", ...)). SW-Agent 690c698 src/SwAgent.Host/Jobs/AgentWriteAct.cs:164 (NewDocument(template, 0, 0, 0)), :166-168 (new, visible, untitled), :222 (ExecuteInMemoryEdit on the created part), src/SwAgent.Host/Jobs/JobRunner.AgentWrites.cs:59 and src/SwAgent.Host/Jobs/ExtensionJobRunner.cs:89-112 (the entry runs inside the act)."
+    },
+    {
+      "id": "dimension-dialog-read",
+      "kind": "python-only",
+      "op": "invoke",
+      "member": "GetUserPreferenceToggle",
+      "args": [10],
+      "result": true,
+      "count": 1,
+      "phases": {"python": "open"},
+      "reason": "Python's begin_build reads swInputDimValOnCreate (10) to put it back at end_build. In the C# the read is SW-Agent's: Kit.Prefs.With reaches JournaledPreferences.With, which reads the original through SldWorksSettings (app.GetUserPreferenceToggle) and journals it before setting the value, inside SW-Agent and outside the library's log.",
+      "evidence": "Python seq 1 (result true; preference.inputDimValOnCreate.before true) in all three references. src/gear_generator/swcom.py:1546-1559 (begin_build). SW-Agent 690c698 src/SwAgent.Kit/Kit.Preferences.cs:12 and :36-43, src/SwAgent.Host/Jobs/AgentWriteAct.cs:396-408 (only toggle 10, only when params.preferences declares it), src/SwAgent.Host/Journal/JournaledPreferences.cs:21-22 (read and journal the original), src/SwAgent.Host/Journal/SolidWorksSettings.cs:59 (GetUserPreferenceToggle)."
+    },
+    {
+      "id": "dimension-dialog-off",
+      "kind": "renamed",
+      "python": {"op": "invoke", "member": "SetUserPreferenceToggle", "args": [10, false], "result": null},
+      "csharp": {"op": "kit", "member": "Kit.Prefs.With", "args": ["swInputDimValOnCreate", false]},
+      "count": 1,
+      "phases": {"python": "open", "csharp": "ops"},
+      "reason": "The dimension dialog off for AddDimension2. Python sets the toggle itself in begin_build, before NewDocument; the C# interpreter opens Kit.Prefs.With around the ops (PartBuild.RunOps), after the trig check and Kit.Batch, and SW-Agent sets the value and reads it back (SetAndVerify). No dimension is added between the two points on either side, so the order does not change what is built; the library's read log shows the preference false inside the scope.",
+      "evidence": "Python seq 2; C# seq 14 in all three records (C# result preference.inputDimValOnCreate.inside false). src/gear_generator/swcom.py:1559. csharp/GearGenerator.Jobs/PartBuild.cs:163-193 (RunOps: SetRebuildSuppressed(true), then WithDimensionDialogOff), csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:315-318. SW-Agent 690c698 src/SwAgent.Host/Journal/JournaledPreferences.cs:25 and :41-45 (set and verify), src/SwAgent.Host/Journal/SolidWorksSettings.cs:73 (SetUserPreferenceToggle)."
+    },
+    {
+      "id": "dimension-dialog-restore",
+      "kind": "renamed",
+      "python": {"op": "invoke", "member": "SetUserPreferenceToggle", "args": [10, true], "result": null},
+      "csharp": {"op": "kit", "member": "Kit.Prefs.With end", "args": []},
+      "count": 1,
+      "phases": {"python": "verify", "csharp": "ops"},
+      "reason": "The dimension dialog put back as the user had it. Python's end_build sets the value its begin_build read, which was true on this host for all three references, so the rule holds the argument true: a host where the preference starts false makes Python pass false and this rule fails until it is restated. Python puts it back last, after the rebuild and the verify reads; Kit.Prefs.With puts it back (in a finally, read back) when the ops finish, before Kit.Batch ends and before the C#'s ForceRebuild3. Neither the rebuild nor the verify reads add a dimension.",
+      "evidence": "Python seq 2111 / 2976 / 2564 (the last build entry); C# seq 1807 / 2555 / 2250 (spur_involute / helical / spur_arcs). src/gear_generator/swcom.py:1561-1568 (end_build), src/gear_generator/swbuild.py:749. csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:341. SW-Agent 690c698 src/SwAgent.Host/Journal/JournaledPreferences.cs:29-33 (restore in finally, verified, journal entry closed)."
+    },
+    {
+      "id": "batch-on",
+      "kind": "renamed",
+      "python": {"op": "put", "member": "CommandInProgress", "args": [true]},
+      "csharp": {"op": "kit", "member": "Kit.Batch", "args": []},
+      "count": 1,
+      "phases": {"python": "ops", "csharp": "ops"},
+      "reason": "Rebuilds held off while the ops go in. Python puts ISldWorks.CommandInProgress true itself (set_rebuild_suppressed, from swbuild._run); the C# interpreter calls SetRebuildSuppressed(true), which opens Kit.Batch(ctx.Document). On the creation route that is JournaledPartBatch.BeginInMemoryEdit with suppressGraphics false: it journals CommandInProgress and sets it true only if it was false, and touches no graphics flag.",
+      "evidence": "Python seq 16; C# seq 13, in all three records. src/gear_generator/swcom.py:1512-1518, src/gear_generator/swbuild.py:852. csharp/GearGenerator.Jobs/PartBuild.cs:165, csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:267-270. SW-Agent 690c698 src/SwAgent.Kit/Kit.cs:430-438, src/SwAgent.Host/Jobs/AgentWriteAct.cs:410-428, src/SwAgent.Host/Jobs/JournaledPartBatch.cs:47-53 (suppressGraphics: false) and :87-100."
+    },
+    {
+      "id": "batch-off",
+      "kind": "renamed",
+      "python": {"op": "put", "member": "CommandInProgress", "args": [false]},
+      "csharp": {"op": "kit", "member": "Kit.Batch end", "args": []},
+      "count": 1,
+      "phases": {"python": "ops", "csharp": "ops"},
+      "reason": "Rebuilds let through again. Python puts CommandInProgress false; disposing Kit.Batch first runs IModelDoc2.EditRebuild3 on the part (SW-Agent's own call, not in the library's log), compares every feature's error code with its baseline and fails on a new error, then puts CommandInProgress back. That EditRebuild3 is a rebuild the Python build does not make. Both sides then make the same GetType and ForceRebuild3(false) -> true, and every verify read after it is aligned and equal (exactly), so the extra rebuild left no difference the log shows.",
+      "evidence": "Python seq 1809 / 2557 / 2252; C# seq 1808 / 2556 / 2251; rebuild phase aligned after (Python 1810-1811 / 2558-2559 / 2253-2254, C# 1809-1810 / 2557-2558 / 2252-2253). src/gear_generator/swbuild.py:877. csharp/GearGenerator.Worker/GearSolidWorks.Document.cs:282-287. SW-Agent 690c698 src/SwAgent.Host/Jobs/JournaledPartBatch.cs:52 (part.EditRebuild3) and :120-145 (Dispose: rebuild, new errors, restore)."
+    }
+  ],
+  "namedFaults": [
+    {
+      "id": "csharp-rad-rounding",
+      "fixtures": ["helical"],
+      "gap": "The C# library converts degrees to radians as degrees * Math.PI / 180.0; Python's swcom uses math.radians, which CPython computes as degrees * (pi / 180). The two round differently, so the library passes InsertCutSwept5 a twist angle one unit in the last place away from Python's (13.586775433240762 deg: 0.23713396603913034 against 0.2371339660391303 rad), and the SystemValue read of that dimension returns the C#'s own value. This is not an early-binding finding: the port does not reproduce Python's arithmetic. It is a fault by PLAN-MCP §2.7 guard 1's definition. The dimension is linked to \"Twist Angle\" two calls later and the as-built equations are bit-identical, but the call the library made is not Python's. Rad() has one caller in the part library (SweepCut), so it applies to every plan with a SweepCut op. Closing it needs a library change (degrees * (Math.PI / 180.0)) and a new build; the diff at M0's 1e-12 argument tolerance hides it.",
+      "matches": [
+        {"member": "InsertCutSwept5", "part": "14", "phase": "ops", "python": 0.2371339660391303, "csharp": 0.23713396603913034},
+        {"member": "SystemValue", "part": "result", "phase": "ops", "python": 0.2371339660391303, "csharp": 0.23713396603913034}
+      ],
+      "evidence": "helical: Python seq 1896 / C# seq 1894 (InsertCutSwept5 argument 14); Python seq 1964 / C# seq 1962 (SystemValue result); then C# seq 1968-1972 Name 'Twist' and Add2 '\"Twist@Tooth Space\"= \"Twist Angle\"'. Job op SweepCut twist 13.586775433240762. csharp/GearGenerator.Worker/GearSolidWorks.cs:160 as it stood when measured (Rad) and GearSolidWorks.Special.cs:140 (its one caller); the 14:11 source snapshot the run was staged from has the same Rad (GearSolidWorks.cs:96, Special.cs:137). src/gear_generator/swcom.py:2288 (angle = math.radians(twist)). In CPython, math.radians(13.586775433240762) == 13.586775433240762 * (math.pi / 180) == 0.2371339660391303 and 13.586775433240762 * math.pi / 180.0 == 0.23713396603913034.",
+      "status": "fixed-in-source",
+      "fix": "csharp/GearGenerator.Worker/GearSolidWorks.cs:166, Rad = degrees * (Math.PI / 180.0), math.radians's arithmetic; held bit for bit to math.radians by csharp/GearGenerator.Worker.Tests/RadiansTests.cs and tests/test_worker_radians.py. Not staged into a worker library and not run on SolidWorks: the records diffed here predate it"
+    }
+  ]
+}

@@ -2,8 +2,9 @@
 
 **M1 is not complete.** Three of the nine M1 gear fixtures have been built by the C# library through SW-Agent's
 service and read back. Each matches its standalone Python reference build in every as-built measurement compared
-below. Nothing after the build is shown in C#: the automated live tooth-count edit was refused, no post-edit read
-exists, and the call logs were counted but not diffed. SW-Agent recorded three cleanup refusals. Each stopped before the close operation.
+below. SW-Agent refused the automated tooth-count edit in these runs. These records end before the post-edit read. SW-Agent recorded three cleanup refusals before the close operation.
+A subsequent [call-by-call comparison](CALL-LOG-2026.md) explains both spur logs and records four open differences
+in the historical helical run.
 
 All runs: SOLIDWORKS 2026 SP0 (revision 34.0.0), 2026-12-01. `part.build` ran as extension `gear-generator` 0.4.0,
 loaded from a development folder (`development: true`), on the `isolated-part-creation` route (agent-v1, agent-managed).
@@ -85,8 +86,8 @@ The client’s end-to-end round trips were 45.732 s (involute spur), 53.427 s (h
   mm³), `spur_arcs` 25 → 40 (26687.346028708624 mm³) and `helical` 25 → 26 (12151.420227916778 mm³). No C# read after
   an edit exists to compare them with.
 - **Call-log equivalence.** The counts are C# 2109, 2974 and 2562 against Python's build phase 2111, 2976 and 2564.
-  Both logs are complete, with no untraced members. They were not diffed, because no M1 call-differences file has been
-  reviewed. No member is claimed as proven in C# by guard 1.
+  The logs are complete, with no untraced members. The [call-by-call comparison](CALL-LOG-2026.md) reports the
+  per-fixture results. One helical angle argument, one dimension value and two transform reads differ in these recorded runs.
 - **Six fixtures with no C# build on record:** `spur_shifted`, `herringbone_grooved`, `ring_internal`, `bevel`,
   `crown` and `printed_dflat`. Private Python reference runs exist for all six kinds. The shifted spur used different inputs and needs a new reference. The layout fixture `layout_line_axis` has
   no C# build either.

@@ -1,0 +1,1161 @@
+{
+ "schema": "gear-generator/m1-call-log-comparison",
+ "schemaVersion": 1,
+ "guard": "PLAN-MCP §2.7 guard 1",
+ "differences": {
+  "sha256": "3fcfb3413df91312d8f0120f8e0007beb3d87c5423ae9e587f0e8588bf32ab21",
+  "rules": 7,
+  "namedFaults": 1,
+  "solidworksRevision": "34.0.0"
+ },
+ "argumentTolerance": 0.0,
+ "summary": [
+  {
+   "fixture": "spur_involute",
+   "verdict": "explained",
+   "python": 2111,
+   "csharp": 2109,
+   "aligned": 2104,
+   "explained": 7,
+   "unexplained": 0,
+   "onlyStrictFound": 0,
+   "namedFaults": {},
+   "faultStatus": {}
+  },
+  {
+   "fixture": "helical",
+   "verdict": "not-explained",
+   "python": 2976,
+   "csharp": 2974,
+   "aligned": 2969,
+   "explained": 7,
+   "unexplained": 4,
+   "onlyStrictFound": 2,
+   "namedFaults": {
+    "csharp-rad-rounding": 2
+   },
+   "faultStatus": {
+    "csharp-rad-rounding": "fixed-in-source"
+   }
+  },
+  {
+   "fixture": "spur_arcs",
+   "verdict": "explained",
+   "python": 2564,
+   "csharp": 2562,
+   "aligned": 2557,
+   "explained": 7,
+   "unexplained": 0,
+   "onlyStrictFound": 0,
+   "namedFaults": {},
+   "faultStatus": {}
+  }
+ ],
+ "cases": [
+  {
+   "fixture": "spur_involute",
+   "solidworksRevision": "34.0.0",
+   "plan": {
+    "kind": "spur",
+    "recipe": "A",
+    "opCount": 82,
+    "sha256": "d8895d4891a7e2f9071a2b345ec2add5cd0c25d2628ff5837a700588e93eb1c6"
+   },
+   "csharp": {
+    "title": "Part9",
+    "changeId": "c_01M8SH0B67KG8W4ED6SPEF8EMV",
+    "library": {
+     "name": "gear-generator",
+     "version": "0.4.0",
+     "form": "library"
+    },
+    "extensionDevelopment": true
+   },
+   "python": {
+    "identity": "<user document 1>",
+    "identityInSource": "scrubbed placeholder",
+    "tool": {
+     "name": "probe/csharp/reference.py",
+     "commit": "86a994a091bd68afcccf8828d1e832116b0154a6"
+    }
+   },
+   "verdict": "explained",
+   "counts": {
+    "python": 2111,
+    "csharp": 2109,
+    "aligned": 2104,
+    "explained": 7,
+    "unexplained": 0,
+    "otherPhasesNotDiffed": {
+     "python": {
+      "readback": 404,
+      "edit": 411
+     },
+     "csharpReadLog": 610
+    }
+   },
+   "argumentTolerance": 0.0,
+   "normalised": {
+    "variantsUnwrapped": 42,
+    "objectsTakenAsEqual": 884,
+    "pathsComparedByExtension": 0,
+    "numbersWithinTolerance": 0,
+    "resultsCompared": 2078,
+    "invokesWithoutResult": 0
+   },
+   "strict": {
+    "differencesFound": 0,
+    "pairsWithDifferences": 0,
+    "onlyStrictFound": 0,
+    "variantsAsDeclared": {
+     "Get6 2 VT_BSTR byref": 4,
+     "Get6 3 VT_BSTR byref": 4,
+     "Get6 4 VT_BOOL byref": 4,
+     "Get6 5 VT_BOOL byref": 4,
+     "Select4 1 VT_DISPATCH": 26
+    },
+    "objectPairs": 884,
+    "integralDoublesWrittenAsIntegers": 117,
+    "errors": {
+     "python": 0,
+     "csharp": 0
+    }
+   },
+   "phases": {
+    "anchors": {
+     "python": {
+      "getTitle": 5,
+      "trigAdd2": 11,
+      "trigDelete": 15,
+      "rebuild": 1811,
+      "rebuildMember": "ForceRebuild3"
+     },
+     "csharp": {
+      "getTitle": 2,
+      "trigAdd2": 8,
+      "trigDelete": 12,
+      "rebuild": 1810,
+      "rebuildMember": "ForceRebuild3"
+     }
+    },
+    "entries": {
+     "open": {
+      "python": 4,
+      "csharp": 1,
+      "aligned": 0
+     },
+     "document": {
+      "python": 6,
+      "csharp": 6,
+      "aligned": 6
+     },
+     "trig": {
+      "python": 5,
+      "csharp": 5,
+      "aligned": 5
+     },
+     "ops": {
+      "python": 1794,
+      "csharp": 1796,
+      "aligned": 1792
+     },
+     "rebuild": {
+      "python": 2,
+      "csharp": 2,
+      "aligned": 2
+     },
+     "verify": {
+      "python": 300,
+      "csharp": 299,
+      "aligned": 299
+     }
+    },
+    "crossPhasePairs": []
+   },
+   "identities": {
+    "python": {
+     "titleAt": {
+      "invoke GetTitle result": 1
+     },
+     "placeholders": {
+      "invoke GetDocumentTemplate result = redacted path (.prtdot)": 1,
+      "invoke Name result = <not specified>": 16,
+      "invoke NewDocument args[0] = redacted path (.prtdot)": 1
+     }
+    },
+    "csharp": {
+     "titleAt": {
+      "invoke GetTitle result": 1
+     },
+     "placeholders": {
+      "invoke Name result = <not specified>": 16
+     }
+    }
+   },
+   "rules": [
+    {
+     "id": "gate-template",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "gate-new-part",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open",
+      "csharp": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-read",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-off",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-restore",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "verify",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "batch-on",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "ops",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "batch-off",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "ops",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    }
+   ],
+   "explained": [
+    {
+     "rule": "gate-template",
+     "python": {
+      "seq": 3,
+      "op": "invoke",
+      "member": "GetDocumentTemplate",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "gate-new-part",
+     "python": {
+      "seq": 4,
+      "op": "invoke",
+      "member": "NewDocument",
+      "phase": "open"
+     },
+     "csharp": {
+      "seq": 1,
+      "op": "kit",
+      "member": "ctx.Document",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "dimension-dialog-read",
+     "python": {
+      "seq": 1,
+      "op": "invoke",
+      "member": "GetUserPreferenceToggle",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "dimension-dialog-off",
+     "python": {
+      "seq": 2,
+      "op": "invoke",
+      "member": "SetUserPreferenceToggle",
+      "phase": "open"
+     },
+     "csharp": {
+      "seq": 14,
+      "op": "kit",
+      "member": "Kit.Prefs.With",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "dimension-dialog-restore",
+     "python": {
+      "seq": 2111,
+      "op": "invoke",
+      "member": "SetUserPreferenceToggle",
+      "phase": "verify"
+     },
+     "csharp": {
+      "seq": 1807,
+      "op": "kit",
+      "member": "Kit.Prefs.With end",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "batch-on",
+     "python": {
+      "seq": 16,
+      "op": "put",
+      "member": "CommandInProgress",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 13,
+      "op": "kit",
+      "member": "Kit.Batch",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "batch-off",
+     "python": {
+      "seq": 1809,
+      "op": "put",
+      "member": "CommandInProgress",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 1808,
+      "op": "kit",
+      "member": "Kit.Batch end",
+      "phase": "ops"
+     }
+    }
+   ],
+   "outOfScope": [],
+   "unexplained": [],
+   "namedFaults": {},
+   "faultStatus": {},
+   "notes": [],
+   "atM0ArgumentTolerance": {
+    "tolerance": 1e-12,
+    "unexplained": 0,
+    "numbersWithinTolerance": 0,
+    "hiddenByTolerance": []
+   },
+   "problems": []
+  },
+  {
+   "fixture": "helical",
+   "solidworksRevision": "34.0.0",
+   "plan": {
+    "kind": "helical",
+    "recipe": "A",
+    "opCount": 104,
+    "sha256": "cb4d07cba104f23b091285bd3db22db959d5fe42c82990fcb1e1a5c981ae709f"
+   },
+   "csharp": {
+    "title": "Part10",
+    "changeId": "c_01M8SHD5NM3086EDB2F6KFVZ8K",
+    "library": {
+     "name": "gear-generator",
+     "version": "0.4.0",
+     "form": "library"
+    },
+    "extensionDevelopment": true
+   },
+   "python": {
+    "identity": "<python document>",
+    "identityInSource": "raw untitled name (withheld here)",
+    "tool": {
+     "name": "probe/csharp/reference.py",
+     "commit": "33ec42b6c1ab4e8e2a836bd3d4f62141752f32d9"
+    }
+   },
+   "verdict": "not-explained",
+   "counts": {
+    "python": 2976,
+    "csharp": 2974,
+    "aligned": 2969,
+    "explained": 7,
+    "unexplained": 4,
+    "otherPhasesNotDiffed": {
+     "python": {
+      "readback": 529,
+      "edit": 536
+     },
+     "csharpReadLog": 769
+    }
+   },
+   "argumentTolerance": 0.0,
+   "normalised": {
+    "variantsUnwrapped": 48,
+    "objectsTakenAsEqual": 1255,
+    "pathsComparedByExtension": 0,
+    "numbersWithinTolerance": 0,
+    "resultsCompared": 2932,
+    "invokesWithoutResult": 0
+   },
+   "strict": {
+    "differencesFound": 6,
+    "pairsWithDifferences": 4,
+    "onlyStrictFound": 2,
+    "variantsAsDeclared": {
+     "Get6 2 VT_BSTR byref": 4,
+     "Get6 3 VT_BSTR byref": 4,
+     "Get6 4 VT_BOOL byref": 4,
+     "Get6 5 VT_BOOL byref": 4,
+     "Select4 1 VT_DISPATCH": 32
+    },
+    "objectPairs": 1255,
+    "integralDoublesWrittenAsIntegers": 157,
+    "errors": {
+     "python": 0,
+     "csharp": 0
+    }
+   },
+   "phases": {
+    "anchors": {
+     "python": {
+      "getTitle": 5,
+      "trigAdd2": 11,
+      "trigDelete": 15,
+      "rebuild": 2559,
+      "rebuildMember": "ForceRebuild3"
+     },
+     "csharp": {
+      "getTitle": 2,
+      "trigAdd2": 8,
+      "trigDelete": 12,
+      "rebuild": 2558,
+      "rebuildMember": "ForceRebuild3"
+     }
+    },
+    "entries": {
+     "open": {
+      "python": 4,
+      "csharp": 1,
+      "aligned": 0
+     },
+     "document": {
+      "python": 6,
+      "csharp": 6,
+      "aligned": 6
+     },
+     "trig": {
+      "python": 5,
+      "csharp": 5,
+      "aligned": 5
+     },
+     "ops": {
+      "python": 2542,
+      "csharp": 2544,
+      "aligned": 2540
+     },
+     "rebuild": {
+      "python": 2,
+      "csharp": 2,
+      "aligned": 2
+     },
+     "verify": {
+      "python": 417,
+      "csharp": 416,
+      "aligned": 416
+     }
+    },
+    "crossPhasePairs": []
+   },
+   "identities": {
+    "python": {
+     "titleAt": {
+      "invoke GetTitle result": 1
+     },
+     "placeholders": {
+      "invoke GetDocumentTemplate result = redacted path (.prtdot)": 1,
+      "invoke Name result = <not specified>": 25,
+      "invoke NewDocument args[0] = redacted path (.prtdot)": 1
+     }
+    },
+    "csharp": {
+     "titleAt": {
+      "invoke GetTitle result": 1
+     },
+     "placeholders": {
+      "invoke Name result = <not specified>": 25
+     }
+    }
+   },
+   "rules": [
+    {
+     "id": "gate-template",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "gate-new-part",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open",
+      "csharp": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-read",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-off",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-restore",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "verify",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "batch-on",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "ops",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "batch-off",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "ops",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    }
+   ],
+   "explained": [
+    {
+     "rule": "gate-template",
+     "python": {
+      "seq": 3,
+      "op": "invoke",
+      "member": "GetDocumentTemplate",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "gate-new-part",
+     "python": {
+      "seq": 4,
+      "op": "invoke",
+      "member": "NewDocument",
+      "phase": "open"
+     },
+     "csharp": {
+      "seq": 1,
+      "op": "kit",
+      "member": "ctx.Document",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "dimension-dialog-read",
+     "python": {
+      "seq": 1,
+      "op": "invoke",
+      "member": "GetUserPreferenceToggle",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "dimension-dialog-off",
+     "python": {
+      "seq": 2,
+      "op": "invoke",
+      "member": "SetUserPreferenceToggle",
+      "phase": "open"
+     },
+     "csharp": {
+      "seq": 14,
+      "op": "kit",
+      "member": "Kit.Prefs.With",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "dimension-dialog-restore",
+     "python": {
+      "seq": 2976,
+      "op": "invoke",
+      "member": "SetUserPreferenceToggle",
+      "phase": "verify"
+     },
+     "csharp": {
+      "seq": 2555,
+      "op": "kit",
+      "member": "Kit.Prefs.With end",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "batch-on",
+     "python": {
+      "seq": 16,
+      "op": "put",
+      "member": "CommandInProgress",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 13,
+      "op": "kit",
+      "member": "Kit.Batch",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "batch-off",
+     "python": {
+      "seq": 2557,
+      "op": "put",
+      "member": "CommandInProgress",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 2556,
+      "op": "kit",
+      "member": "Kit.Batch end",
+      "phase": "ops"
+     }
+    }
+   ],
+   "outOfScope": [],
+   "unexplained": [
+    {
+     "foundBy": "exact",
+     "python": {
+      "seq": 1896,
+      "op": "invoke",
+      "member": "InsertCutSwept5",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 1894,
+      "op": "invoke",
+      "member": "InsertCutSwept5",
+      "phase": "ops"
+     },
+     "differing": [
+      {
+       "part": "14",
+       "python": 0.2371339660391303,
+       "csharp": 0.23713396603913034,
+       "ulps": 1
+      }
+     ],
+     "namedFault": "csharp-rad-rounding"
+    },
+    {
+     "foundBy": "exact",
+     "python": {
+      "seq": 1964,
+      "op": "invoke",
+      "member": "SystemValue",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 1962,
+      "op": "invoke",
+      "member": "SystemValue",
+      "phase": "ops"
+     },
+     "differing": [
+      {
+       "part": "result",
+       "python": 0.2371339660391303,
+       "csharp": 0.23713396603913034,
+       "ulps": 1
+      }
+     ],
+     "namedFault": "csharp-rad-rounding"
+    },
+    {
+     "foundBy": "strict",
+     "python": {
+      "seq": 1295,
+      "op": "invoke",
+      "member": "ArrayData",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 1293,
+      "op": "invoke",
+      "member": "ArrayData",
+      "phase": "ops"
+     },
+     "differing": [
+      {
+       "part": "result",
+       "at": "[9]",
+       "python": -0.0,
+       "csharp": 0,
+       "why": "signed zero",
+       "ulps": 0
+      },
+      {
+       "part": "result",
+       "at": "[10]",
+       "python": -0.0,
+       "csharp": 0,
+       "why": "signed zero",
+       "ulps": 0
+      }
+     ]
+    },
+    {
+     "foundBy": "strict",
+     "python": {
+      "seq": 1309,
+      "op": "invoke",
+      "member": "ArrayData",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 1307,
+      "op": "invoke",
+      "member": "ArrayData",
+      "phase": "ops"
+     },
+     "differing": [
+      {
+       "part": "result",
+       "at": "[9]",
+       "python": -0.0,
+       "csharp": 0,
+       "why": "signed zero",
+       "ulps": 0
+      },
+      {
+       "part": "result",
+       "at": "[10]",
+       "python": -0.0,
+       "csharp": 0,
+       "why": "signed zero",
+       "ulps": 0
+      }
+     ]
+    }
+   ],
+   "namedFaults": {
+    "csharp-rad-rounding": 2
+   },
+   "faultStatus": {
+    "csharp-rad-rounding": "fixed-in-source"
+   },
+   "notes": ["csharp-rad-rounding is fixed in source (csharp/GearGenerator.Worker/GearSolidWorks.cs:166, Rad = degrees * (Math.PI / 180.0), math.radians's arithmetic; held bit for bit to math.radians by csharp/GearGenerator.Worker.Tests/RadiansTests.cs and tests/test_worker_radians.py. Not staged into a worker library and not run on SolidWorks: the records diffed here predate it), but this record still shows it: it was made by a library from before the fix, so it cannot qualify helical. Only a new live build of helical, diffed here, can."],
+   "atM0ArgumentTolerance": {
+    "tolerance": 1e-12,
+    "unexplained": 0,
+    "numbersWithinTolerance": 2,
+    "hiddenByTolerance": [
+     {
+      "python": 1896,
+      "csharp": 1894,
+      "member": "InsertCutSwept5"
+     },
+     {
+      "python": 1964,
+      "csharp": 1962,
+      "member": "SystemValue"
+     }
+    ]
+   },
+   "problems": []
+  },
+  {
+   "fixture": "spur_arcs",
+   "solidworksRevision": "34.0.0",
+   "plan": {
+    "kind": "spur",
+    "recipe": "B",
+    "opCount": 103,
+    "sha256": "624279c8c8835b24879323f5c744fb22dc23f6f25a41e5dba26f788a60ed3fa3"
+   },
+   "csharp": {
+    "title": "Part11",
+    "changeId": "c_01M8SHJV5EYYRXQ1YP71DN5ESC",
+    "library": {
+     "name": "gear-generator",
+     "version": "0.4.0",
+     "form": "library"
+    },
+    "extensionDevelopment": true
+   },
+   "python": {
+    "identity": "<python document>",
+    "identityInSource": "raw untitled name (withheld here)",
+    "tool": {
+     "name": "probe/csharp/reference.py",
+     "commit": "33ec42b6c1ab4e8e2a836bd3d4f62141752f32d9"
+    }
+   },
+   "verdict": "explained",
+   "counts": {
+    "python": 2564,
+    "csharp": 2562,
+    "aligned": 2557,
+    "explained": 7,
+    "unexplained": 0,
+    "otherPhasesNotDiffed": {
+     "python": {
+      "readback": 414,
+      "edit": 421
+     },
+     "csharpReadLog": 630
+    }
+   },
+   "argumentTolerance": 0.0,
+   "normalised": {
+    "variantsUnwrapped": 70,
+    "objectsTakenAsEqual": 1093,
+    "pathsComparedByExtension": 0,
+    "numbersWithinTolerance": 0,
+    "resultsCompared": 2521,
+    "invokesWithoutResult": 0
+   },
+   "strict": {
+    "differencesFound": 0,
+    "pairsWithDifferences": 0,
+    "onlyStrictFound": 0,
+    "variantsAsDeclared": {
+     "Get6 2 VT_BSTR byref": 4,
+     "Get6 3 VT_BSTR byref": 4,
+     "Get6 4 VT_BOOL byref": 4,
+     "Get6 5 VT_BOOL byref": 4,
+     "Select4 1 VT_DISPATCH": 54
+    },
+    "objectPairs": 1093,
+    "integralDoublesWrittenAsIntegers": 216,
+    "errors": {
+     "python": 0,
+     "csharp": 0
+    }
+   },
+   "phases": {
+    "anchors": {
+     "python": {
+      "getTitle": 5,
+      "trigAdd2": 11,
+      "trigDelete": 15,
+      "rebuild": 2254,
+      "rebuildMember": "ForceRebuild3"
+     },
+     "csharp": {
+      "getTitle": 2,
+      "trigAdd2": 8,
+      "trigDelete": 12,
+      "rebuild": 2253,
+      "rebuildMember": "ForceRebuild3"
+     }
+    },
+    "entries": {
+     "open": {
+      "python": 4,
+      "csharp": 1,
+      "aligned": 0
+     },
+     "document": {
+      "python": 6,
+      "csharp": 6,
+      "aligned": 6
+     },
+     "trig": {
+      "python": 5,
+      "csharp": 5,
+      "aligned": 5
+     },
+     "ops": {
+      "python": 2237,
+      "csharp": 2239,
+      "aligned": 2235
+     },
+     "rebuild": {
+      "python": 2,
+      "csharp": 2,
+      "aligned": 2
+     },
+     "verify": {
+      "python": 310,
+      "csharp": 309,
+      "aligned": 309
+     }
+    },
+    "crossPhasePairs": []
+   },
+   "identities": {
+    "python": {
+     "titleAt": {
+      "invoke GetTitle result": 1
+     },
+     "placeholders": {
+      "invoke GetDocumentTemplate result = redacted path (.prtdot)": 1,
+      "invoke Name result = <not specified>": 16,
+      "invoke NewDocument args[0] = redacted path (.prtdot)": 1
+     }
+    },
+    "csharp": {
+     "titleAt": {
+      "invoke GetTitle result": 1
+     },
+     "placeholders": {
+      "invoke Name result = <not specified>": 16
+     }
+    }
+   },
+   "rules": [
+    {
+     "id": "gate-template",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "gate-new-part",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open",
+      "csharp": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-read",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-off",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "open",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "dimension-dialog-restore",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "verify",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "batch-on",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "ops",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    },
+    {
+     "id": "batch-off",
+     "count": 1,
+     "found": 1,
+     "ok": true,
+     "phases": {
+      "python": "ops",
+      "csharp": "ops"
+     },
+     "resultsHeld": true
+    }
+   ],
+   "explained": [
+    {
+     "rule": "gate-template",
+     "python": {
+      "seq": 3,
+      "op": "invoke",
+      "member": "GetDocumentTemplate",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "gate-new-part",
+     "python": {
+      "seq": 4,
+      "op": "invoke",
+      "member": "NewDocument",
+      "phase": "open"
+     },
+     "csharp": {
+      "seq": 1,
+      "op": "kit",
+      "member": "ctx.Document",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "dimension-dialog-read",
+     "python": {
+      "seq": 1,
+      "op": "invoke",
+      "member": "GetUserPreferenceToggle",
+      "phase": "open"
+     }
+    },
+    {
+     "rule": "dimension-dialog-off",
+     "python": {
+      "seq": 2,
+      "op": "invoke",
+      "member": "SetUserPreferenceToggle",
+      "phase": "open"
+     },
+     "csharp": {
+      "seq": 14,
+      "op": "kit",
+      "member": "Kit.Prefs.With",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "dimension-dialog-restore",
+     "python": {
+      "seq": 2564,
+      "op": "invoke",
+      "member": "SetUserPreferenceToggle",
+      "phase": "verify"
+     },
+     "csharp": {
+      "seq": 2250,
+      "op": "kit",
+      "member": "Kit.Prefs.With end",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "batch-on",
+     "python": {
+      "seq": 16,
+      "op": "put",
+      "member": "CommandInProgress",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 13,
+      "op": "kit",
+      "member": "Kit.Batch",
+      "phase": "ops"
+     }
+    },
+    {
+     "rule": "batch-off",
+     "python": {
+      "seq": 2252,
+      "op": "put",
+      "member": "CommandInProgress",
+      "phase": "ops"
+     },
+     "csharp": {
+      "seq": 2251,
+      "op": "kit",
+      "member": "Kit.Batch end",
+      "phase": "ops"
+     }
+    }
+   ],
+   "outOfScope": [],
+   "unexplained": [],
+   "namedFaults": {},
+   "faultStatus": {},
+   "notes": [],
+   "atM0ArgumentTolerance": {
+    "tolerance": 1e-12,
+    "unexplained": 0,
+    "numbersWithinTolerance": 0,
+    "hiddenByTolerance": []
+   },
+   "problems": []
+  }
+ ]
+}
