@@ -1,0 +1,11 @@
+{
+  "version": "0.4.0-dev.1",
+  "description": "Design preview for calculating gears, solving pairs, and checking a gearbox before CAD.",
+  "verifiedOn": [],
+  "frontend": {
+    "command": ["frontend/gear-generator-mcp.exe", "--installed"],
+    "service": "gear-generator",
+    "startupSeconds": 30
+  },
+  "skill": "skill/SKILL.md"
+}

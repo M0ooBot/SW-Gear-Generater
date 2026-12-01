@@ -137,13 +137,17 @@ class Server:
     does not offer is refused. Without it the server is the design-time server, unchanged."""
 
     def __init__(self, session: Optional[tools.Session] = None, live: Any = None,
-                 instructions: str = INSTRUCTIONS) -> None:
+                 instructions: str = INSTRUCTIONS, *, installed: bool = False) -> None:
+        if installed and live is not None:
+            raise ValueError("The installed catalogue only supports the design tools.")
         self.session = session or tools.Session()
         self.sessions: "OrderedDict[str, tools.Session]" = OrderedDict()
         self.protocol_version = ""
         self.live = live
         self.instructions = instructions
-        self.tools = list(schemas.TOOLS) + (list(live.tools) if live is not None else [])
+        self.installed = installed
+        self.tools = (schemas.installed_tools() if installed else
+                      list(schemas.TOOLS) + (list(live.tools) if live is not None else []))
 
     @property
     def initialized(self) -> bool:
@@ -155,7 +159,7 @@ class Server:
         metadata that names no session."""
         meta = params.get("_meta")
         routed = meta.get(CALL_META) if isinstance(meta, dict) else None
-        if routed is None:
+        if routed is None and not self.installed:
             return self.session
         label = routed.get("sessionLabel") if isinstance(routed, dict) else None
         if not isinstance(label, str) or not SESSION_LABEL.fullmatch(label):
@@ -245,7 +249,14 @@ class Server:
                               f"There is no tool {schemas.shown(name)}; tools/list says which there are.")
             if not isinstance(arguments, dict):
                 return _error(message_id, INVALID_PARAMS, "A tool's arguments are an object.")
-            return self._tool_answer(message_id, tools.call(session, name, arguments))
+            if self.installed and name == "gear_box" and (
+                arguments.get("action") not in schemas.BOX_DESIGN_ACTIONS or {"grant", "minutes"} & arguments.keys()
+            ):
+                return _error(message_id, INVALID_PARAMS, "The installed box takes get, load, or fromWorkbook.")
+            result = tools.call(session, name, arguments)
+            if self.installed and name == "gear_box":
+                result.pop("grantHeld", None)
+            return self._tool_answer(message_id, result)
         return _error(message_id, METHOD_NOT_FOUND, f"This server does not answer {schemas.shown(method)}.")
 
     def _tool_answer(self, message_id: Any, envelope: Dict[str, Any]) -> Dict[str, Any]:

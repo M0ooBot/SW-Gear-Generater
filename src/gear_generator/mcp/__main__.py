@@ -4,6 +4,7 @@
 (SPEC/09 X4), and exits. ``--live`` adds the live SolidWorks tools (``gear_make``, ``gear_save``, ``gear_discard``,
 ``gear_job``), which reach SW-Agent's service pipe under the agent's grant; ``--capabilities FILE`` (or
 ``GEAR_GENERATOR_MCP_CAPABILITIES``) names the record of which gear forms are qualified, and without it none is.
+``--installed`` serves the fixed design catalogue to SW-Agent's bridge and uses its per-call session labels.
 """
 
 from __future__ import annotations
@@ -21,13 +22,15 @@ SUMMARY = "Run the gear tools' MCP server on stdio: python -m gear_generator.mcp
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m gear_generator.mcp", description=SUMMARY)
     parser.add_argument("--tools", action="store_true", help="print the tool list as JSON and exit")
-    parser.add_argument("--live", action="store_true", help="offer the live SolidWorks tools through SW-Agent")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--live", action="store_true", help="offer the live SolidWorks tools through SW-Agent")
+    mode.add_argument("--installed", action="store_true", help="serve the reviewed design tools as a routed extension")
     parser.add_argument("--capabilities", metavar="FILE", help="with --live: the qualified-capabilities record")
     args = parser.parse_args(list(sys.argv[1:] if argv is None else argv))
     from . import schemas, server
     if args.capabilities and not args.live:
         parser.error("--capabilities is for --live")
-    srv = None
+    srv = server.Server(installed=True) if args.installed else None
     if args.live:
         from . import live_config, live_server
         try:

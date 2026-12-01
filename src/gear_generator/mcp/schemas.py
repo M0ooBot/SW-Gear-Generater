@@ -165,6 +165,13 @@ _WHERE = ("Diagnostics name what they are about: gear P, shaft S2, mesh P–W. A
           "and 2\" means the box's first and second shafts, and \"the Box's Allowable stress\" the box's "
           "allowableMpa.")
 
+BOX_DESIGN_DESCRIPTION = (
+    "The session's box: one gearbox design held in memory (shafts, gears, meshes). action get returns it as "
+    "JSON; load replaces it with the box given (keep the JSON get returned to carry on after a restart); "
+    "fromWorkbook replaces it with the gearbox an .xlsx workbook holds (a Windows path, C:\\…), refusing "
+    "what the box cannot hold yet (sleeves, dogs, hubs, sliding gears, modes, carriers)")
+BOX_DESIGN_ACTIONS = ("get", "load", "fromWorkbook")
+
 TOOLS: List[Dict[str, Any]] = [
     {
         "name": "gear_describe",
@@ -285,17 +292,14 @@ TOOLS: List[Dict[str, Any]] = [
         "name": "gear_box",
         "title": "The session's box",
         "description": (
-            "The session's box: one gearbox design held in memory (shafts, gears, meshes). action get returns it as "
-            "JSON; load replaces it with the box given (keep the JSON get returned to carry on after a restart); "
-            "fromWorkbook replaces it with the gearbox an .xlsx workbook holds (a Windows path, C:\\…), refusing "
-            "what the box cannot hold yet (sleeves, dogs, hubs, sliding gears, modes, carriers); grant hands the "
+            BOX_DESIGN_DESCRIPTION + "; grant hands the "
             "server a grant from SW-Agent's sw_grant_service for its later SolidWorks jobs, held in memory only "
             "and never shown, written or logged (give minutes as you gave sw_grant_service, blank 10: get then "
             "says when it has expired); dropGrant forgets it. Nothing here touches SolidWorks or writes a file."),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": _word(("get", "load", "fromWorkbook", "grant", "dropGrant"), "What to do."),
+                "action": _word((*BOX_DESIGN_ACTIONS, "grant", "dropGrant"), "What to do."),
                 "box": BOX,
                 "path": {"type": "string", "format": "sw-path", "minLength": 1, "maxLength": 260,
                          "description": "fromWorkbook: the workbook, a Windows path C:\\…\\name.xlsx."},
@@ -315,6 +319,20 @@ TOOLS: List[Dict[str, Any]] = [
 
 TOOL_NAMES = tuple(t["name"] for t in TOOLS)
 BY_NAME: Dict[str, Dict[str, Any]] = {t["name"]: t for t in TOOLS}
+
+
+def installed_tools() -> List[Dict[str, Any]]:
+    """The fixed design catalogue for SW-Agent. A routed design call never accepts a service grant."""
+    box = BY_NAME["gear_box"]
+    schema = box["inputSchema"]
+    return [
+        {**tool, "description": BOX_DESIGN_DESCRIPTION + ". Nothing here touches SolidWorks or writes a file.",
+         "inputSchema": {**schema, "properties": {
+             "action": _word(BOX_DESIGN_ACTIONS, "What to do."),
+             "box": schema["properties"]["box"], "path": schema["properties"]["path"]}}}
+        if tool is box else tool
+        for tool in TOOLS
+    ]
 
 # PLAN-MCP §1.2's SolidWorks tools: not offered until the phase that builds each through SW-Agent's worker (§5). A call
 # to one is refused with its sentence; nothing is simulated.

@@ -1,8 +1,9 @@
 """Entry point for the gear tools' MCP server as one file: PyInstaller's script for ``build.bat mcp`` (PLAN-MCP M5).
 
 The same as ``python -m gear_generator.mcp`` and the ``gear-generator-mcp`` console script: every argument
-(``--tools``, ``--live``, ``--capabilities FILE``) goes to :func:`gear_generator.mcp.__main__.main` unchanged, and its
-return is the exit code. ``main.py`` stays the desktop app's entry; nothing here imports the GUI, ``swcom`` or pywin32.
+(``--tools``, ``--live``, ``--capabilities FILE``, ``--installed``) goes to :func:`gear_generator.mcp.__main__.main`
+unchanged, and its return is the exit code. ``main.py`` stays the desktop app's entry; nothing here imports the GUI,
+``swcom`` or pywin32.
 """
 
 import os
