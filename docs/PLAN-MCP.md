@@ -397,7 +397,7 @@ Job kinds, each run under one SW-Agent route:
 | `part.build` | a new part | isolated part creation (today) |
 | `part.read` | a part | read-only |
 | `assembly.build` | a new assembly: layout part inserted, components, mates | assembly creation (X3) |
-| `assembly.edit` | an open assembly, the user's or ours: `AddComponent`, `Fix`, `Unfix`, `Place`, `Mate` only; then, when it made a gear mate and carries `turnTest`, the turn test inside SW-Agent's no-net-change scope | live assembly edit with `preserveExisting`, `mayChange` and the scope (SPEC/09 X3.2) |
+| `assembly.edit` | an open assembly, the user's or ours: `AddComponent`, `Fix`, `Unfix`, `Place`, `Mate`, and assembly-local equations for new mate dimensions; then, when it made a gear mate and carries `turnTest`, the turn test inside SW-Agent's no-net-change scope | live assembly edit with `preserveExisting`, `mayChange` and the scope (SPEC/09 X3.2) |
 | `assembly.read` | an open assembly: frames, mates, interference, the selection | read-only. UNPROVEN for interference: nobody has checked that `InterferenceDetectionManager` (options set, `Done()`: `swcom.py:3509-3530`) leaves every document, save flag and selection as SW-Agent's verified read requires. SPEC/09 X3 experiment 6 settles it; if it does not, interference runs as a live assembly edit with no net change. |
 | `assembly.turn` | any open assembly with a mesh this box made: the turn test alone, on demand (§2.8) | live assembly edit with `params.expectNoNetChange` (SPEC/09 X3.2) |
 

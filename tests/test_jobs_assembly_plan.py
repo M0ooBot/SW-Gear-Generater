@@ -896,6 +896,21 @@ def _fixture(name):
         return json.load(f)
 
 
+def session_a_placement(gear, at_face):
+    """Use the native Session A driver's explicit placement options for the face fixtures."""
+    if not at_face:
+        return {}
+    return dict(on_shaft={"P": "S1", "W": "S2"}[gear], at_mm=0, hold=ap.HOLD_TURNING)
+
+
+def test_native_session_a_placement_fields_match_the_c_sharp_face_fixtures():
+    p = ap.place_plan(ap.new_box(session_a(), LAYOUT), "P", part("P"), **session_a_placement("P", True))
+    w = ap.place_plan(p.box, "W", part("W"), phase_to="P", **session_a_placement("W", True))
+    for plan, name in ((p, "session_a_place_p_face"), (w, "session_a_place_w_face")):
+        wire = _fixture(f"{name}.job.json")
+        assert {k: v for k, v in wire.items() if k not in ("requestKey", "library", "components", "locators")} == plan.job_fields()
+
+
 def test_the_job_fields_are_versioned_typed_and_the_c_sharp_fixtures_own():
     """Finding 5: senses carry §2.3's {sameSense, axisA, axisB, originA, originB, meet}; the job fields come from the
     plan itself, and are what the C# assembly fixtures were written from."""

@@ -1,0 +1,124 @@
+{
+ "schema": 1,
+ "job": "assembly.edit",
+ "requestKey": "gj-m2-a-place-w",
+ "library": {
+  "name": "gear-generator",
+  "minVersion": "0.4.0"
+ },
+ "plan": {
+  "kind": "assembly",
+  "recipe": "",
+  "ops": [
+   {
+    "op": "AddGlobal",
+    "name": "W Face Z",
+    "expression": "5",
+    "radian_expression": ""
+   },
+   {
+    "op": "AddComponent",
+    "id": "gear2",
+    "path": "C:\\Work\\W.SLDPRT",
+    "at": [
+     60.0,
+     0.0,
+     -5.0
+    ]
+   },
+   {
+    "op": "Place",
+    "component": "gear2",
+    "rotation": [
+     0.9986295347545738,
+     -0.052335956242944126,
+     0.0,
+     0.052335956242944126,
+     0.9986295347545738,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "at": [
+     60.0,
+     0.0,
+     -5.0
+    ]
+   },
+   {
+    "op": "Fix",
+    "component": "gear2"
+   },
+   {
+    "op": "Unfix",
+    "component": "gear2"
+   },
+   {
+    "op": "Mate",
+    "id": "axis1",
+    "kind": "coincident",
+    "a": "gear2:Gear Axis",
+    "b": "layout:S2 Axis",
+    "value": 0.0,
+    "name": "W on S2 Axis",
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "flip": false
+   },
+   {
+    "op": "Mate",
+    "id": "along1",
+    "kind": "point distance",
+    "a": "gear2:origin",
+    "b": "layout:plane1",
+    "value": -5.0,
+    "name": "W along S2",
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "flip": false
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "D1@W along S2",
+    "expression": "\"W Face Z\"",
+    "radian_expression": ""
+   },
+   {
+    "op": "Rebuild"
+   }
+  ]
+ },
+ "components": {
+  "layout": {
+   "name": "Box_Layout-1",
+   "path": "C:\\Work\\Box_Layout.SLDPRT"
+  }
+ },
+ "senses": {},
+ "frames": {
+  "gear2": {
+   "rotation": [
+    0.9986295347545738,
+    -0.052335956242944126,
+    0.0,
+    0.052335956242944126,
+    0.9986295347545738,
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "at": [
+    60.0,
+    0.0,
+    -5.0
+   ]
+  }
+ },
+ "locators": []
+}

@@ -78,6 +78,10 @@ What SW-Agent's routes expect, read from its source at 690c698 and not run with 
   naming the whole set. A mesh therefore binds its two gears, the rest of their train the turn test reads, the gears
   its checks read in `frames`, and the layout. `MeshPlan.bound` alone (the two gears) is refused; the fixture generator's
   `needed_bindings` and `jobs/assembly_service.needed_bindings` mirror the rule. `assembly.read` binds what it reads.
+- **Assembly equations** in a build or edit use `AddGlobal` with a finite numeric literal and `LinkDimension`
+  to connect that global to the first dimension of a named mate created earlier in the same job.
+  The worker checks for existing global names before the batch and uses the native dimension name returned
+  when it makes that mate. Equation Manager refusal stops the job at the failed step.
 - **`testHooks`** is taken only by this bundle's assembly entries (`AssemblyEntryHost.Run(…, allowTestHooks: true)`);
   the production entry types in `GearGenerator.Assembly.Worker` refuse a job that carries it. `wrongFlip` is a
   non-empty list of distinct gear mate names this job makes, in an `assembly.edit` with a turn test. Each named mate is

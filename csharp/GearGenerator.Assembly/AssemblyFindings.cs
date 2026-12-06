@@ -158,9 +158,9 @@ public static class AssemblyFindings
     public const string JobAssemblyRead = "assembly.read";
     public const string JobAssemblyTurn = "assembly.turn";
 
-    /// <summary>The ops an assembly job builds (<c>OpCatalogue.AssemblyOps</c> and the one rebuild).</summary>
+    /// <summary>The ops an assembly job builds, including local equations and the one rebuild.</summary>
     public static readonly IReadOnlySet<string> Ops = new HashSet<string>(StringComparer.Ordinal)
     {
-        "NewAssembly", "AddComponent", "Fix", "Unfix", "Place", "Mate", "Rebuild",
+        "NewAssembly", "AddComponent", "Fix", "Unfix", "Place", "Mate", "AddGlobal", "LinkDimension", "Rebuild",
     };
 }

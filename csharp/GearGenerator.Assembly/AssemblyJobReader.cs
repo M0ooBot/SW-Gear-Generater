@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -244,6 +245,9 @@ public static partial class AssemblyJobReader
         var known = new HashSet<string>(job.Components.Keys, StringComparer.Ordinal);
         var inserted = new HashSet<string>(StringComparer.Ordinal);
         var mateNames = new HashSet<string>(StringComparer.Ordinal);
+        var globals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var mateDimensions = new HashSet<string>(StringComparer.Ordinal);
+        var linked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var op in ops)
         {
             switch (op)
@@ -268,6 +272,26 @@ public static partial class AssemblyJobReader
                     break;
                 case MateOp mate:
                     CheckMate(job, mate, known, mateNames);
+                    if (Jobs.Findings.ValuedMates.Contains(mate.MateKind) && LocalEquationName(mate.Name))
+                        mateDimensions.Add($"D1@{mate.Name}");
+                    break;
+                case AddGlobalOp global:
+                    if (!LocalEquationName(global.Name) || global.RadianExpression.Length != 0 ||
+                        !double.TryParse(global.Expression, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ||
+                        !double.IsFinite(value) || global.Expression.Any(char.IsControl))
+                        throw Refuse($"The assembly global {PyText.Repr(global.Name)} needs a local name and a finite numeric literal.");
+                    if (!globals.Add(global.Name))
+                        throw Refuse($"The assembly global {PyText.Repr(global.Name)} is added twice.");
+                    break;
+                case LinkDimensionOp link:
+                    if (!mateDimensions.Contains(link.Dimension))
+                        throw Refuse($"The link {PyText.Repr(link.Dimension)} must target a local dimension of a named mate this job has already made.");
+                    if (link.RadianExpression.Length != 0 ||
+                        link.Expression.Length < 3 || link.Expression[0] != '"' || link.Expression[^1] != '"' ||
+                        !globals.Contains(link.Expression[1..^1]))
+                        throw Refuse($"The link {PyText.Repr(link.Dimension)} must reference a global variable this job has already added.");
+                    if (!linked.Add(link.Dimension))
+                        throw Refuse($"The assembly dimension {PyText.Repr(link.Dimension)} is linked twice.");
                     break;
             }
         }
@@ -295,6 +319,10 @@ public static partial class AssemblyJobReader
             CheckHooks(job, hooks);
         CheckBindings(job);
     }
+
+    private static bool LocalEquationName(string name) =>
+        name.Length != 0 && name == name.Trim() &&
+        !name.Any(character => char.IsControl(character) || character is '"' or '@' or '=');
 
     /// <summary>
     /// The components a build or edit job must bind (PLAN-MCP §2.3 <c>components</c>), in order of first use: every

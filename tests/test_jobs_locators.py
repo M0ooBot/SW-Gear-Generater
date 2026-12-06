@@ -673,6 +673,37 @@ def test_receipt_listing_removed_or_changed_existing_work_is_not_taken_as_clean(
     assert all(p.endswith("contradicts itself and is not taken as clean.") for p in outcome.problems)
 
 
+def test_even_verified_equation_additions_do_not_pass_a_restoring_scope():
+    receipt = _receipt(
+        stage="verified", route="live-assembly-edit", writeContract="agent-v1", recoveryPolicy="agent-managed",
+        outcome="success", actDispatched=True, moved=[],
+        changed={"components": [], "mates": [], "equations": True, "features": None, "configurations": False},
+        addedEquations=[{"text": '"Extra"= 9', "global": True}],
+    )
+    restoring = {**SENT, "expectNoNetChange": True}
+    without_expectation = lc.judge_edit_receipt(receipt, DOC, restoring, GEARS)
+    assert "SW-Agent reported equation additions the edit did not request." in without_expectation.problems
+    with_expectation = lc.judge_edit_receipt(receipt, DOC, restoring, GEARS, expected_equations=[(True, "Extra", "9")])
+    assert any("did not verify" in problem for problem in with_expectation.problems)
+
+
+@pytest.mark.parametrize("known", [(_ident("new", lc.MATE), "Old Mate"), (None, "w along s2")])
+def test_equation_additions_cannot_reuse_a_known_mate(known):
+    receipt = _receipt(
+        stage="verified", route="live-assembly-edit", writeContract="agent-v1", recoveryPolicy="agent-managed",
+        outcome="success", actDispatched=True, moved=[],
+        created={"components": [], "mates": [_mate("new", "W along S2")]},
+        changed={"components": [], "mates": [], "equations": True, "features": None, "configurations": False},
+        addedEquations=[{"text": '"W Face Z"= 5', "global": True},
+                        {"text": '"D1@W along S2"= "W Face Z"', "global": False}],
+    )
+    expected = [(True, "W Face Z", "5"), (False, "D1@W along S2", '"W Face Z"')]
+    accepted = lc.judge_edit_receipt(receipt, DOC, SENT, GEARS, expected_equations=expected)
+    assert not accepted.problems
+    refused = lc.judge_edit_receipt(receipt, DOC, SENT, GEARS, expected_equations=expected, known_mates=[known])
+    assert any("unique new mate" in problem for problem in refused.problems)
+
+
 def test_receipt_names_components_the_edit_left_dirty():
     outcome = lc.judge_edit_receipt(_receipt(dirtyComponents=["Cover-1"]), DOC, SENT, GEARS[1:])
     assert "The edit left these components' documents with unsaved changes: Cover-1." in outcome.notes
@@ -943,20 +974,35 @@ def test_params_and_receipt_are_the_live_edits():
     # One absent mayChange identity refuses the whole edit (live_edit_params' ``present``).
     assert "params.mayChange contains a component identity absent from the assembly." in options
     act = _source("src/SwAgent.Host/Jobs/AgentWriteAct.Assembly.cs")
-    body = act[act.index("return JsonSerializer.SerializeToNode(new"):]
-    body = body[:body.index("}, Wire)")]
+    # The older host returns the serialized receipt directly. The newer host adds optional proof to it first.
+    serialized = re.search(r'(return|var receipt =)\s+JsonSerializer\.SerializeToNode\(new\s*\{\s*summary = '
+                           r'"Ran the live assembly edit and verified saved files\."', act)
+    assert serialized, "The verified live assembly edit receipt was not found."
+    body, end, after_body = act[serialized.start():].partition("}, Wire)")
+    assert end, "The live assembly edit receipt must use the public Wire serialization."
     for key in ("published.Created", "published.Removed", "changed = new { components", "published.Moved",
                 "returned =", "unprotected =", "dirtyComponents =", "saveFlagSet =", "occurrences ="):
         assert key in body, key
     assert "equations = published.EquationsChanged, features = published.FeaturesChanged, configurations =" in body
     # Why judge_edit_receipt does not judge moves again: SW-Agent's own check, before any receipt, fails the change
     # on a removal, a change or a move outside the identities it resolved for mayChange.
-    guard = act[act.index("if (options.PreserveExisting &&"):act.index("return JsonSerializer.SerializeToNode(new")]
+    guard_start = act.index("if (options.PreserveExisting &&")
+    guard = act[guard_start:serialized.start()]
     assert "difference.Moved.Any(motion => !allowedMoves.Contains(motion.Before.Identity))" in guard
     assert "throw new IOException" in guard
     # A failed edit's differences are the "assemblyDifference" finding, written before that check.
     assert act.index('report(new("assemblyDifference", target.Path, JsonSerializer.Serialize(published, Wire)));') \
-        < act.index("if (options.PreserveExisting &&")
+        < guard_start
+    if serialized.group(1) != "return":
+        preservation = _source("src/SwAgent.Host/Jobs/AssemblyEquationPreservation.cs")
+        assert _record_fields(preservation, "AddedAssemblyEquation") == ("text", "global")
+        assert "options.PreserveExisting && difference.EquationsChanged && failure is null" in act[:guard_start]
+        assert "out addedEquations)" in act[:guard_start] and "equationBlocker is not null" in guard
+        assert re.match(r'!\.AsObject\(\);\s*if \(!options\.ExpectNoNetChange && addedEquations\.Length != 0\)\s*'
+                        r'receipt\["addedEquations"\] = JsonSerializer\.SerializeToNode\(addedEquations, Wire\);\s*'
+                        r'return receipt;', after_body)
+    else:
+        assert '"addedEquations"' not in act
     preflight = _source("src/SwAgent.Host/Jobs/AgentWritePreflight.cs")
     assert "Wire = new(JsonSerializerDefaults.Web)" in preflight
 

@@ -6,6 +6,8 @@ Everything here is produced by the repository's own Python, never typed by hand:
   (P 20 teeth on S1 at the origin, W 60 on S2 at x = 60 mm, module 1.5, both Z+) planned by
   ``jobs.assembly_plan.place_plan`` and ``mesh_plan``, each op written by ``jobs.serialise.op_to_data``, with the
   senses, frames and turn test ``mesh_plan`` gives.
+* ``session_a_place_p_face.job.json`` / ``session_a_place_w_face.job.json``: the placements with an explicit
+  zero front-face position, as sent by the native Session A driver.
 * ``ring_mesh.job.json``: a 20-tooth pinion in a 60-tooth ring, meshed the same way.
 * ``bevel_reducer_mesh*.job.json`` and ``bevel_reducer.box.json``: the bevel reducer's meshes (a 90° bevel pair among
   them), in order, and where each gear was placed.
@@ -129,20 +131,24 @@ def write(name: str, data) -> None:
 
 
 def session_a() -> None:
-    spec = fixtures.session_a()
-    box = ap.new_box(spec, fixtures.LAYOUT)
-    first = ap.place_plan(box, "P", fixtures.part("P"))
-    assert not first.problems(), first.problems()
-    write("session_a_place_p.job.json", job(first.job_fields(), "gj-m2-a-place-p"))
-    box = first.box
-    second = ap.place_plan(box, "W", fixtures.part("W"), phase_to="P")
-    assert not second.problems(), second.problems()
-    write("session_a_place_w.job.json",
-          job(second.job_fields(), "gj-m2-a-place-w", components=component_names(box, "Box_Layout-1")))
-    box = second.box
-    mesh = ap.mesh_plan(box, "P", "W", read_frames=read_back(box))
+    box = ap.new_box(fixtures.session_a(), fixtures.LAYOUT)
+
+    def placements(at_face, suffix):
+        first = ap.place_plan(box, "P", fixtures.part("P"), **fixtures.session_a_placement("P", at_face))
+        assert not first.problems(), first.problems()
+        write(f"session_a_place_p{suffix}.job.json", job(first.job_fields(), "gj-m2-a-place-p"))
+        second = ap.place_plan(first.box, "W", fixtures.part("W"), phase_to="P",
+                               **fixtures.session_a_placement("W", at_face))
+        assert not second.problems(), second.problems()
+        write(f"session_a_place_w{suffix}.job.json",
+              job(second.job_fields(), "gj-m2-a-place-w", components=component_names(first.box, "Box_Layout-1")))
+        return second.box
+
+    placements(True, "_face")
+    centred = placements(False, "")
+    mesh = ap.mesh_plan(centred, "P", "W", read_frames=read_back(centred))
     assert not mesh.problems(), mesh.problems()
-    write("session_a_mesh.job.json", mesh_job(box, mesh, "gj-m2-a-mesh"))
+    write("session_a_mesh.job.json", mesh_job(centred, mesh, "gj-m2-a-mesh"))
 
 
 def ring() -> None:

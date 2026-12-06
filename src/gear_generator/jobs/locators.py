@@ -60,6 +60,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from .. import findings
+from ..gears.equations import EquationError, split_equation
 from ..store import same_path
 from ..workbook.layout import Frame
 
@@ -945,7 +946,7 @@ def difference_from_findings(findings: object, document_ref: str) -> Optional[Ed
     return edit_difference(found[0]["detail"], document_ref) if found else None
 
 
-def _difference_sentences(difference: EditDifference) -> List[str]:
+def _difference_sentences(difference: EditDifference, *, equations_verified: bool = False) -> List[str]:
     out: List[str] = []
     for occurrence in difference.removed_components:
         out.append(f"The edit removed {occurrence.name}, which was in the assembly before it.")
@@ -956,7 +957,7 @@ def _difference_sentences(difference: EditDifference) -> List[str]:
                    f"{_occurrence_change(before, after)}.")
     for _, name in difference.changed_mates:
         out.append(f"The edit changed the mate {name}.")
-    for flag, words in ((difference.equations, "the assembly's equations"),
+    for flag, words in ((difference.equations and not equations_verified, "the assembly's equations"),
                         (difference.features, "the assembly's own features"),
                         (difference.configurations, "the assembly's configurations")):
         if flag:
@@ -964,17 +965,67 @@ def _difference_sentences(difference: EditDifference) -> List[str]:
     return out
 
 
+EquationAddition = Tuple[bool, str, str]  # global, local Equation Manager name, expression
+
+
+def _verified_equation_additions(receipt: Mapping[str, Any], params: Mapping[str, Any], difference: EditDifference,
+                                 expected: Sequence[EquationAddition],
+                                 known_mates: Sequence[Tuple[Optional[str], str]]) -> Tuple[bool, Optional[str]]:
+    if not expected:
+        if "addedEquations" in receipt:
+            return False, "SW-Agent reported equation additions the edit did not request."
+        return False, None
+    verified_route = (
+        receipt.get("stage"), receipt.get("route"), receipt.get("writeContract"),
+        receipt.get("recoveryPolicy"), receipt.get("outcome"),
+    ) == ("verified", "live-assembly-edit", "agent-v1", "agent-managed", "success")
+    if (not verified_route or receipt.get("actDispatched") is not True
+            or not difference.equations or params.get("expectNoNetChange") is True):
+        return False, "SW-Agent did not verify the requested assembly equation additions on the live edit route."
+
+    rows = receipt.get("addedEquations")
+    if not isinstance(rows, list) or len(rows) != len(expected):
+        return False, "SW-Agent did not report exactly the requested assembly equation additions."
+    if len({name.casefold() for _, name, _ in expected}) != len(expected):
+        return False, "The requested assembly equations do not have unique targets."
+    for row, (is_global, name, expression) in zip(rows, expected):
+        if not isinstance(row, Mapping) or set(row) != {"text", "global"} or row["global"] is not is_global:
+            return False, "SW-Agent reported a malformed or unexpected assembly equation addition."
+        text = row["text"]
+        if not isinstance(text, str) or any(ord(character) < 32 or ord(character) == 127 for character in text):
+            return False, "SW-Agent reported unreadable assembly equation text."
+        try:
+            actual_name, actual_expression = split_equation(text)
+        except EquationError:
+            return False, "SW-Agent reported unreadable assembly equation text."
+        if (actual_name, actual_expression.strip(" ")) != (name, expression.strip(" ")):
+            return False, f"The verified assembly equation does not match the requested addition {name!r}."
+        if not is_global:
+            mate = name.partition("@")[2]
+            matches = [(token, native) for token, native in difference.created_mates
+                       if native.casefold() == mate.casefold()]
+            if len(matches) != 1 or matches[0][1] != mate:
+                return False, f"SW-Agent did not identify a unique new mate for the equation {name!r}."
+            token = matches[0][0]
+            if (sum(identity == token for identity, _ in difference.created_mates) != 1
+                    or any(identity == token or native.casefold() == mate.casefold() for identity, native in known_mates)):
+                return False, f"SW-Agent did not identify a unique new mate for the equation {name!r}."
+    return True, None
+
+
 def judge_edit_receipt(receipt: Mapping[str, Any], document_ref: str, params: Mapping[str, Any],
-                       box_components: Sequence[str]) -> EditOutcome:
+                       box_components: Sequence[str], *,
+                       expected_equations: Sequence[EquationAddition] = (),
+                       known_mates: Sequence[Tuple[Optional[str], str]] = ()) -> EditOutcome:
     """The receipt of a live assembly edit of ``document_ref`` sent with ``params`` (SW-Agent's own result, as
     ``AgentWriteAct.Assembly`` returns it), said for the tool.
 
     SW-Agent returns a receipt only for an edit that passed its own preservation check, which matches ``mayChange``
     by persistent id; Python can compare identity texts only. So moves are not judged again here: each is said, as
     the edit let it. What would contradict the check (an existing item removed or changed, the equations, features or
-    configurations changed, or a move when ``mayChange`` was empty) is a problem, so a receipt that says so is never
-    passed as clean. Said in the result (``notes``): each move; every component the turn test carried round and that
-    came back that is not a box gear or one this edit created (``returned``); box gears not found in the receipt's
+    configurations changed, or a move when ``mayChange`` was empty) is a problem. The one permitted equation delta
+    is a verified native addition matching each requested equation in order, with every link on a newly created mate.
+    Said in the result (``notes``): each move; every component the turn test carried round and that came back that is not a box gear or one this edit created (``returned``); box gears not found in the receipt's
     components under the identity text the box holds (``unresolved``: SW-Agent must resolve them, and until it does
     the returned components cannot be told from the box's gears, so they are ``unclassified``, not ``carried``); the
     component documents that were dirty before the edit and so are not in the checked copy (``unprotected``); those
@@ -1007,7 +1058,11 @@ def judge_edit_receipt(receipt: Mapping[str, Any], document_ref: str, params: Ma
 
     contradiction = ("; SW-Agent returns a receipt only for an edit that kept everything existing, so this receipt "
                      "contradicts itself and is not taken as clean.")
-    problems = [s[:-1] + contradiction for s in _difference_sentences(difference)]
+    equations_verified, equation_problem = _verified_equation_additions(
+        receipt, params, difference, expected_equations, known_mates)
+    problems = [s[:-1] + contradiction for s in _difference_sentences(difference, equations_verified=equations_verified)]
+    if equation_problem:
+        problems.append(equation_problem)
     notes: List[str] = []
     for before, after in difference.moved:
         how = motion_words(before.transform, after.transform, before.name)
