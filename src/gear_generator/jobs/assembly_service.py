@@ -91,6 +91,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple, Union
 
 from .. import findings
+from ..gears.base import VALUED_MATES
 from ..store import same_path
 from ..workbook import layout
 from ..workbook.layout import CARRIER_ID_SUFFIX, Frame
@@ -1641,6 +1642,32 @@ def _land_raw_failure(request: AssemblyRequest, answer: ServiceResult, why: str)
                            error_message=error.get("message") if isinstance(error.get("message"), str) else None)
 
 
+def _expected_edit_equations(request: AssemblyRequest, result: JobResult) -> Tuple[List[lc.EquationAddition], List[str]]:
+    """Join planned links to the actual dimension names of this job's newly made mates."""
+    rows: List[lc.EquationAddition] = []
+    globals_added = set()
+    local_mates = set()
+    for op in request.job["plan"]["ops"]:
+        if op["op"] == "Mate":
+            if op["name"] in result.created.mates and op["kind"] in VALUED_MATES:
+                local_mates.add(op["name"])
+        elif op["op"] == "AddGlobal":
+            globals_added.add(op["name"])
+            rows.append((True, op["name"], op["expression"]))
+        elif op["op"] == "LinkDimension":
+            logical = op["dimension"]
+            _, _, mate = logical.partition("@")
+            native = result.dimensions.get(logical, "")
+            if (logical != f"D1@{mate}" or mate not in local_mates
+                    or not re.fullmatch(r"D[1-9][0-9]*@" + re.escape(mate), native)):
+                return [], [f"The worker did not identify a local dimension on a newly made mate for {logical!r}."]
+            expression = op["expression"]
+            if not (expression.startswith('"') and expression.endswith('"') and expression[1:-1] in globals_added):
+                return [], [f"The requested mate link {logical!r} does not refer to a global this edit added."]
+            rows.append((False, native, expression))
+    return rows, []
+
+
 def _land_clean(request: AssemblyRequest, outcome: JobOutcome, whole: Mapping[str, Any], change_id: Optional[str],
                 notes: List[str]) -> AssemblyLanding:
     result = outcome.result
@@ -1650,6 +1677,8 @@ def _land_clean(request: AssemblyRequest, outcome: JobOutcome, whole: Mapping[st
     kept: Optional[AssemblyRecord] = None
     receipt = None
     occurrences: Tuple[Mapping[str, Any], ...] = ()
+    if request.kind != ENTRY_EDIT and "addedEquations" in whole:
+        problems.append("SW-Agent reported live-edit equation additions for a different route.")
     if request.kind == ENTRY_BUILD:
         ref = document.get("documentRef")
         try:
@@ -1686,8 +1715,11 @@ def _land_clean(request: AssemblyRequest, outcome: JobOutcome, whole: Mapping[st
         if result.document.title and document.get("title") and result.document.title != document.get("title"):
             problems.append(f"The job edited {result.document.title!r} and SW-Agent's receipt is for "
                             f"{document.get('title')!r}.")
+        equations, equation_problems = _expected_edit_equations(request, result)
+        problems += equation_problems
         try:
-            receipt = lc.judge_edit_receipt(whole, doc_ref, request.params, request.record.identities())
+            receipt = lc.judge_edit_receipt(whole, doc_ref, request.params, request.record.identities(),
+                                            expected_equations=equations)
         except LocatorError as exc:
             raise AssemblyServiceError(f"SW-Agent's receipt for the edit cannot be read: {exc}") from None
         problems += receipt.problems

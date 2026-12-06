@@ -673,6 +673,20 @@ def test_receipt_listing_removed_or_changed_existing_work_is_not_taken_as_clean(
     assert all(p.endswith("contradicts itself and is not taken as clean.") for p in outcome.problems)
 
 
+def test_even_verified_equation_additions_do_not_pass_a_restoring_scope():
+    receipt = _receipt(
+        stage="verified", route="live-assembly-edit", writeContract="agent-v1", recoveryPolicy="agent-managed",
+        outcome="success", actDispatched=True, moved=[],
+        changed={"components": [], "mates": [], "equations": True, "features": None, "configurations": False},
+        addedEquations=[{"text": '"Extra"= 9', "global": True}],
+    )
+    restoring = {**SENT, "expectNoNetChange": True}
+    without_expectation = lc.judge_edit_receipt(receipt, DOC, restoring, GEARS)
+    assert "SW-Agent reported equation additions the edit did not request." in without_expectation.problems
+    with_expectation = lc.judge_edit_receipt(receipt, DOC, restoring, GEARS, expected_equations=[(True, "Extra", "9")])
+    assert any("did not verify" in problem for problem in with_expectation.problems)
+
+
 def test_receipt_names_components_the_edit_left_dirty():
     outcome = lc.judge_edit_receipt(_receipt(dirtyComponents=["Cover-1"]), DOC, SENT, GEARS[1:])
     assert "The edit left these components' documents with unsaved changes: Cover-1." in outcome.notes

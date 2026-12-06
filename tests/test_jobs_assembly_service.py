@@ -85,7 +85,8 @@ class World:
         self.mate_status = 1                 # findings.ADD_MATE_NO_ERROR
         self.constrained = 2                 # findings.COMPONENT_UNDER_DEFINED
         self.turn_ok = True
-        self.created_override = None         # callable(created) -> created, the receipt's created components
+        self.created_override = None
+        self.edit_receipt_override = None         # callable(created) -> created, the receipt's created components
         self.extra_occurrences = []
 
     # -- SW-Agent's records
@@ -159,6 +160,8 @@ class World:
                 self.mates[name] = f"{name}@{change_id}"
                 made.append(name)
                 result["created"]["mates"].append(name)
+                if op["kind"] == "point distance":
+                    result["dimensions"][f"D1@{name}"] = f"D1@{name}"
                 if op["kind"] == "gear":
                     turning += [s.partition(":")[0] for s in (op["a"], op["b"])]
         result["rebuilt"] = True
@@ -225,15 +228,26 @@ class World:
                                    "document": self.document()}],
                     "verification": {"bystandersPreserved": True, "noNativeSave": True},
                     "openedComponentInputs": data["targets"], "stage": "verified"}
-        return {"ok": True, "summary": "Ran the live assembly edit and verified saved files.", "changeId": change,
+        additions = [
+            {"text": f'"{op.get("name", op.get("dimension"))}"= {op["expression"]}', "global": op["op"] == "AddGlobal"}
+            for op in data["job"]["plan"]["ops"] if op["op"] in ("AddGlobal", "LinkDimension")
+        ]
+        receipt = {"ok": True, "summary": "Ran the live assembly edit and verified saved files.", "changeId": change,
                 "result": result, "document": self.document(),
                 "created": {"components": created, "mates": created_mates},
                 "removed": {"components": [], "mates": []},
                 "occurrences": [self.occurrence(n) for n in self.parts] + self.extra_occurrences,
-                "changed": {"components": [], "mates": [], "equations": False, "features": None,
+                "changed": {"components": [], "mates": [], "equations": bool(additions), "features": None,
                             "configurations": False},
                 "nativeRebuildSamples": [], "moved": [], "returned": [], "unprotected": [], "dirtyComponents": [],
-                "saveFlagSet": False, "artifacts": [], "stage": "verified"}
+                "saveFlagSet": False, "artifacts": [], "stage": "verified", "route": "live-assembly-edit",
+                "writeContract": "agent-v1", "recoveryPolicy": "agent-managed", "outcome": "success",
+                "actDispatched": True}
+        if additions:
+            receipt["addedEquations"] = additions
+        if self.edit_receipt_override:
+            self.edit_receipt_override(receipt)
+        return receipt
 
     def read_target(self):
         return self.path or f"doc:{self.title}"
@@ -313,6 +327,38 @@ def test_native_session_a_sends_exactly_the_c_sharp_face_placement_fixtures(worl
     assert same_as_fixture(sent["gj-m2-a-place-p"], "session_a_place_p_face") == []
     assert same_as_fixture(sent["gj-m2-a-place-w"], "session_a_place_w_face") == ["layout"]
     assert placed["second"].ok, placed["second"].problems
+
+
+@pytest.mark.parametrize(("change_receipt", "problem"), [
+    (lambda r: r.pop("addedEquations"), "did not report exactly"),
+    (lambda r: r["addedEquations"].append({"text": '"Extra"= 9', "global": True}), "did not report exactly"),
+    (lambda r: r["addedEquations"].reverse(), "unexpected assembly equation"),
+    (lambda r: r["addedEquations"][0].update(global_=True), "unexpected assembly equation"),
+    (lambda r: r["addedEquations"][0].update(text='"W Face Z"= 15'), "does not match"),
+    (lambda r: r["addedEquations"][1].update(text='"D1@W along S2"= "Other"'), "does not match"),
+    (lambda r: r["addedEquations"][1].update(text='"D1@W along S2"= "W Face Z"\n'), "unreadable"),
+    (lambda r: r["result"]["dimensions"].update({"D1@W along S2": "D1@P along S1"}), "local dimension"),
+    (lambda r: r["result"]["dimensions"].update({"D1@W along S2": "D1@W along S2@W-1"}), "local dimension"),
+    (lambda r: r["created"]["mates"].pop(), "unique new mate"),
+    (lambda r: r["changed"].update(equations=False), "did not verify"),
+    (lambda r: r.update(stage="failed"), "did not verify"),
+    (lambda r: r.update(actDispatched=False), "did not verify"),
+    (lambda r: r["changed"].update(configurations=True), "changed the assembly's configurations"),
+])
+def test_face_placement_requires_the_exact_verified_additions(world, transport, change_receipt, problem):
+    world.edit_receipt_override = change_receipt
+    placed = session(world, transport, through="w", at_face=True)
+    assert not placed["second"].ok
+    assert any(problem in sentence for sentence in placed["second"].problems)
+    assert placed["first"].record.component("gear1") == placed["second"].record.component("gear1")
+    assert placed["second"].record.component("gear2") is None
+
+
+def test_unrequested_additions_do_not_pass_a_plain_edit(world, transport):
+    world.edit_receipt_override = lambda r: r.update(addedEquations=[{"text": '"Extra"= 9', "global": True}])
+    placed = session(world, transport, through="w")
+    assert not placed["second"].ok
+    assert "SW-Agent reported equation additions the edit did not request." in placed["second"].problems
 
 
 def test_the_build_route_is_assembly_creation_with_the_saved_parts_as_targets(world, transport):
