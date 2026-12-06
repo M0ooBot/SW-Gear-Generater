@@ -1719,7 +1719,8 @@ def _land_clean(request: AssemblyRequest, outcome: JobOutcome, whole: Mapping[st
         problems += equation_problems
         try:
             receipt = lc.judge_edit_receipt(whole, doc_ref, request.params, request.record.identities(),
-                                            expected_equations=equations)
+                                            expected_equations=equations,
+                                            known_mates=[(mate.identity, mate.name) for mate in request.record.mates])
         except LocatorError as exc:
             raise AssemblyServiceError(f"SW-Agent's receipt for the edit cannot be read: {exc}") from None
         problems += receipt.problems

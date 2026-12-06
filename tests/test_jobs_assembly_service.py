@@ -340,6 +340,7 @@ def test_native_session_a_sends_exactly_the_c_sharp_face_placement_fixtures(worl
     (lambda r: r["result"]["dimensions"].update({"D1@W along S2": "D1@P along S1"}), "local dimension"),
     (lambda r: r["result"]["dimensions"].update({"D1@W along S2": "D1@W along S2@W-1"}), "local dimension"),
     (lambda r: r["created"]["mates"].pop(), "unique new mate"),
+    (lambda r: r["created"]["mates"][0].update(identity=r["created"]["mates"][1]["identity"]), "unique new mate"),
     (lambda r: r["changed"].update(equations=False), "did not verify"),
     (lambda r: r.update(stage="failed"), "did not verify"),
     (lambda r: r.update(actDispatched=False), "did not verify"),

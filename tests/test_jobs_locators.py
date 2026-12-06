@@ -687,6 +687,23 @@ def test_even_verified_equation_additions_do_not_pass_a_restoring_scope():
     assert any("did not verify" in problem for problem in with_expectation.problems)
 
 
+@pytest.mark.parametrize("known", [(_ident("new", lc.MATE), "Old Mate"), (None, "w along s2")])
+def test_equation_additions_cannot_reuse_a_known_mate(known):
+    receipt = _receipt(
+        stage="verified", route="live-assembly-edit", writeContract="agent-v1", recoveryPolicy="agent-managed",
+        outcome="success", actDispatched=True, moved=[],
+        created={"components": [], "mates": [_mate("new", "W along S2")]},
+        changed={"components": [], "mates": [], "equations": True, "features": None, "configurations": False},
+        addedEquations=[{"text": '"W Face Z"= 5', "global": True},
+                        {"text": '"D1@W along S2"= "W Face Z"', "global": False}],
+    )
+    expected = [(True, "W Face Z", "5"), (False, "D1@W along S2", '"W Face Z"')]
+    accepted = lc.judge_edit_receipt(receipt, DOC, SENT, GEARS, expected_equations=expected)
+    assert not accepted.problems
+    refused = lc.judge_edit_receipt(receipt, DOC, SENT, GEARS, expected_equations=expected, known_mates=[known])
+    assert any("unique new mate" in problem for problem in refused.problems)
+
+
 def test_receipt_names_components_the_edit_left_dirty():
     outcome = lc.judge_edit_receipt(_receipt(dirtyComponents=["Cover-1"]), DOC, SENT, GEARS[1:])
     assert "The edit left these components' documents with unsaved changes: Cover-1." in outcome.notes

@@ -969,7 +969,8 @@ EquationAddition = Tuple[bool, str, str]  # global, local Equation Manager name,
 
 
 def _verified_equation_additions(receipt: Mapping[str, Any], params: Mapping[str, Any], difference: EditDifference,
-                                 expected: Sequence[EquationAddition]) -> Tuple[bool, Optional[str]]:
+                                 expected: Sequence[EquationAddition],
+                                 known_mates: Sequence[Tuple[Optional[str], str]]) -> Tuple[bool, Optional[str]]:
     if not expected:
         if "addedEquations" in receipt:
             return False, "SW-Agent reported equation additions the edit did not request."
@@ -1001,15 +1002,21 @@ def _verified_equation_additions(receipt: Mapping[str, Any], params: Mapping[str
             return False, f"The verified assembly equation does not match the requested addition {name!r}."
         if not is_global:
             mate = name.partition("@")[2]
-            matches = [native for _, native in difference.created_mates if native.casefold() == mate.casefold()]
-            if matches != [mate]:
+            matches = [(token, native) for token, native in difference.created_mates
+                       if native.casefold() == mate.casefold()]
+            if len(matches) != 1 or matches[0][1] != mate:
+                return False, f"SW-Agent did not identify a unique new mate for the equation {name!r}."
+            token = matches[0][0]
+            if (sum(identity == token for identity, _ in difference.created_mates) != 1
+                    or any(identity == token or native.casefold() == mate.casefold() for identity, native in known_mates)):
                 return False, f"SW-Agent did not identify a unique new mate for the equation {name!r}."
     return True, None
 
 
 def judge_edit_receipt(receipt: Mapping[str, Any], document_ref: str, params: Mapping[str, Any],
                        box_components: Sequence[str], *,
-                       expected_equations: Sequence[EquationAddition] = ()) -> EditOutcome:
+                       expected_equations: Sequence[EquationAddition] = (),
+                       known_mates: Sequence[Tuple[Optional[str], str]] = ()) -> EditOutcome:
     """The receipt of a live assembly edit of ``document_ref`` sent with ``params`` (SW-Agent's own result, as
     ``AgentWriteAct.Assembly`` returns it), said for the tool.
 
@@ -1051,7 +1058,8 @@ def judge_edit_receipt(receipt: Mapping[str, Any], document_ref: str, params: Ma
 
     contradiction = ("; SW-Agent returns a receipt only for an edit that kept everything existing, so this receipt "
                      "contradicts itself and is not taken as clean.")
-    equations_verified, equation_problem = _verified_equation_additions(receipt, params, difference, expected_equations)
+    equations_verified, equation_problem = _verified_equation_additions(
+        receipt, params, difference, expected_equations, known_mates)
     problems = [s[:-1] + contradiction for s in _difference_sentences(difference, equations_verified=equations_verified)]
     if equation_problem:
         problems.append(equation_problem)
