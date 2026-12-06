@@ -29,7 +29,7 @@ from gear_generator.jobs import locators as lc
 from gear_generator.jobs import service
 from gear_generator.jobs.result import LAYER_CLEAN, LAYER_JOB, LAYER_SW_AGENT, MateReading
 from gear_generator.workbook import layout
-from test_jobs_assembly_plan import LAYOUT, TURNED, part, ring_session, session_a
+from test_jobs_assembly_plan import LAYOUT, TURNED, part, ring_session, session_a, session_a_placement
 from test_jobs_service import GRANT, FakeBridge, make
 from test_workbook_gearbox import SETTLED
 
@@ -257,16 +257,16 @@ def send(transport, request):
     return asv.land(request, transport.run(request.job, request.route, wait_seconds=5))
 
 
-def session(world, transport, *, through="mesh", turn_test=True):
+def session(world, transport, *, through="mesh", turn_test=True, at_face=False):
     """PLAN-MCP §1.4 session A through the service: place P (build), place W (edit), read, mesh."""
     box = ap.new_box(session_a(), LAYOUT)
-    p = ap.place_plan(box, "P", part("P"))
+    p = ap.place_plan(box, "P", part("P"), **session_a_placement("P", at_face))
     first = send(transport, asv.build_request(p, "gj-m2-a-place-p", extension=DEV))
     assert first.ok, first.problems
     out = {"p": p, "first": first}
     if through == "p":
         return out
-    w = ap.place_plan(p.box, "W", part("W"), phase_to="P")
+    w = ap.place_plan(p.box, "W", part("W"), phase_to="P", **session_a_placement("W", at_face))
     second = send(transport, asv.edit_request(w, first.record, world.document(), "gj-m2-a-place-w", extension=DEV))
     out.update(w=w, second=second)
     if through == "w":
@@ -305,6 +305,14 @@ def test_session_a_sends_exactly_the_jobs_the_c_sharp_library_is_tested_on(world
     assert same_as_fixture(sent["gj-m2-a-mesh"], "session_a_mesh") == ["gear1", "gear2", "layout"]
     assert list(sent["gj-m2-a-mesh"])[:5] == ["schema", "job", "requestKey", "library", "plan"]
     assert s["meshed"].ok, s["meshed"].problems
+
+
+def test_native_session_a_sends_exactly_the_c_sharp_face_placement_fixtures(world, transport):
+    placed = session(world, transport, through="w", at_face=True)
+    sent = {d["job"]["requestKey"]: d["job"] for d in world.sent}
+    assert same_as_fixture(sent["gj-m2-a-place-p"], "session_a_place_p_face") == []
+    assert same_as_fixture(sent["gj-m2-a-place-w"], "session_a_place_w_face") == ["layout"]
+    assert placed["second"].ok, placed["second"].problems
 
 
 def test_the_build_route_is_assembly_creation_with_the_saved_parts_as_targets(world, transport):

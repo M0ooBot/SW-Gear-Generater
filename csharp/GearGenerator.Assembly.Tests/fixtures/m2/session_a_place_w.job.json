@@ -11,19 +11,13 @@
   "recipe": "",
   "ops": [
    {
-    "op": "AddGlobal",
-    "name": "W Face Z",
-    "expression": "5",
-    "radian_expression": ""
-   },
-   {
     "op": "AddComponent",
     "id": "gear2",
     "path": "C:\\Work\\W.SLDPRT",
     "at": [
      60.0,
      0.0,
-     -5.0
+     0.0
     ]
    },
    {
@@ -43,7 +37,7 @@
     "at": [
      60.0,
      0.0,
-     -5.0
+     0.0
     ]
    },
    {
@@ -71,22 +65,16 @@
    {
     "op": "Mate",
     "id": "along1",
-    "kind": "point distance",
+    "kind": "point",
     "a": "gear2:origin",
     "b": "layout:plane1",
-    "value": -5.0,
+    "value": 0.0,
     "name": "W along S2",
     "ratio": [
      1.0,
      1.0
     ],
     "flip": false
-   },
-   {
-    "op": "LinkDimension",
-    "dimension": "D1@W along S2",
-    "expression": "\"W Face Z\"",
-    "radian_expression": ""
    },
    {
     "op": "Rebuild"
@@ -116,7 +104,7 @@
    "at": [
     60.0,
     0.0,
-    -5.0
+    0.0
    ]
   }
  },
