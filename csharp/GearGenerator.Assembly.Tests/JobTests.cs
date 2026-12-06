@@ -69,8 +69,8 @@ public sealed class ReaderTests
     }
 
     [Theory]
-    [InlineData("session_a_place_p.job.json", "assembly.build", 11, 0)]
-    [InlineData("session_a_place_w.job.json", "assembly.edit", 7, 1)]
+    [InlineData("session_a_place_p.job.json", "assembly.build", 13, 0)]
+    [InlineData("session_a_place_w.job.json", "assembly.edit", 9, 1)]
     [InlineData("session_a_mesh.job.json", "assembly.edit", 2, 3)]
     [InlineData("ring_mesh.job.json", "assembly.edit", 2, 3)]
     public void ReadsWhatPythonPlanned(string name, string kind, int ops, int components)
@@ -112,7 +112,7 @@ public sealed class ReaderTests
         { "session_a_mesh.job.json", j => j["plan"]!["ops"]!.AsArray().RemoveAt(1), "rebuilds once, as its last step" },
         { "session_a_mesh.job.json", j => j["senses"]!["P meshes W"]!["axisB"] = new JsonArray(0.0, 1.0, 0.0), "doesn't say" },
         { "session_a_place_p.job.json", j => j["frames"]!.AsObject().Remove("gear1"), "carries no frame to read it back" },
-        { "session_a_place_p.job.json", j => j["plan"]!["ops"]![2]!["rotation"] = new JsonArray(1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0), "not a rotation" },
+        { "session_a_place_p.job.json", j => j["plan"]!["ops"]![3]!["rotation"] = new JsonArray(1.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 1.0), "not a rotation" },
         { "session_a_place_p.job.json", j => j["plan"]!["ops"]![0]!["template"] = "C:\\t.asmdot", "template other than" },
         { "session_a_place_w.job.json", j => j["plan"]!["ops"]!.AsArray().Insert(0, new JsonObject { ["op"] = "NewAssembly", ["template"] = "" }), "makes no document" },
         { "session_a_place_w.job.json", j => j["components"]!.AsObject().Remove("layout"), "neither inserted by this change nor one the box holds" },
@@ -131,6 +131,24 @@ public sealed class ReaderTests
         var fake = new FakeAssembly();
         var result = AssemblyJobs.Run(text, fake, CancellationToken.None);
         Assert.False(result.Ok);
+        Assert.Empty(fake.Calls);
+    }
+
+    [Theory]
+    [InlineData("AddGlobal", "expression", "Infinity", "finite numeric literal")]
+    [InlineData("AddGlobal", "name", "P Face Z@Child", "local name")]
+    [InlineData("LinkDimension", "dimension", "D1@P along S1@P-1", "local dimension")]
+    [InlineData("LinkDimension", "dimension", "D1@Existing Mate", "local dimension")]
+    [InlineData("LinkDimension", "expression", "\"Other Global\"", "already added")]
+    [InlineData("LinkDimension", "expression", "\"P Face Z\"\n", "already added")]
+    public void RefusesUnsafeAssemblyEquationsBeforeMakingAnything(string op, string field, string value, string why)
+    {
+        var text = Fixtures.Edited("session_a_place_p.job.json", job =>
+            job["plan"]!["ops"]!.AsArray().Single(step => step!["op"]!.GetValue<string>() == op)![field] = value);
+        var fake = new FakeAssembly();
+        var result = AssemblyJobs.Run(text, fake, CancellationToken.None);
+        Assert.False(result.Ok);
+        Assert.Contains(why, result.FailureMessage);
         Assert.Empty(fake.Calls);
     }
 
@@ -184,6 +202,12 @@ public sealed class RunTests
         Assert.True(fake.Calls.IndexOf("AddComponent5 C:\\Work\\Box_Layout.SLDPRT") > batch);
         Assert.True(fake.Calls.LastIndexOf("ForceRebuild3") > end, "the one rebuild comes after the batch");
         Assert.Equal(0, fake.RestoringScopes);
+        Assert.Equal(["\"P Face Z\"= 5", "\"D1@P along S1\"= \"P Face Z\""], fake.EquationTexts);
+        Assert.Equal("D1@P along S1", result.Dimensions["D1@P along S1"]);
+        Assert.True(fake.Calls.IndexOf("Add2 \"P Face Z\"= 5") > batch);
+        Assert.True(fake.Calls.IndexOf("AddMate5 point distance gear1:origin ~ layout:plane1") <
+                    fake.Calls.IndexOf("Add2 \"D1@P along S1\"= \"P Face Z\""));
+        Assert.True(fake.Calls.IndexOf("Add2 \"D1@P along S1\"= \"P Face Z\"") < end);
         var json = result.ToJson();
         Assert.Equal("assembly.build", json["job"]!.GetValue<string>());
         Assert.Equal(new JsonArray("Assem1").ToJsonString(), json["created"]!["documents"]!.ToJsonString());
@@ -196,11 +220,51 @@ public sealed class RunTests
     {
         var job = Fixtures.Job("session_a_place_w.job.json");
         var fake = Fixtures.AssemblyFor(job);
+        fake.EquationTexts.AddRange(["\"P Face Z\"= 5", "\"D1@P along S1\"= \"P Face Z\""]);
         var result = Run("session_a_place_w.job.json", fake);
         Assert.True(result.Ok, result.FailureMessage);
+        Assert.Equal(["\"P Face Z\"= 5", "\"D1@P along S1\"= \"P Face Z\"",
+                      "\"W Face Z\"= 5", "\"D1@W along S2\"= \"W Face Z\""], fake.EquationTexts);
+        Assert.True(result.Rebuilt);
         Assert.Equal(["W-1"], result.CreatedComponents);
         Assert.Contains("find Box_Layout-1", fake.Calls);
         Assert.Equal(job.Frames["gear2"].Rotation, fake.Parts["W-1"].Frame.Rotation);
+    }
+
+    [Theory]
+    [InlineData("w face z")]
+    [InlineData("D1@W along S2")]
+    public void PlacementRefusesExistingEquationTargetsBeforeChangingTheAssembly(string name)
+    {
+        const string fixture = "session_a_place_w.job.json";
+        var fake = Fixtures.AssemblyFor(Fixtures.Job(fixture));
+        var equation = PyText.EquationText(name, "42");
+        fake.EquationTexts.Add(equation);
+        var result = Run(fixture, fake);
+        Assert.False(result.Ok);
+        Assert.Contains("An existing equation already uses", result.FailureMessage);
+        Assert.Equal([equation], fake.EquationTexts);
+        Assert.Empty(result.CreatedComponents);
+        Assert.Empty(result.CreatedMates);
+        Assert.DoesNotContain("Kit.Batch", fake.Calls);
+    }
+
+    [Fact]
+    public void ARefusedMateLinkLeavesCreatedObjectsForCleanupWithoutRebuilding()
+    {
+        var fake = new FakeAssembly
+        {
+            Fault = call => call == "Add2 \"D1@P along S1\"= \"P Face Z\""
+                ? new SolidWorksRefusalException("The Equation Manager refused the link.") : null,
+        };
+        var result = Run("session_a_place_p.job.json", fake);
+        Assert.False(result.Ok);
+        Assert.StartsWith("link", result.StoppedAt, StringComparison.Ordinal);
+        Assert.Contains("refused the link", result.FailureMessage);
+        Assert.Equal(["Box_Layout-1", "P-1"], result.CreatedComponents);
+        Assert.Equal(["P on S1 Axis", "P along S1"], result.CreatedMates);
+        Assert.Equal(["\"P Face Z\"= 5"], fake.EquationTexts);
+        Assert.DoesNotContain("ForceRebuild3", fake.Calls);
     }
 
     [Fact]
@@ -339,10 +403,10 @@ public sealed class RunTests
     public void AMateSolidWorksRefusesStopsThePlacementAndLeavesWhatWasMade()
     {
         var fake = new FakeAssembly();
-        fake.RefuseMate = kind => kind == "point";
+        fake.RefuseMate = kind => kind == "point distance";
         var result = Run("session_a_place_p.job.json", fake);
         Assert.False(result.Ok);
-        Assert.StartsWith("mate    point gear1:origin ~ layout:plane1", result.StoppedAt, StringComparison.Ordinal);
+        Assert.StartsWith("mate    point distance -5 gear1:origin ~ layout:plane1", result.StoppedAt, StringComparison.Ordinal);
         Assert.Equal(["P on S1 Axis"], result.CreatedMates);
         Assert.Equal(["Box_Layout-1", "P-1"], result.CreatedComponents);
         Assert.DoesNotContain("ForceRebuild3", fake.Calls);

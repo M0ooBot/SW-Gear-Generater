@@ -46,6 +46,12 @@ public static class AssemblyBuild
                 return result;
             cancel.ThrowIfCancellationRequested();
 
+            if (job.Plan.Ops.OfType<AddGlobalOp>().Any() &&
+                !Step(result, "the Equation Manager", () => CheckEquationTargets(sw,
+                    job.Plan.Ops.OfType<AddGlobalOp>().Select(op => op.Name)
+                        .Concat(job.Plan.Ops.OfType<LinkDimensionOp>().Select(op => op.Dimension)))))
+                return result;
+
             var made = new OrderedDictionary<string, string>(StringComparer.Ordinal);
             var gearOf = GearNames(job);
             var batched = Step(result, "the batch", () => sw.WithBatch(() => RunOps(job, sw, result, made, gearOf, cancel)));
@@ -189,6 +195,16 @@ public static class AssemblyBuild
                 result.CreatedComponents.Add(kept);
                 return $"component {kept}";
             }
+            case AddGlobalOp global:
+                sw.AddGlobalVariable(global.Name, global.Expression);
+                return Describe.Op(global);
+            case LinkDimensionOp link:
+                if (!result.Dimensions.TryGetValue(link.Dimension, out var dimension))
+                    throw new SolidWorksRefusalException($"The mate dimension {PyText.Repr(link.Dimension)} was not found.");
+                if (dimension != link.Dimension)
+                    CheckEquationTargets(sw, [dimension]);
+                sw.LinkDimension(dimension, link.Expression);
+                return Describe.Op(link);
             case FixOp fix:
                 sw.FixComponent(fix.Component);
                 return $"fixed {fix.Component}";
@@ -202,6 +218,21 @@ public static class AssemblyBuild
                 return Mate(job, sw, mate, result, made, gearOf);
             default:
                 throw new JobRefusedException($"The {op.Kind} step is not an assembly step.");
+        }
+    }
+
+    private static void CheckEquationTargets(IGearAssembly sw, IEnumerable<string> targets)
+    {
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in sw.Equations())
+        {
+            if (PyText.SplitEquation(row.Text) is { } equation)
+                existing.Add(equation.Name);
+        }
+        foreach (var target in targets)
+        {
+            if (existing.Contains(target))
+                throw new SolidWorksRefusalException($"An existing equation already uses {PyText.Repr(target)}.");
         }
     }
 

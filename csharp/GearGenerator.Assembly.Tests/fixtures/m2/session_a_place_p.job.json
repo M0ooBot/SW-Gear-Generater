@@ -15,6 +15,12 @@
     "template": ""
    },
    {
+    "op": "AddGlobal",
+    "name": "P Face Z",
+    "expression": "5",
+    "radian_expression": ""
+   },
+   {
     "op": "AddComponent",
     "id": "layout",
     "path": "C:\\Work\\Box_Layout.SLDPRT",
@@ -55,7 +61,7 @@
     "at": [
      0.0,
      0.0,
-     0.0
+     -5.0
     ]
    },
    {
@@ -75,7 +81,7 @@
     "at": [
      0.0,
      0.0,
-     0.0
+     -5.0
     ]
    },
    {
@@ -103,16 +109,22 @@
    {
     "op": "Mate",
     "id": "along1",
-    "kind": "point",
+    "kind": "point distance",
     "a": "gear1:origin",
     "b": "layout:plane1",
-    "value": 0.0,
+    "value": -5.0,
     "name": "P along S1",
     "ratio": [
      1.0,
      1.0
     ],
     "flip": false
+   },
+   {
+    "op": "LinkDimension",
+    "dimension": "D1@P along S1",
+    "expression": "\"P Face Z\"",
+    "radian_expression": ""
    },
    {
     "op": "Rebuild"
@@ -155,7 +167,7 @@
    "at": [
     0.0,
     0.0,
-    0.0
+    -5.0
    ]
   }
  },

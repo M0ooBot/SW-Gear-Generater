@@ -131,15 +131,16 @@ def write(name: str, data) -> None:
 def session_a() -> None:
     spec = fixtures.session_a()
     box = ap.new_box(spec, fixtures.LAYOUT)
-    first = ap.place_plan(box, "P", fixtures.part("P"))
+    first = ap.place_plan(box, "P", fixtures.part("P"), on_shaft="S1", at_mm=0, hold=ap.HOLD_TURNING)
     assert not first.problems(), first.problems()
     write("session_a_place_p.job.json", job(first.job_fields(), "gj-m2-a-place-p"))
     box = first.box
-    second = ap.place_plan(box, "W", fixtures.part("W"), phase_to="P")
+    second = ap.place_plan(box, "W", fixtures.part("W"), on_shaft="S2", at_mm=0, hold=ap.HOLD_TURNING, phase_to="P")
     assert not second.problems(), second.problems()
     write("session_a_place_w.job.json",
           job(second.job_fields(), "gj-m2-a-place-w", components=component_names(box, "Box_Layout-1")))
-    box = second.box
+    # Keep the existing mesh case on the default gear-centre placements.
+    box = fixtures.placed_box(spec, W={"phase_to": "P"})
     mesh = ap.mesh_plan(box, "P", "W", read_frames=read_back(box))
     assert not mesh.problems(), mesh.problems()
     write("session_a_mesh.job.json", mesh_job(box, mesh, "gj-m2-a-mesh"))
