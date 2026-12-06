@@ -974,20 +974,35 @@ def test_params_and_receipt_are_the_live_edits():
     # One absent mayChange identity refuses the whole edit (live_edit_params' ``present``).
     assert "params.mayChange contains a component identity absent from the assembly." in options
     act = _source("src/SwAgent.Host/Jobs/AgentWriteAct.Assembly.cs")
-    body = act[act.index("return JsonSerializer.SerializeToNode(new"):]
-    body = body[:body.index("}, Wire)")]
+    # The older host returns the serialized receipt directly. The newer host adds optional proof to it first.
+    serialized = re.search(r'(return|var receipt =)\s+JsonSerializer\.SerializeToNode\(new\s*\{\s*summary = '
+                           r'"Ran the live assembly edit and verified saved files\."', act)
+    assert serialized, "The verified live assembly edit receipt was not found."
+    body, end, after_body = act[serialized.start():].partition("}, Wire)")
+    assert end, "The live assembly edit receipt must use the public Wire serialization."
     for key in ("published.Created", "published.Removed", "changed = new { components", "published.Moved",
                 "returned =", "unprotected =", "dirtyComponents =", "saveFlagSet =", "occurrences ="):
         assert key in body, key
     assert "equations = published.EquationsChanged, features = published.FeaturesChanged, configurations =" in body
     # Why judge_edit_receipt does not judge moves again: SW-Agent's own check, before any receipt, fails the change
     # on a removal, a change or a move outside the identities it resolved for mayChange.
-    guard = act[act.index("if (options.PreserveExisting &&"):act.index("return JsonSerializer.SerializeToNode(new")]
+    guard_start = act.index("if (options.PreserveExisting &&")
+    guard = act[guard_start:serialized.start()]
     assert "difference.Moved.Any(motion => !allowedMoves.Contains(motion.Before.Identity))" in guard
     assert "throw new IOException" in guard
     # A failed edit's differences are the "assemblyDifference" finding, written before that check.
     assert act.index('report(new("assemblyDifference", target.Path, JsonSerializer.Serialize(published, Wire)));') \
-        < act.index("if (options.PreserveExisting &&")
+        < guard_start
+    if serialized.group(1) != "return":
+        preservation = _source("src/SwAgent.Host/Jobs/AssemblyEquationPreservation.cs")
+        assert _record_fields(preservation, "AddedAssemblyEquation") == ("text", "global")
+        assert "options.PreserveExisting && difference.EquationsChanged && failure is null" in act[:guard_start]
+        assert "out addedEquations)" in act[:guard_start] and "equationBlocker is not null" in guard
+        assert re.match(r'!\.AsObject\(\);\s*if \(!options\.ExpectNoNetChange && addedEquations\.Length != 0\)\s*'
+                        r'receipt\["addedEquations"\] = JsonSerializer\.SerializeToNode\(addedEquations, Wire\);\s*'
+                        r'return receipt;', after_body)
+    else:
+        assert '"addedEquations"' not in act
     preflight = _source("src/SwAgent.Host/Jobs/AgentWritePreflight.cs")
     assert "Wire = new(JsonSerializerDefaults.Web)" in preflight
 
