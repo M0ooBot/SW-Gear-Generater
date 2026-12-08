@@ -31,9 +31,9 @@ The harness calls `SwAgent.Bridge.Mcp.ExtensionPackageVerifier.Verify`, the tray
 
 The private design preview has no CAD verbs or verified SolidWorks revisions. Use the CAD candidate below to test native workflows and tray approvals.
 
-## CAD beta candidate
+## CAD extension release
 
-Build the Windows MCP executable using a PATH limited to Windows system directories and the selected Python installation. Inspect PyInstaller's binary inventory before packaging. Build `csharp/GearGenerator.Assembly.Worker/GearGenerator.Assembly.Worker.csproj` in Release against the SW-Agent 0.2.0 references and SolidWorks 2024 interop. The worker output provides the production assembly entries and their Gear Generator dependencies.
+Build the Windows MCP executable using a PATH limited to Windows system directories and the selected Python installation. For public distribution, filter `VCRUNTIME140.dll` and `VCRUNTIME140_1.dll` out of `a.binaries` in the generated PyInstaller spec before its `EXE` call. The frontend uses the official system x64 Visual C++ Redistributable. Inspect PyInstaller's binary inventory before packaging. The runtime notices include the CPython Windows license, PyInstaller bootloader terms, and the named OpenSSL attribution and license. Build `csharp/GearGenerator.Assembly.Worker/GearGenerator.Assembly.Worker.csproj` in Release against the SW-Agent 0.2.0 references and SolidWorks 2024 interop. The worker output provides the production assembly entries and their Gear Generator dependencies.
 
 ```powershell
 python tools/package_extension.py --cad `
@@ -41,7 +41,7 @@ python tools/package_extension.py --cad `
   --worker C:/path/to/production-worker-output `
   --license LICENSE `
   --third-party-notices C:/path/to/frontend-runtime-notices.txt `
-  --output dist/cad-beta
+  --output dist/cad-release
 ```
 
 Run the 0.2.0 extension package verifier on the resulting ZIP. The Windows packager launches the staged executable and compares its 13 live tool definitions with the source catalogue. The shipped capability record cites the earlier development fixtures. Record the installed candidate's verified SolidWorks revisions only after replaying the native workflow through the tray-installed package.
@@ -53,3 +53,7 @@ On December 7, 2026, the tray-installed `0.4.0-beta.2` ZIP passed Session A on S
 The extension built and first-saved the layout and two parts, placed them on the 60 mm shaft layout, and added the verified 20:60 mate. The turn test measured +30° and −10° and restored the original positions. The static check reported zero interference. The final native save verified the assembly and the extension wrote its gear-box sidecar. A separate check confirmed all three saved part references and found no SolidWorks document health problems.
 
 The beta.1 catalogue also passed design-tool discovery in Windows Codex using `extension_call` and WSL Claude Code using direct tool refresh. The beta.2 package retained that catalogue and its worker DLLs. Its frontend fix compares Windows path and handle timestamps against their own baselines during sidecar publication.
+
+The public `0.4.0` package retains the qualified tool catalogue, application code and five worker DLLs. Its frontend uses the installed Microsoft x64 runtime. A byte comparison checked the frozen code, embedded standard library files and all worker DLLs against beta.2. SW-Agent's 0.2.0 SDK accepted the final package.
+
+The release ZIP's SHA-256 is `cd881844812e602d8d79d92921d5e6828fbc52def97545d33d82b4d276aab7a4`.
