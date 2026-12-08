@@ -961,16 +961,19 @@ def test_only_the_live_edit_publishes_identities():
 
 def test_assembly_jobs_go_only_to_the_extensions_whose_manifest_declares_them():
     dev = json.loads(_cs("GearGenerator.Assembly.DevBundle/extension.json"))
-    production = json.loads(_cs("GearGenerator.Worker/extension.json"))
+    production = {**json.loads(_cs("GearGenerator.Worker/extension.json")),
+                  **json.loads((ROOT / "extension" / "cad.json").read_text(encoding="utf-8"))}
     for manifest in (dev, production):
         declared = {e["name"] for e in manifest["worker"]["entries"]}
         assert (manifest["id"] in asv.ASSEMBLY_EXTENSIONS) == (set(asv.ENTRIES) <= declared), manifest["id"]
-    assert dev["id"] == asv.DEV_EXTENSION and asv.ASSEMBLY_EXTENSIONS == asv.TEST_HOOK_EXTENSIONS == (dev["id"],)
+    assert asv.ASSEMBLY_EXTENSIONS == (dev["id"], production["id"])
+    assert asv.TEST_HOOK_EXTENSIONS == (dev["id"],)
     entries = _cs("GearGenerator.Assembly.DevBundle/DevEntries.cs")       # the development entries take the hooks
     assert sum(f"Run(ctx, AssemblyFindings.Job{e}, allowTestHooks: true)" in entries
                for e in ("AssemblyBuild", "AssemblyEdit", "AssemblyRead")) == 3
-    if not set(asv.ENTRIES) <= {e["name"] for e in production["worker"]["entries"]}:
-        assert "declares only part.build and part.read" in asv.UNSUPPORTED["manifest"]
+    release_entries = _cs("GearGenerator.Assembly.Worker/AssemblyEntries.cs")
+    assert all(f"Run(ctx, AssemblyFindings.Job{e}, allowTestHooks: false)" in release_entries
+               for e in ("AssemblyBuild", "AssemblyEdit", "AssemblyRead"))
 
 
 def test_the_module_imports_no_solidworks_module():
@@ -985,7 +988,7 @@ def test_the_module_imports_no_solidworks_module():
 # -- the development bundle's wrong-Flip hook, the C#'s last-resort receipt, a failure SW-Agent finds after the act ---
 
 
-@pytest.mark.parametrize("extension", [service.DEFAULT_EXTENSION, "gear-generator-m2-dev2", "Gear-Generator-M2-Dev",
+@pytest.mark.parametrize("extension", ["gear-generator-preview", "gear-generator-m2-dev2", "Gear-Generator-M2-Dev",
                                        " gear-generator-m2-dev", "", None])
 def test_every_assembly_route_and_request_refuses_any_other_extension(world, transport, extension):
     s = session(world, transport, through="read")
@@ -1018,7 +1021,7 @@ def test_the_extension_is_always_named():
         asv.build_request(ap.place_plan(ap.new_box(session_a(), LAYOUT), "P", part("P")), "gj-x")
 
 
-def test_the_wrong_flip_hook_goes_only_to_the_development_bundle(world, transport, monkeypatch):
+def test_the_wrong_flip_hook_goes_only_to_the_development_bundle(world, transport):
     s = session(world, transport, through="read")
     rec = s["second"].record
     request = asv.edit_request(s["mesh"], rec, world.document(), "gj-hook", test_hooks=["P meshes W"],
@@ -1033,8 +1036,6 @@ def test_the_wrong_flip_hook_goes_only_to_the_development_bundle(world, transpor
     no_test = ap.mesh_plan(s["w"].box, "P", "W", read_frames=s["read"].read_frames(s["w"].box), turn_test=False)
     with pytest.raises(asv.AssemblyServiceError, match="whose turn test must catch it"):
         asv.edit_request(no_test, rec, world.document(), "gj-hook", test_hooks=["P meshes W"], extension=DEV)
-    # Were the production manifest to declare the assembly entries, its entries would still refuse the hooks.
-    monkeypatch.setattr(asv, "ASSEMBLY_EXTENSIONS", (DEV, service.DEFAULT_EXTENSION))
     plain = asv.edit_request(s["mesh"], rec, world.document(), "gj-plain", extension=service.DEFAULT_EXTENSION)
     assert "testHooks" not in plain.job
     with pytest.raises(asv.AssemblyServiceError, match="only the development bundle's entries take"):

@@ -909,8 +909,15 @@ def _verified_native_file(path: str, native: Mapping[str, Any]):
             raise OSError("The native assembly file identity no longer matches SW-Agent's verified save receipt.")
     flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     with os.fdopen(os.open(path, flags), "rb") as stream:
+        opened = signature(os.fstat(stream.fileno()))
+        # On Windows the path and open handle can report different creation/change times in st_ctime_ns.
+        # Compare their common file evidence, then check each view against its own baseline.
+        comparable = slice(0, 4) if os.name == "nt" else slice(None)
+        if opened[comparable] != expected[comparable]:
+            raise OSError("The verified native assembly path or file changed before sidecar publication.")
+
         def require_same_file() -> None:
-            if signature(os.fstat(stream.fileno())) != expected or signature(os.lstat(path)) != expected:
+            if signature(os.fstat(stream.fileno())) != opened or signature(os.lstat(path)) != expected:
                 raise OSError("The verified native assembly path or file changed before sidecar publication.")
 
         require_same_file()

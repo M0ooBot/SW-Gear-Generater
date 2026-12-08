@@ -12,7 +12,7 @@ import sys
 
 import pytest
 
-from gear_generator.mcp import schemas, server, tools
+from gear_generator.mcp import live_config, live_server, live_tools, schemas, server, tools
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "src")
@@ -35,6 +35,52 @@ def ready():
     srv = server.Server()
     assert "result" in request(srv, "initialize", {"protocolVersion": "2025-06-18"}, message_id=0)
     return srv
+
+
+def test_installed_cad_grant_is_scoped_to_one_routed_call(monkeypatch):
+    class Transport:
+        connected = False
+        grant = None
+
+        def start(self):
+            self.connected = True
+
+        def set_grant(self, grant):
+            self.grant = grant
+
+        def clear_grant(self):
+            self.grant = None
+
+    transport = Transport()
+    capabilities = live_config.load(os.path.join(ROOT, "extension", "capabilities.json"), installed=True)
+    srv = live_server.make(capabilities, lambda _: transport, installed=True)
+    assert transport.connected
+    request(srv, "initialize")
+
+    def handler(live, session, arguments):
+        assert live._granted(session).grant == GRANT
+        return tools.ok("Test result", echoed=GRANT)
+
+    monkeypatch.setitem(live_tools.HANDLERS, "gear_job", handler)
+    routed = {"sessionLabel": "s-000000000001", "extension": {"id": "gear-generator"}}
+    params = {"name": "gear_job", "arguments": {}, "_meta": {server.CALL_META: routed}}
+    assert request(srv, "tools/call", params)["result"]["structuredContent"]["error"]["code"] == "no_grant"
+    routed["grant"] = GRANT
+    response = request(srv, "tools/call", params)["result"]["structuredContent"]
+    assert response["ok"] and response["echoed"] == tools.WITHHELD
+    assert transport.grant is None
+    assert not srv.sessions[routed["sessionLabel"]].grant
+    del routed["grant"]
+    routed["sessionLabel"] = "s-000000000002"
+    assert request(srv, "tools/call", params)["result"]["structuredContent"]["error"]["code"] == "no_grant"
+
+
+def test_installed_cad_fails_startup_with_partial_bridge_environment(monkeypatch):
+    for name in live_server.LAUNCH_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("SW_AGENT_PIPE", "fake")
+    with pytest.raises(live_config.CapabilityError, match="could not authenticate"):
+        live_server.make(installed=True)
 
 
 # -- the protocol ----------------------------------------------------------------------------------------------------

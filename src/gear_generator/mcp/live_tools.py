@@ -131,8 +131,9 @@ class Live:
     sees nor polls nor discards it."""
 
     def __init__(self, capabilities: Capabilities = live_config.DEFAULT,
-                 transport_factory: Optional[Callable[[Capabilities], Any]] = None) -> None:
+                 transport_factory: Optional[Callable[[Capabilities], Any]] = None, *, installed: bool = False) -> None:
         self.capabilities = capabilities
+        self.installed = installed
         self._states: Dict[int, Tuple[Any, LiveState]] = {}
         self._factory = transport_factory or default_transport
         self._transport: Any = None
@@ -145,6 +146,9 @@ class Live:
         if self.assembly_offered:
             from . import live_assembly_schemas
             self.tools += [live_assembly_schemas.BY_NAME[n] for n in self.assembly_offered]
+        if installed:
+            self.tools = [live_schemas.installed_definition(definition) for definition in self.tools]
+        self._definitions = {definition["name"]: definition for definition in self.tools}
 
     def state_for(self, session: tools.Session) -> LiveState:
         """The live state of one agent session, kept while the session object lives (the server drops the least
@@ -190,6 +194,10 @@ class Live:
             self._transport = self._factory(self.capabilities)
         return self._transport
 
+    def clear_call_grant(self) -> None:
+        if self._transport is not None:
+            self._transport.clear_grant()
+
     def call(self, session: tools.Session, name: str, arguments: Mapping[str, Any]) -> Dict[str, Any]:
         """One live tool call, its arguments held to its schema first, its result scrubbed of any piece of the
         session's grant as the design tools' are (:func:`tools.scrub`). Never raises."""
@@ -197,12 +205,11 @@ class Live:
 
     def _call(self, session: tools.Session, name: str, arguments: Mapping[str, Any]) -> Dict[str, Any]:
         if name in HANDLERS:
-            definition, handler = live_schemas.BY_NAME[name], HANDLERS[name]
+            handler = HANDLERS[name]
         else:
-            from . import live_assembly, live_assembly_schemas
-            definition, handler = live_assembly_schemas.BY_NAME[name], live_assembly.HANDLERS[name]
-        if name == "gear_save":
-            definition = self.save_definition
+            from . import live_assembly
+            handler = live_assembly.HANDLERS[name]
+        definition = self._definitions[name]
         problems = schemas.check(definition["inputSchema"], arguments)
         if problems:
             return tools.failed(tools.INVALID, problems[0], f"{name} was not run: {problems[0]}", problems=problems)
@@ -211,11 +218,15 @@ class Live:
         except (InputError, JobError) as exc:
             return tools.failed(tools.INVALID, str(exc))
         except service.NoGrant:
+            if self.installed:
+                return tools.failed(NO_GRANT, "SW-Agent did not authorize this CAD call. Nothing was sent.")
             why = ("the grant handed over has run out by the minutes it was given with" if session.grant
                    else "none is held")
             return tools.failed(NO_GRANT, f"{name} needs the agent session's grant and {why}. Nothing was sent. "
                                           f"{GRANT_HOW}")
         except service.GrantRefused as exc:
+            if self.installed:
+                return tools.failed(GRANT_REFUSED, f"SW-Agent refused the routed grant: {exc} Nothing was recorded.")
             return tools.failed(GRANT_REFUSED, f"SW-Agent refused the grant: {exc} Nothing was recorded, so the same "
                                                f"request may go again with a new grant. {GRANT_HOW}")
         except (service.ServiceUnavailable, service.ServiceRefused) as exc:
@@ -1008,9 +1019,10 @@ def gear_job(live: Live, session: tools.Session, args: Dict[str, Any]) -> Dict[s
                         connected=True, serviceVersion=agreement.version, operations=list(agreement.operations))
     if action == "status" and "jobId" not in args:
         transport = live._transport
+        authorization = {} if live.installed else session.grant_state()
         return tools.ok(f"{len(state.gears)} gear(s), {len(state.jobs)} job(s), {len(state.pending())} "
                         "not finished.", connected=bool(transport is not None and transport.connected),
-                        capabilities=live.capabilities.summary(), **session.grant_state(), **state.as_json())
+                        capabilities=live.capabilities.summary(), **authorization, **state.as_json())
     if action == "recover":
         job = state.jobs.get(args["requestKey"])
         if job is None or job.state != "lost":

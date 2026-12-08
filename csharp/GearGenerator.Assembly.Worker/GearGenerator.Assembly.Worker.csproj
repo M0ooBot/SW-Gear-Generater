@@ -6,10 +6,8 @@
     repository and are never committed; nothing SW-Agent or SolidWorks ships is copied to the output.
 
     SW-Agent resolves an entry's type only in the manifest's ONE worker assembly (worker.assembly,
-    WorkerLibraryFiles.RequireEntry). The production manifest (GearGenerator.Worker/extension.json) names
-    GearGenerator.Worker.dll and declares part.build and part.read only, and stays so until the assembly jobs are
-    qualified. The development bundle (GearGenerator.Assembly.DevBundle, extension id gear-generator-m2-dev) is the
-    manifest whose worker assembly declares entry types that call AssemblyEntryHost here; this DLL travels beside it.
+    WorkerLibraryFiles.RequireEntry). The installed CAD manifest uses the production entries here.
+    The development bundle uses its own entry types and calls AssemblyEntryHost in this DLL.
 
       SwAgentReferenceDir  a folder holding SW-Agent's SwAgent.Extensions.dll and SwAgent.Kit.dll.
       SwInteropDir         SolidWorks 2024's api\redist folder (major 32).
@@ -50,6 +48,7 @@
   <ItemGroup>
     <ProjectReference Include="..\GearGenerator.Jobs\GearGenerator.Jobs.csproj" />
     <ProjectReference Include="..\GearGenerator.Assembly\GearGenerator.Assembly.csproj" />
+    <ProjectReference Include="..\GearGenerator.Worker\GearGenerator.Worker.csproj" />
     <ProjectReference Include="..\GearGenerator.Locators\GearGenerator.Locators.csproj" />
   </ItemGroup>
 

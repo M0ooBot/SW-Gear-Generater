@@ -165,3 +165,21 @@ def save_definition(*, assembly: bool, frame: bool) -> dict:
                         "creates a gear-box sidecar beside it.")
     return {**base, "description": description, "title": "First-save owned documents",
             "inputSchema": {**schema, "required": [], "properties": properties, "anyOf": selectors}}
+
+
+def installed_definition(definition: Dict[str, Any]) -> Dict[str, Any]:
+    if definition["name"] != "gear_job":
+        return {**definition, "description": definition["description"].replace(_GRANT, "").strip()}
+    schema = definition["inputSchema"]
+    return {
+        **definition,
+        "description": (
+            "List this chat's gear jobs and qualified CAD tools. With jobId, status waits for the job and "
+            "applies its result to this chat's box. Use cancel with jobId to ask SW-Agent to stop a job."
+        ),
+        "inputSchema": {**schema, "properties": {
+            "action": schemas._word(("status", "cancel"), "Blank: status.", default="status"),
+            "jobId": schema["properties"]["jobId"],
+            "waitSeconds": WAIT,
+        }},
+    }

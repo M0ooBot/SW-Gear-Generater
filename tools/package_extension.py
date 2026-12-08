@@ -1,4 +1,4 @@
-"""Build a private, design-only SW-Agent extension archive from reviewed Windows binaries."""
+"""Build a Gear Generator SW-Agent extension from reviewed Windows binaries."""
 
 import argparse
 import ctypes
@@ -16,6 +16,17 @@ ROOT = Path(__file__).resolve().parents[1]
 PREVIEW = ROOT / "extension"
 MANIFEST = ROOT / "csharp/GearGenerator.Worker/extension.json"
 REVIEWED_TOOLS = {"gear_describe", "gear_solve_pair", "gear_box_check", "gear_kinematics", "gear_box"}
+CAD_EFFECTS = {
+    "gear_make": "edits-open-document",
+    "gear_save": "writes-new-files",
+    "gear_discard": "edits-open-document",
+    "gear_job": "read-only",
+    "gear_assembly": "edits-open-document",
+    "gear_place": "edits-open-document",
+    "gear_mesh": "edits-open-document",
+    "gear_check": "edits-open-document",
+}
+CAD_DEPENDENCIES = ("GearGenerator.Assembly.dll", "GearGenerator.Worker.dll", "GearGenerator.Locators.dll")
 
 
 def json_bytes(value):
@@ -40,7 +51,7 @@ def routed(ident, session, arguments, manifest):
     })
 
 
-def frontend_catalogue(exe, command, manifest):
+def frontend_catalogue(exe, command, manifest, *, cwd=None):
     protocol = "2025-11-25"  # SW-Agent ExtensionFrontendProcess.InitializeAsync
     messages = [
         request(1, "initialize", {"protocolVersion": protocol, "capabilities": {},
@@ -54,7 +65,7 @@ def frontend_catalogue(exe, command, manifest):
         request(7, "tools/call", {"name": "gear_box", "arguments": {"action": "get"}}),
     ]
     transcript = "".join(json.dumps(message, allow_nan=False) + "\n" for message in messages).encode("utf-8")
-    completed = subprocess.run(command, cwd=exe.parent, input=transcript,
+    completed = subprocess.run(command, cwd=cwd or exe.parent, input=transcript,
                                capture_output=True, timeout=60, check=True)
     replies = [json.loads(line) for line in completed.stdout.splitlines()]
     if [reply.get("id") for reply in replies] != list(range(1, 8)):
@@ -76,32 +87,48 @@ def frontend_catalogue(exe, command, manifest):
     return catalogue
 
 
-def package(frontend, worker, license_file, output_dir):
+def package(frontend, worker, license_file, output_dir, *, cad=False, notices=None):
     manifest = json.loads(MANIFEST.read_bytes())
-    manifest.update(json.loads((PREVIEW / "preview.json").read_bytes()))
+    manifest.update(json.loads((PREVIEW / ("cad.json" if cad else "preview.json")).read_bytes()))
     worker_manifest = manifest["worker"]
-    worker_manifest["entries"] = [entry for entry in worker_manifest["entries"] if entry["name"] == "part.read"]
-    if len(worker_manifest["entries"]) != 1 or worker_manifest["entries"][0]["effects"] != ["read-only"]:
-        raise ValueError("The M1 manifest must declare one read-only part.read entry.")
-
     entrypoint, *args = manifest["frontend"]["command"]
-    command = [str(frontend), *args]
     frontend_bytes = frontend.read_bytes()
     if not frontend_bytes.startswith(b"MZ"):
         raise ValueError("The frontend input must be the Windows executable from build.bat mcp.")
-    catalogue = frontend_catalogue(frontend, command, manifest)
+    if cad:
+        cap_path = args[-1]
+        cap_bytes = (PREVIEW / "capabilities.json").read_bytes()
+        capabilities = json.loads(cap_bytes)
+        if set(capabilities["workerEntries"]) != {entry["name"] for entry in worker_manifest["entries"]}:
+            raise ValueError("The CAD capabilities and worker manifest declare different entries.")
+        with TemporaryDirectory() as directory:
+            stage = Path(directory)
+            executable = stage / entrypoint
+            executable.parent.mkdir()
+            executable.write_bytes(frontend_bytes)
+            (stage / cap_path).write_bytes(cap_bytes)
+            catalogue = frontend_catalogue(executable, [str(executable), *args], manifest, cwd=stage)
+        source_args = [*args[:-1], str(PREVIEW / "capabilities.json")]
+    else:
+        worker_manifest["entries"] = [entry for entry in worker_manifest["entries"] if entry["name"] == "part.read"]
+        if len(worker_manifest["entries"]) != 1 or worker_manifest["entries"][0]["effects"] != ["read-only"]:
+            raise ValueError("The M1 manifest must declare one read-only part.read entry.")
+        catalogue = frontend_catalogue(frontend, [str(frontend), *args], manifest)
+        source_args = args
     if frontend.read_bytes() != frontend_bytes:
         raise ValueError("The executable changed during the stdio check.")
-    source = subprocess.run([sys.executable, str(ROOT / "mcp_main.py"), *args, "--tools"],
+    source = subprocess.run([sys.executable, str(ROOT / "mcp_main.py"), *source_args, "--tools"],
                             cwd=ROOT, capture_output=True, timeout=10, check=True)
     if catalogue != json.loads(source.stdout):
         raise ValueError("The executable's stdio catalogue differs from this source tree. Rebuild it first.")
     tools = catalogue["tools"]
-    if len(tools) != len(REVIEWED_TOOLS) or {tool["name"] for tool in tools} != REVIEWED_TOOLS or any(
-        tool["_meta"]["sw-agent/needsSolidWorks"] is not False or tool["_meta"]["sw-agent/effects"] != "read-only"
-        for tool in tools
-    ):
-        raise ValueError("The executable does not offer exactly the reviewed design tools and effects.")
+    expected = {name: (False, "read-only") for name in REVIEWED_TOOLS}
+    if cad:
+        expected.update({name: (True, effect) for name, effect in CAD_EFFECTS.items()})
+    actual = {tool["name"]: (tool["_meta"]["sw-agent/needsSolidWorks"], tool["_meta"]["sw-agent/effects"])
+              for tool in tools}
+    if len(tools) != len(expected) or actual != expected:
+        raise ValueError("The executable does not offer exactly the reviewed tools and effects.")
 
     license_bytes = license_file.read_bytes()
     if not license_bytes.strip():
@@ -110,13 +137,19 @@ def package(frontend, worker, license_file, output_dir):
     files = {
         "extension.json": json_bytes(manifest),
         "tools.json": json_bytes(catalogue),
-        "README.md": (PREVIEW / "README.md").read_bytes(),
+        "README.md": (PREVIEW / ("CAD-README.md" if cad else "README.md")).read_bytes(),
         "LICENSE": license_bytes,
-        manifest["skill"]: (PREVIEW / "SKILL.md").read_bytes(),
+        manifest["skill"]: (PREVIEW / ("CAD-SKILL.md" if cad else "SKILL.md")).read_bytes(),
         entrypoint: frontend_bytes,
         assembly: (worker / Path(assembly).name).read_bytes(),
         "worker/GearGenerator.Jobs.dll": (worker / "GearGenerator.Jobs.dll").read_bytes(),
     }
+    if cad:
+        files[cap_path] = cap_bytes
+        for dependency in CAD_DEPENDENCIES:
+            files[f"worker/{dependency}"] = (worker / dependency).read_bytes()
+        if notices is not None:
+            files["frontend/THIRD-PARTY-NOTICES.txt"] = notices.read_bytes()
     files["package.json"] = json_bytes({
         "files": [{"path": path, "sha256": sha256(data).hexdigest()} for path, data in sorted(files.items())],
     })
@@ -172,12 +205,15 @@ def publish_directory(stage, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--frontend", required=True, type=Path, help="gear-generator-mcp.exe from build.bat mcp")
-    parser.add_argument("--worker", required=True, type=Path, help="reviewed M1 output folder with Worker and Jobs DLLs")
+    parser.add_argument("--worker", required=True, type=Path, help="reviewed worker build output")
     parser.add_argument("--license", required=True, type=Path, help="owner-supplied license or private fixture notice")
     parser.add_argument("--output", required=True, type=Path, help="directory for the ZIP and its SHA-256")
+    parser.add_argument("--cad", action="store_true", help="include the qualified CAD catalogue and worker")
+    parser.add_argument("--third-party-notices", type=Path, help="the notices for a distributable CAD frontend")
     args = parser.parse_args()
     try:
-        archive, digest = package(args.frontend.resolve(), args.worker, args.license, args.output)
+        archive, digest = package(args.frontend.resolve(), args.worker, args.license, args.output,
+                                  cad=args.cad, notices=args.third_party_notices)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Packaging failed. {exc}\n")
     print(f"{digest}  {archive}")

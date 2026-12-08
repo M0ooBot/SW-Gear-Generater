@@ -58,7 +58,7 @@ def steps(**overrides):
 
 def caps(assemblies=None, entries=ALL_ENTRIES, extension=asv.DEV_EXTENSION):
     """A capabilities record; ``extension`` the one its service names (``service.extension``): by default the
-    development bundle, the only manifest that declares the assembly entries."""
+    development bundle."""
     part = {"form": "spur", "flanks": ["involute"], "options": ["bore", "printed"], "revisions": ["34.0.0"],
             "evidence": "probe/results/csharp/m1/spur (test)"}
     record = {"schema": live_config.SCHEMA, "schemaVersion": 1, "parts": [part],
@@ -798,9 +798,9 @@ def test_a_gear_moved_off_its_place_keeps_the_hold(tmp_path):
 
 
 def test_assembly_jobs_go_only_to_an_extension_that_declares_them(tmp_path):
-    rig = Rig(tmp_path, capabilities=caps(extension=None))   # service.extension left as the default gear-generator
+    rig = Rig(tmp_path, capabilities=caps(extension="gear-generator-preview"))
     out = rig.call("gear_assembly", {"action": "new", "shafts": SHAFTS})
-    assert out["error"]["code"] == "invalid_argument" and "'gear-generator', which declares no assembly entry" in \
+    assert out["error"]["code"] == "invalid_argument" and "'gear-generator-preview', which declares no assembly entry" in \
         out["error"]["message"] and out["error"]["message"].endswith("Nothing was sent.")
     assert rig.sent() == [] and state(rig).assembly is None and "layout" not in state(rig).gears
 

@@ -102,7 +102,7 @@ from .locators import LocatorError
 from .model import SCHEMA, check_request_key
 from .parts import LIBRARY_NAME, MIN_LIBRARY_VERSION
 from .result import LAYER_CLEAN, LAYER_JOB, LAYER_SW_AGENT, JobOutcome, JobResult, MateReading, ResultError
-from .service import ExtensionRoute, ServiceResult
+from .service import DEFAULT_EXTENSION, ExtensionRoute, ServiceResult
 from .transport import TransportError, utf16_units
 
 # -- what the C# reader and SW-Agent take (each named by its source) --------------------------------------------------
@@ -126,7 +126,7 @@ RECOVERY = "agent-managed"                 # the only policy either assembly rou
 DEV_EXTENSION = "gear-generator-m2-dev"    # csharp/GearGenerator.Assembly.DevBundle/extension.json "id"
 # The extensions whose manifest declares assembly.build, assembly.edit and assembly.read (a test holds this to the
 # manifests): SW-Agent resolves an entry only in the named extension's manifest, so a job sent elsewhere is refused.
-ASSEMBLY_EXTENSIONS = (DEV_EXTENSION,)
+ASSEMBLY_EXTENSIONS = (DEV_EXTENSION, DEFAULT_EXTENSION)
 TEST_HOOK_EXTENSIONS = (DEV_EXTENSION,)    # whose entries pass allowTestHooks (DevEntries.cs); production's refuse
 CREATED_COUNT_KEYS = ("documents", "components", "mates")   # ResultFit.Receipt's createdCounts
 EDIT_PARAMS = ("preserveExisting", "mayChange")   # what a gear edit sends (locators.PARAM_KEYS less M4's)
@@ -161,12 +161,8 @@ PROTECTED_WITHOUT_IDENTITY = (
 #: What the backend does not support at this commit, each with the reason. Refused by name where a request would need
 #: it; said in a landing's notes where it shapes what the landing could know.
 UNSUPPORTED: Mapping[str, str] = {
-    "manifest": ("The gear-generator manifest (csharp/GearGenerator.Worker/extension.json) declares only part.build "
-                 "and part.read, and SW-Agent resolves an entry only in the named extension's manifest "
-                 "(WorkerLibraryFiles.RequireEntry). Only the development bundle gear-generator-m2-dev "
-                 "(csharp/GearGenerator.Assembly.DevBundle/extension.json) declares assembly.build, assembly.edit and "
-                 "assembly.read, so an assembly job is sent to that extension id exactly, as the server's "
-                 "capabilities name it, and to no other."),
+    "manifest": ("SW-Agent resolves jobs against the manifest of the named extension. The installed CAD package "
+                 "and the development assembly bundle declare assembly.build, assembly.edit and assembly.read."),
     JOB_TURN: ("assembly.turn (the turn test alone, gear_check {turn}) comes with M4: AssemblyJobReader refuses it by "
                "name, so no such job is sent."),
     "interference": ("Interference is not part of assembly.read: SW-Agent's experiment 6 found "

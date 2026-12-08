@@ -4,10 +4,11 @@ import hashlib
 import ntpath
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from gear_generator.mcp import box, live_config
+from gear_generator.mcp import box, live_assembly, live_config
 from test_mcp_assembly_tools import P, W, Rig, caps, steps
 from test_mcp_live_tools import windows
 
@@ -91,6 +92,35 @@ def test_assembly_save_waits_for_approval_and_writes_the_bound_box_after_verific
     spec, name = box.read_sidecar(str(sidecar))
     assert name == "Assembly.SLDASM" and box.box_from_spec(spec) == box.box_from_spec(rig.session.box)
     assert not rig.call("gear_save", {"assembly": True})["ok"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows path and handle change times can differ.")
+def test_assembly_sidecar_compares_windows_path_and_handle_times_independently(tmp_path, monkeypatch):
+    native = tmp_path / "test-file.bin"
+    content = b"assembly save fixture"
+    native.write_bytes(content)
+    metadata = native.stat()
+    receipt = {
+        "length": len(content),
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "identity": {"volume": metadata.st_dev, "low": metadata.st_ino & ((1 << 64) - 1),
+                     "high": metadata.st_ino >> 64},
+    }
+    fstat = os.fstat
+    handle_change = 100
+
+    def with_handle_change_time(fd):
+        info = fstat(fd)
+        return SimpleNamespace(st_mode=info.st_mode, st_dev=info.st_dev, st_ino=info.st_ino,
+                               st_size=info.st_size, st_mtime_ns=info.st_mtime_ns,
+                               st_ctime_ns=metadata.st_ctime_ns + handle_change)
+
+    monkeypatch.setattr(os, "fstat", with_handle_change_time)
+    with live_assembly._verified_native_file(str(native), receipt) as require_same_file:
+        require_same_file()
+        handle_change += 100
+        with pytest.raises(OSError, match="changed before sidecar publication"):
+            require_same_file()
 
 
 

@@ -29,4 +29,27 @@ dotnet run --project tools/extension-validation/Validate.csproj --artifacts-path
 
 The harness calls `SwAgent.Bridge.Mcp.ExtensionPackageVerifier.Verify`, the tray's actual package verifier. It verifies the archive hashes, the managed worker DLL metadata and declared job type, and the reviewed tool metadata. The harness also calls `SwAgent.Bridge.Mcp.ExtensionToolPayload.Arguments` on all five schemas, uses it to translate the WSL `fromWorkbook` argument, and sends the result to the extracted executable over routed stdio. It checks legacy grant refusal at both boundaries. These checks run offline without launching or changing an SW-Agent profile.
 
-Full M6 still requires a qualified installed SolidWorks catalogue, authenticated service submission under each routed call's grant, and the Session A release run. The private preview has no CAD verbs or verified SolidWorks revisions. The release, clean-profile tray approval and lifecycle, client refresh and fallback qualification, and an approval naming Gear Generator remain open.
+The private design preview has no CAD verbs or verified SolidWorks revisions. Use the CAD candidate below to test native workflows and tray approvals.
+
+## CAD beta candidate
+
+Build the Windows MCP executable using a PATH limited to Windows system directories and the selected Python installation. Inspect PyInstaller's binary inventory before packaging. Build `csharp/GearGenerator.Assembly.Worker/GearGenerator.Assembly.Worker.csproj` in Release against the SW-Agent 0.2.0 references and SolidWorks 2024 interop. The worker output provides the production assembly entries and their Gear Generator dependencies.
+
+```powershell
+python tools/package_extension.py --cad `
+  --frontend dist/gear-generator-mcp.exe `
+  --worker C:/path/to/production-worker-output `
+  --license LICENSE `
+  --third-party-notices C:/path/to/frontend-runtime-notices.txt `
+  --output dist/cad-beta
+```
+
+Run the 0.2.0 extension package verifier on the resulting ZIP. The Windows packager launches the staged executable and compares its 13 live tool definitions with the source catalogue. The shipped capability record cites the earlier development fixtures. Record the installed candidate's verified SolidWorks revisions only after replaying the native workflow through the tray-installed package.
+
+### Installed beta.2 qualification
+
+On December 7, 2026, the tray-installed `0.4.0-beta.2` ZIP passed Session A on SolidWorks 2024 SP5 (`32.5.0`) through the standard SW-Agent 0.2.0 bridge (`73033956`). The tested archive's SHA-256 was `805833340649d7d08bbc49bb4c510a76a7fea2194775dd9488930d738039e3c7`.
+
+The extension built and first-saved the layout and two parts, placed them on the 60 mm shaft layout, and added the verified 20:60 mate. The turn test measured +30° and −10° and restored the original positions. The static check reported zero interference. The final native save verified the assembly and the extension wrote its gear-box sidecar. A separate check confirmed all three saved part references and found no SolidWorks document health problems.
+
+The beta.1 catalogue also passed design-tool discovery in Windows Codex using `extension_call` and WSL Claude Code using direct tool refresh. The beta.2 package retained that catalogue and its worker DLLs. Its frontend fix compares Windows path and handle timestamps against their own baselines during sidecar publication.

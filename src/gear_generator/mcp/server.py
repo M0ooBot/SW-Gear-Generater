@@ -138,16 +138,14 @@ class Server:
 
     def __init__(self, session: Optional[tools.Session] = None, live: Any = None,
                  instructions: str = INSTRUCTIONS, *, installed: bool = False) -> None:
-        if installed and live is not None:
-            raise ValueError("The installed catalogue only supports the design tools.")
         self.session = session or tools.Session()
         self.sessions: "OrderedDict[str, tools.Session]" = OrderedDict()
         self.protocol_version = ""
         self.live = live
         self.instructions = instructions
         self.installed = installed
-        self.tools = (schemas.installed_tools() if installed else
-                      list(schemas.TOOLS) + (list(live.tools) if live is not None else []))
+        design_tools = schemas.installed_tools() if installed else list(schemas.TOOLS)
+        self.tools = design_tools + (list(live.tools) if live is not None else [])
 
     @property
     def initialized(self) -> bool:
@@ -239,7 +237,22 @@ class Server:
             if self.live is not None and self.live.handles(name):
                 if not isinstance(arguments, dict):
                     return _error(message_id, INVALID_PARAMS, "A tool's arguments are an object.")
-                return self._tool_answer(message_id, self.live.call(session, name, arguments))
+                if not self.installed:
+                    return self._tool_answer(message_id, self.live.call(session, name, arguments))
+                routed = params["_meta"][CALL_META]
+                grant = routed.get("grant")
+                extension = routed.get("extension")
+                if not isinstance(grant, str) or not tools.GRANT.fullmatch(grant) or (
+                    not isinstance(extension, dict) or extension.get("id") != self.live.capabilities.service.extension
+                ):
+                    return self._tool_answer(message_id, tools.failed(
+                        "no_grant", "SW-Agent must supply authorization for this CAD call."))
+                session.hold_grant(grant, minutes=150)
+                try:
+                    return self._tool_answer(message_id, self.live.call(session, name, arguments))
+                finally:
+                    session.drop_grant()
+                    self.live.clear_call_grant()
             if self.live is not None and self.live.refusal(name):
                 return _error(message_id, INVALID_PARAMS, self.live.refusal(name))
             if name in schemas.LATER_TOOLS:

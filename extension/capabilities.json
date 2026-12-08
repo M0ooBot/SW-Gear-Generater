@@ -1,0 +1,23 @@
+{
+  "schema": "gear-generator/mcp-live-capabilities",
+  "schemaVersion": 1,
+  "parts": [
+    {"form": "spur", "flanks": ["involute", "arcs"], "options": ["shift", "printed", "dflat", "bore"], "revisions": ["32.5.0", "34.0.0"], "evidence": "LIVE-QUALIFICATION.md spur fixtures and Session A"},
+    {"form": "helical", "flanks": ["involute"], "options": ["bore"], "revisions": ["32.5.0", "34.0.0"], "evidence": "LIVE-QUALIFICATION.md helical"},
+    {"form": "herringbone", "flanks": ["involute"], "options": ["groove", "bore"], "revisions": ["32.5.0", "34.0.0"], "evidence": "LIVE-QUALIFICATION.md herringbone_grooved"},
+    {"form": "ring", "flanks": ["involute"], "revisions": ["32.5.0", "34.0.0"], "evidence": "LIVE-QUALIFICATION.md ring_internal"},
+    {"form": "bevel", "flanks": ["involute"], "options": ["bore"], "revisions": ["32.5.0", "34.0.0"], "evidence": "LIVE-QUALIFICATION.md bevel"},
+    {"form": "crown", "flanks": ["involute"], "options": ["bore"], "revisions": ["32.5.0", "34.0.0"], "evidence": "LIVE-QUALIFICATION.md crown"}
+  ],
+  "assemblies": [
+    {"step": "layout", "revisions": ["32.5.0", "34.0.0"], "evidence": "SW-Agent Session A qualified replay"},
+    {"step": "create", "holds": ["turning"], "revisions": ["32.5.0", "34.0.0"], "evidence": "SW-Agent Session A qualified replay"},
+    {"step": "place", "holds": ["turning"], "revisions": ["32.5.0", "34.0.0"], "evidence": "SW-Agent Session A qualified replay"},
+    {"step": "read", "revisions": ["32.5.0", "34.0.0"], "evidence": "SW-Agent Session A qualified replay"},
+    {"step": "mesh", "meshes": ["parallel"], "turnTest": ["on"], "revisions": ["32.5.0", "34.0.0"], "evidence": "SW-Agent Session A qualified replay"},
+    {"step": "interference", "revisions": ["32.5.0", "34.0.0"], "evidence": "SW-Agent Session A qualified replay"},
+    {"step": "save", "revisions": ["32.5.0", "34.0.0"], "evidence": "SW-Agent Session A qualified replay"}
+  ],
+  "service": {"waitSeconds": 180},
+  "workerEntries": ["part.build", "part.read", "assembly.build", "assembly.edit", "assembly.read"]
+}

@@ -166,6 +166,7 @@ class Capabilities:
     worker_entries: Tuple[str, ...] = DEFAULT_ENTRIES
     source: str = "built-in default: no part form qualified"
     assemblies: Tuple[AssemblyCapability, ...] = ()
+    installed: bool = False
 
     def summary(self) -> Dict[str, Any]:
         out = {"source": self.source, "parts": [p.as_json() for p in self.parts],
@@ -178,7 +179,7 @@ class Capabilities:
         return next((a for a in self.assemblies if a.step == name), None)
 
     def assembly_save(self) -> Optional[AssemblyCapability]:
-        if self.service.extension == INSPECTION_EXTENSION and self.step(STEP_CREATE) is not None:
+        if (self.installed or self.service.extension == INSPECTION_EXTENSION) and self.step(STEP_CREATE) is not None:
             return self.step(STEP_SAVE)
         return None
 
@@ -187,9 +188,10 @@ class Capabilities:
         qualified, gear_selection once the selection read is, and gear_check for qualified inspection modes."""
         steps = {a.step for a in self.assemblies}
         offered = (M2_TOOLS if steps & set(M2_STEPS) else ()) + (SELECTION_TOOLS if STEP_SELECTION in steps else ())
-        if self.service.extension == INSPECTION_EXTENSION and {STEP_ATTACH, STEP_READ, STEP_SELECTION} <= steps:
+        assembly_worker = self.installed or self.service.extension == INSPECTION_EXTENSION
+        if assembly_worker and {STEP_ATTACH, STEP_READ, STEP_SELECTION} <= steps:
             offered += ("gear_attach",)
-        if self.service.extension == INSPECTION_EXTENSION and STEP_READ in steps and steps.intersection(INSPECTION_STEPS):
+        if assembly_worker and STEP_READ in steps and steps.intersection(INSPECTION_STEPS):
             offered += ("gear_check",)
         return offered
 
@@ -210,7 +212,7 @@ def _texts(value: Any, where: str, allowed: Optional[Sequence[str]] = None) -> T
     return tuple(value)
 
 
-def parse(data: Any, source: str = "") -> Capabilities:
+def parse(data: Any, source: str = "", *, installed: bool = False) -> Capabilities:
     """The capabilities a record says. Raises :class:`CapabilityError` for anything it cannot take as said."""
     if not isinstance(data, Mapping) or data.get("schema") != SCHEMA:
         raise CapabilityError(f"The capabilities file is not a {SCHEMA} record.")
@@ -261,24 +263,28 @@ def parse(data: Any, source: str = "") -> Capabilities:
                               instance=raw_service.get("instance"), owner_token_file=raw_service.get("ownerTokenFile"),
                               wait_seconds=wait)
     entries = _texts(data.get("workerEntries", list(DEFAULT_ENTRIES)), "workerEntries")
+    if installed and (service.name != DEFAULT_SERVICE or service.extension != DEFAULT_SERVICE or
+                      service.instance is not None or service.owner_token_file is not None):
+        raise CapabilityError("The installed catalogue must use Gear Generator's SW-Agent launch and data folder.")
     if ENTRY_BUILD not in entries and parts:
         raise CapabilityError("parts are qualified, but workerEntries does not list part.build, the entry that builds "
                               "them.")
     assemblies = _assemblies(data.get("assemblies", []), entries)
-    if any(entry.step in INSPECTION_STEPS for entry in assemblies) and service.extension != INSPECTION_EXTENSION:
+    assembly_worker = installed or service.extension == INSPECTION_EXTENSION
+    if any(entry.step in INSPECTION_STEPS for entry in assemblies) and not assembly_worker:
         raise CapabilityError(f"Inspection evidence must name the {INSPECTION_EXTENSION} development extension.")
     if any(entry.step == STEP_ATTACH for entry in assemblies):
-        if service.extension != INSPECTION_EXTENSION or not {STEP_READ, STEP_SELECTION} <= {a.step for a in assemblies}:
+        if not assembly_worker or not {STEP_READ, STEP_SELECTION} <= {a.step for a in assemblies}:
             raise CapabilityError(f"Attach evidence requires the {INSPECTION_EXTENSION} development extension and "
                                   "qualified read and selection steps.")
     if any(a.step == STEP_ATTACH_PHASE for a in assemblies) and not any(a.step == STEP_ATTACH for a in assemblies):
         raise CapabilityError("phaseTo evidence requires the qualified attach step.")
     if any(entry.step == STEP_SAVE for entry in assemblies):
-        if service.extension != INSPECTION_EXTENSION or not any(a.step == STEP_CREATE for a in assemblies):
+        if not assembly_worker or not any(a.step == STEP_CREATE for a in assemblies):
             raise CapabilityError(f"Assembly save evidence requires the {INSPECTION_EXTENSION} development extension "
                                   "and qualified assembly creation.")
     return Capabilities(parts=tuple(parts), service=service, worker_entries=entries,
-                        source=source or "capabilities record", assemblies=assemblies)
+                        source=source or "capabilities record", assemblies=assemblies, installed=installed)
 
 
 def _assemblies(raw_list: Any, entries: Sequence[str]) -> Tuple[AssemblyCapability, ...]:
@@ -333,7 +339,8 @@ def _assemblies(raw_list: Any, entries: Sequence[str]) -> Tuple[AssemblyCapabili
     return tuple(out)
 
 
-def load(path: Optional[str] = None, environ: Optional[Mapping[str, str]] = None) -> Capabilities:
+def load(path: Optional[str] = None, environ: Optional[Mapping[str, str]] = None, *,
+         installed: bool = False) -> Capabilities:
     """The capabilities in ``path``, else in the file ``GEAR_GENERATOR_MCP_CAPABILITIES`` names, else
     :data:`DEFAULT`. A file named and missing, or one that does not read, raises :class:`CapabilityError`: the server
     does not start on a guess."""
@@ -350,7 +357,7 @@ def load(path: Optional[str] = None, environ: Optional[Mapping[str, str]] = None
         data = json.loads(text, parse_constant=lambda name: (_ for _ in ()).throw(ValueError(name)))
     except ValueError as exc:
         raise CapabilityError(f"The capabilities file {path} is not JSON: {exc}.") from None
-    return parse(data, source=os.path.basename(path))
+    return parse(data, source=os.path.basename(path), installed=installed)
 
 
 # -- what a gear is, and whether it is covered --------------------------------------------------------------------
